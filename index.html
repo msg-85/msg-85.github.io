@@ -1532,9 +1532,9 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     for (const it of hj.items || []) { const t = keyTo.get(pk(it)); if (t && t !== it.id) alias.set(it.id, t); else if (!t) keyTo.set(pk(it), it.id); }
     // 12/3: 수기용 id가 따로 있는 같은 제품 (items의 v.alias) → 자동 품목 하나로 합쳐 보여 줌. 같은 날·입수·채널은 더 싼 기록만 (원자료는 그대로)
     const aMul = new Map();   // "id*k" = 입수 단위가 다른 품목 (예: 100T 박스 1개 → 100개) → 입수 × k
-    for (const { v } of vById.values()) for (const a0 of v.alias || []) { const [a, k] = String(a0).split('*'); alias.set(a, v.id); if (k) aMul.set(a, +k); }
+    for (const { v } of vById.values()) for (const a0 of v.alias || []) { const m = /^(.+?)([*/])([0-9.]+)$/.exec(String(a0)), a = m ? m[1] : String(a0); alias.set(a, v.id); if (m) aMul.set(a, m[2] === '*' ? +m[3] : 1 / +m[3]); }   // 'id/k' = 입수 ÷ k (예: 330개 → 1박스)
     // 자동 수집 기록도 합친 품목으로 옮김 (원자료는 그대로, 화면에서만)
-    for (const r of TRK.rows) { const t = alias.get(r.group); if (t && !vById.has(r.group)) { r.qty = r.qty * (aMul.get(r.group) || 1); r.group = t; } }
+    for (const r of TRK.rows) { const t = alias.get(r.group); if (t && !vById.has(r.group)) { r.qty = Math.round(r.qty * (aMul.get(r.group) || 1) * 1000) / 1000; r.group = t; } }
     for (const it of hj.items || []) {
       if (vById.has(it.id) || alias.has(it.id)) continue;   // 자동 수집에 이미 들어간 품목(같은 id) → 수기 기록이 그 품목에 바로 이어짐
       const grp = GM[it.group] || it.group, maker = it.maker + (it.own ? ' (자사)' : ''), bk = grp + '|' + maker + '|' + it.brand;
@@ -1548,7 +1548,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     for (const txt of csvs) {
       const t = split(clean(txt), ','), h = t.shift() || [], ix = k => h.indexOf(k);
       for (const r of t) {
-        const d = r[ix('date')], g0 = r[ix('group')], g = alias.get(g0) || g0, q = +r[ix('qty')] * (aMul.get(g0) || 1), ch = r[ix('channel')], p = +r[ix('price')];
+        const d = r[ix('date')], g0 = r[ix('group')], g = alias.get(g0) || g0, q = Math.round(+r[ix('qty')] * (aMul.get(g0) || 1) * 1000) / 1000, ch = r[ix('channel')], p = +r[ix('price')];
         const x = vById.get(g); if (!x || !d || !p) continue;
         const a = auto.get(d + '|' + g + '|' + q + '|' + ch); if (a != null && a <= p) continue;
         const k = d + '|' + g + '|' + q + '|' + ch, o = best.get(k); if (o && o.price <= p) continue;
