@@ -1994,38 +1994,39 @@ html, body { height: auto; }
     return out;
   }
   function trkStatus() {
-    const by = new Map(); let all = 0, ok = 0;
+    const by = new Map(); let all = 0, ok = 0, tot = 0, cpAll = 0;
     for (const g of TRK.groups) {
-      if (!g.live) continue;   // 12/3 사용자: 과거 기록만 있는 품목·입수량(아이스크림·치즈, 뺀 캔수 등)은 빼고 지금 검색하는 것만
-      const k = g.brand.group || '기타'; if (!by.has(k)) by.set(k, { n: 0, ok: 0, cp: 0, miss: [] });
+      const k = g.brand.group || '기타'; if (!by.has(k)) by.set(k, { t: 0, n: 0, ok: 0, cp: 0, miss: [] });
       const r = by.get(k);
+      if (!g.live) { r.t += (g.qtys0 || g.qtys || []).length || 1; tot += (g.qtys0 || g.qtys || []).length || 1; continue; }   // 과거 기록만 있는 품목(뺀 품목·아이스크림 등)은 「전체」에만
       const anyQs = g.anyq ? Array.from({ length: 12 }, (_, i) => i + 1).filter(q => g.channels.some(ch => trkCell(g, q, ch))).slice(0, g.anyq) : null;   // 입수 무관 품목: 실제 잡힌 입수 N가지
       const qList = anyQs ? [...anyQs, ...Array(g.anyq - anyQs.length).fill('입수 무관')] : (g.qtys0 || g.qtys);
       for (const q of qList) {
         const got = typeof q === 'number' ? g.channels.filter(ch => trkCell(g, q, ch)) : [];
-        r.n++; all++;
-        if (got.length) { r.ok++; ok++; if (got.some(c => /로켓/.test(c))) r.cp++; }
+        r.t++; tot++; r.n++; all++;
+        if (got.length) { r.ok++; ok++; if (got.some(c => /로켓/.test(c))) { r.cp++; cpAll++; } }
         else r.miss.push(`${g.title}${g.std && g.std.size ? ' ' + g.std.size : ''}${g.std && g.std.pack ? ' ' + g.std.pack : ''} · ${q}${g.unit}`);
       }
     }
     const SS = trkSoldStreaks();
     for (const z of SS.values()) { const k = z.g.brand.group || '기타'; if (by.has(k)) (by.get(k).sold = by.get(k).sold || []).push(`${z.g.title}${z.g.std && z.g.std.size ? ' ' + z.g.std.size : ''} · ${z.kind} ${z.n}일째 (${z.since}~)`); }
-    $('trkStatSum').innerHTML = `<b>추적 현황</b> · 전체 ${all}개 중 <span class="ok">${ok}개 잡힘</span> · <span class="ng">${all - ok}개 안 잡힘</span>${SS.size ? ` · <span class="ng">⚠ 5일 연속 품절·미조회 ${SS.size}개 (삭제 여부 확인)</span>` : ''} <span class="muted">(${TRK.date ? TRK.date + ' 기준' : '최근 기록 기준'} · 눌러서 펼치기)</span>`;
+    $('trkStatSum').innerHTML = `<b>추적 현황</b> · 전체 ${tot}개 · 추적 대상 ${all}개 · <span class="ok">쿠팡 계열 ${cpAll}개</span> · <span class="ng">안 잡힘 ${all - ok}개</span>${SS.size ? ` · <span class="ng">⚠ 5일 연속 품절·미조회 ${SS.size}개 (삭제 여부 확인)</span>` : ''} <span class="muted">(${TRK.date ? TRK.date + ' 기준' : '최근 기록 기준'} · 눌러서 펼치기)</span>`;
     const t = el('table', 'at'), hd = el('tr');
-    for (const h of ['품목군', '전체', '잡힘', '쿠팡 계열', '안 잡힘 (눌러서 목록)', '5일 연속 품절·미조회']) hd.appendChild(el('th', '', h));
+    for (const h of ['품목군', '전체 (과거 기록 포함)', '추적 대상', '잡힘', '쿠팡 계열', '안 잡힘 (눌러서 목록)', '5일 연속 품절·미조회']) hd.appendChild(el('th', '', h));
     const th = el('thead'); th.appendChild(hd); t.appendChild(th); const tb = el('tbody');
     for (const [k, r] of by) {
       const tr = el('tr'); tr.appendChild(el('th', '', k));
-      for (const v of [r.n, r.ok, r.cp]) tr.appendChild(el('td', 'num', String(v)));
+      for (const v of [r.t, r.n, r.ok, r.cp]) tr.appendChild(el('td', 'num', String(v)));
       const td = el('td');
-      if (!r.miss.length) td.appendChild(el('span', 'ok', '0개 ✓'));
+      if (!r.n) td.appendChild(el('span', 'muted', '추적 안 함'));
+      else if (!r.miss.length) td.appendChild(el('span', 'ok', '0개 ✓'));
       else { const d = el('details'); d.appendChild(el('summary', 'ng', r.miss.length + '개')); const ul = el('ul'); for (const m of r.miss) ul.appendChild(el('li', '', m)); d.appendChild(ul); td.appendChild(d); }
       tr.appendChild(td);
       const ts = el('td'); if (!r.sold) ts.appendChild(el('span', 'muted', '–')); else { const d = el('details'); d.appendChild(el('summary', 'ng', '⚠ ' + r.sold.length + '개')); const ul = el('ul'); for (const m of r.sold) ul.appendChild(el('li', '', m)); d.appendChild(ul); ts.appendChild(d); }
       tr.appendChild(ts); tb.appendChild(tr);
     }
     t.appendChild(tb);
-    const body = $('trkStatBody'); body.replaceChildren(t, el('p', 'muted', '잡힘 = 추적 채널 중 한 곳 이상에서 그 입수량 가격이 기록됨. 안 잡힌 줄은 그 묶음을 파는 곳이 없거나, 이름이 달라 규칙에 안 걸린 경우입니다. 품절 상품도 다시 들어오니 가격은 기록하고(칸에 「품절」 표시), 쿠팡 계열에서 재고 있는 가격이 5일 이상 이어서 없으면(품절 또는 미조회) 「5일 연속 품절·미조회」에 올라갑니다. 계속 둘지 삭제할지 정해 주세요. 이상하면 Claude에게 "추적 안 된 거 확인해줘"라고 보내주세요.'));
+    const body = $('trkStatBody'); body.replaceChildren(t, el('p', 'muted', '전체 = 과거 수기 기록까지 포함한 품목 × 입수량, 추적 대상 = 지금 자동으로 검색하는 것. 잡힘 = 추적 채널 중 한 곳 이상에서 그 입수량 가격이 기록됨, 쿠팡 계열 = 로켓배송·로켓프레시·로켓직구 중 한 곳 이상. 안 잡힌 줄은 그 묶음을 파는 곳이 없거나, 이름이 달라 규칙에 안 걸린 경우입니다. 품절 상품도 다시 들어오니 가격은 기록하고(칸에 「품절」 표시), 쿠팡 계열에서 재고 있는 가격이 5일 이상 이어서 없으면(품절 또는 미조회) 「5일 연속 품절·미조회」에 올라갑니다. 계속 둘지 삭제할지 정해 주세요. 이상하면 Claude에게 "추적 안 된 거 확인해줘"라고 보내주세요.'));
   }
   // chart selection: TRK.cg = product ids (several), TRK.cch = channels (null = every channel of those products).
   // A single picked product/channel follows the table when the table's brand/channel changes; several stay put.
