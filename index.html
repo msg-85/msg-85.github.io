@@ -1470,7 +1470,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     const groups = [];
     for (const b of brands) for (const v of b.variants) groups.push({
       id: v.id, brand: b, bname: b.name, name: v.name, title: b.variants.length > 1 || v.name !== b.name ? `${b.name} ${v.name}` : b.name,
-      unit: v.unit || b.unit || '개', qtys: v.qtys || b.qtys, channels: v.channels || b.channels, std: v.std, per: v.per || 1, hist: !!v.hist, sub: v.sub || '', form: v.form || '',
+      unit: v.unit || b.unit || '개', qtys: v.qtys || b.qtys, channels: v.channels || b.channels, std: v.std, per: v.per || 1, hist: !!v.hist, live: !v.hist && !b.hist, qtys0: v.qtys0 || v.qtys || b.qtys, sub: v.sub || '', form: v.form || '',
     });
     return { brands, groups };
   }
@@ -1521,7 +1521,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   // 기존 품목엔 수기 입수·채널을 더하고, 새 품목(h###)은 품목군 › 제조사 › 브랜드 › 구분으로 추가 (남양 = 자사).
   function trkMergeHist(hj, csvs) {
     const brands = TRK.cfg.brands || (TRK.cfg.brands = []);
-    const vById = new Map(); for (const b of brands) for (const v of b.variants) vById.set(v.id, { b, v });
+    const vById = new Map(); for (const b of brands) for (const v of b.variants) { vById.set(v.id, { b, v }); if (!v.hist && !v.qtys0) v.qtys0 = [...(v.qtys || b.qtys || [])]; }   // 12/3: 자동 수집 입수량 원본 (추적 현황·품목 리스트는 이것만)
     const auto = new Map(); for (const r of TRK.rows) { if (r.flag || r.price == null) continue; const k = r.at.slice(0, 10) + '|' + r.group + '|' + r.qty + '|' + r.ch; if (!auto.has(k) || auto.get(k) > r.price) auto.set(k, r.price); }
     const hv = new Map();
     const GM = { '분유': '조제분유', '두유(일반)': '두유', '시유': '백색시유', '커피(믹스)': '커피믹스', '커피(라떼)': '라떼', '커피(MG)': '아메리카노', '커피(스테비아)': '스테비아 믹스', '단백질 RTD': '단백질', '단백질 PET': '단백질' };
@@ -1958,9 +1958,10 @@ html, body { height: auto; }
   function trkStatus() {
     const by = new Map(); let all = 0, ok = 0;
     for (const g of TRK.groups) {
+      if (!g.live) continue;   // 12/3 사용자: 과거 기록만 있는 품목·입수량(아이스크림·치즈, 뺀 캔수 등)은 빼고 지금 검색하는 것만
       const k = g.brand.group || '기타'; if (!by.has(k)) by.set(k, { n: 0, ok: 0, cp: 0, miss: [] });
       const r = by.get(k);
-      for (const q of g.qtys) {
+      for (const q of g.qtys0 || g.qtys) {
         const got = g.channels.filter(ch => trkCell(g, q, ch));
         r.n++; all++;
         if (got.length) { r.ok++; ok++; if (got.some(c => /로켓/.test(c))) r.cp++; }
@@ -2307,9 +2308,10 @@ html, body { height: auto; }
         '(참고) 추적 채널', '(참고) 검색어', '(참고) 이름에 꼭 있어야 할 말', '(참고) 이름에 있으면 제외', '(참고) 비교 방식', '(참고) ID'];
       const rows = [head]; let no = 0;
       for (const b of TRK.cfg.brands || []) for (const v of b.variants) {
+        if (v.hist || b.hist) continue;
         const s = v.std || { brand: b.name, kind: v.name === b.name ? '' : v.name, size: v.size || '', pack: '' };
         const g = TRK.groups.find(x => x.id === v.id);
-        for (const q of v.qtys) { const got = g ? g.channels.filter(ch => trkCell(g, q, ch)) : []; rows.push([++no, b.group || '', v.sub || '', b.maker || '', s.brand, s.kind, s.size, s.pack, q, v.unit || '개',
+        for (const q of v.qtys0 || v.qtys) { const got = g ? g.channels.filter(ch => trkCell(g, q, ch)) : []; rows.push([++no, b.group || '', v.form || '', b.maker || '', s.brand, s.kind, s.size, s.pack, q, v.unit || '개',
           (v.channels || []).includes('로켓직구') ? '필요' : '', got.length ? `조사됨 (${got.length}곳)` : '안 잡힘', got.join(', '), (v.channels || []).join(', '), (v.keywords || []).join(' / '), (v.must || []).join(' + ').replace(/\|/g, ' 또는 '),
           (v.exclude || '').replace(/\\/g, '').replace(/\|/g, ', '), v.mode === 'exact' ? `한 박스 ${v.per}T × 입수량 박스` : (v.per || 1) > 1 ? `총 ${v.per}×입수량 개` : '입수량 = 총 개수', v.id]); }
       }
