@@ -1470,7 +1470,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     const groups = [];
     for (const b of brands) for (const v of b.variants) groups.push({
       id: v.id, brand: b, bname: b.name, name: v.name, title: b.variants.length > 1 || v.name !== b.name ? `${b.name} ${v.name}` : b.name,
-      unit: v.unit || b.unit || '개', qtys: v.qtys || b.qtys, channels: v.channels || b.channels, std: v.std, per: v.per || 1, hist: !!v.hist,
+      unit: v.unit || b.unit || '개', qtys: v.qtys || b.qtys, channels: v.channels || b.channels, std: v.std, per: v.per || 1, hist: !!v.hist, sub: v.sub || '', form: v.form || '',
     });
     return { brands, groups };
   }
@@ -2189,7 +2189,7 @@ html, body { height: auto; }
   $('trkTo').addEventListener('change', () => { TRK.to = $('trkTo').value; trkChartRender(); });
   $('trkXlsx').addEventListener('click', trkXlsx);
   // ---------- 업체 비교 그래프 (12/3 사용자: 엑셀 피벗 차트처럼 슬라이서로 고르고, 선 = 업체×채널, 값 = 평균 개당 단가) ----------
-  const PV_DIMS = [['y', '연'], ['m', '월'], ['cg', '채널'], ['ch', '세부 채널'], ['grp', '품목군'], ['mid', '중분류'], ['sub', '소분류'], ['mk', '업체명'], ['br', '제품명 (비교 그룹)'], ['vn', '맛 · 구분'], ['q', '입수']];
+  const PV_DIMS = [['y', '연'], ['m', '월'], ['cg', '채널'], ['ch', '세부 채널'], ['grp', '품목군'], ['mid', '중분류'], ['sub', '소분류'], ['form', '구분자'], ['mk', '업체명'], ['br', '제품명 (비교 그룹)'], ['vn', '맛 · 구분'], ['q', '입수']];
   // 채널 2단계 (사용자 12/3): 쿠팡 = 로켓배송·로켓직구·로켓프레시, 11번가 = 11번가·슈팅배송, 이베이 = G마켓·옥션, 네이버 = N배송·네이버
   const pvCg = ch => /^로켓/.test(ch) ? '쿠팡' : /^(11번가|슈팅배송)$/.test(ch) ? '11번가' : /^(G마켓|옥션)$/i.test(ch) ? '이베이' : /^(N배송|네이버)$/.test(ch) ? '네이버' : ch;
   const pvVal = (gm, r, k) => k === 'y' ? r.d.slice(0, 4) + '년' : k === 'm' ? (+r.d.slice(5, 7)) + '월' : k === 'ch' ? r.ch : k === 'cg' ? r.cg : k === 'q' ? String(r.q) : gm[r.gi][k];
@@ -2197,7 +2197,7 @@ html, body { height: auto; }
     const hm = TRK.hmeta || new Map(), ok = v => v && v !== '0' && v !== '#N/A' ? v : '(없음)';
     const MKA = { '일동후디스': '일동', '매일유업': '매일', '서울우유': '서울', '동원F&B': '동원', '라라스튓': '라라스윗' };   // 같은 회사 다른 표기 → 하나로
     const mkOf = g => { const m = String(g.brand.maker || '').replace(/\s*\(자사\)$/, '').trim(); return MKA[m] || m || (g.brand.name === '루비락' ? '루비락' : '(업체 미지정)'); };
-    const gm = TRK.groups.map(g => { const it = hm.get(g.id) || {}; return { mk: mkOf(g), br: g.brand.name, vn: g.name, grp: g.brand.group || '(없음)', mid: ok(it.mid), sub: it.sub ? ok(it.sub) : (String(g.name).match(/\d단계/) || ['(없음)'])[0], per: g.per || 1 }; });   // 자동 수집 기본 품목은 분류표가 없어 단계만 이름에서
+    const gm = TRK.groups.map(g => { const it = hm.get(g.id) || {}; return { mk: mkOf(g), br: g.brand.name, vn: g.name, grp: g.brand.group || '(없음)', mid: ok(it.mid), sub: g.sub || (it.sub ? ok(it.sub) : (String(g.name).match(/\d단계/) || ['(없음)'])[0]), form: g.form || '(없음)', per: g.per || 1 }; });   // 자동 수집 기본 품목은 분류표가 없어 단계만 이름에서
     const keyOf = new Map(), recs = [];
     TRK.groups.forEach((g, gi) => {
       const x = TRK.idx[g.id]; if (!x) return;
