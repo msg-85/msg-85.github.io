@@ -1742,7 +1742,12 @@ html, body { height: auto; }
   }
   function trkPriceTd(g, q, ch, cls) {
     const r = trkCell(g, q, ch);
-    if (!r) return el('td', 'na', '–');
+    if (!r) {   // 12/3: 품절 기록이 있으면 '품절'로 표시 (가격 계산에는 안 씀)
+      const x = TRK.idx[g.id], t = x && x.times[trkCut(x)];
+      const so = t && ch !== OTHER && x.sim.find(s => s.flag === '품절' && s.at === t && s.qty === q && s.ch === ch);
+      if (so) { const td = el('td', 'na', '품절'); td.title = so.name + '\n' + ch + ' · 폴센트 품절 표시'; return td; }
+      return el('td', 'na', '–');
+    }
     const td = el('td', cls || '');
     td.append(won(r.price));
     const sub = el('small', '', (ch === OTHER ? r.ch + ' · ' : '') + `${g.unit}당 ${won(r.price / (r.upQty || q))}`);
