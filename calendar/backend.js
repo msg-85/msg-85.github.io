@@ -154,7 +154,7 @@
     listLogRange(from, to) { return this._pages(`event_log?select=*&at=gte.${encodeURIComponent(from)}&at=lt.${encodeURIComponent(to)}&order=at.asc,id.asc`); }
     listRequestsRange(from, to) { return this._pages(`edit_requests?select=*&requested_at=gte.${encodeURIComponent(from)}&requested_at=lt.${encodeURIComponent(to)}&order=id.asc`); }
     // 쿠팡 시세 (경쟁사 비교, 베타): filled by the price tracker's GitHub Actions; missing table -> nothing to show
-    listMarket(from, to) { return this._pages(`market_prices?select=d,vid,qty,price,channel,grp,maker,brand,variant,size,unit&d=gte.${from}&d=lte.${to}&order=d.asc,vid.asc,qty.asc`).catch(() => []); }
+    listMarket(from, to) { return this._pages(`market_prices?select=d,vid,qty,src,price,channel,grp,maker,brand,variant,size,unit&d=gte.${from}&d=lte.${to}&order=d.asc,vid.asc,qty.asc`).catch(() => []); }
     // master-only links (app_links, RLS is_master): e.g. 'coupang' = live price-tracker share link + its password
     async getLink(key) { const r = await this._rest('app_links?select=label,url,secret&key=eq.' + encodeURIComponent(key)).catch(() => null); return (r && r[0]) || null; }
   }
