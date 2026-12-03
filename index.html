@@ -1530,6 +1530,8 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     const alias = new Map(), keyTo = new Map();
     for (const it of hj.items || []) if (vById.has(it.id) && !keyTo.has(pk(it))) keyTo.set(pk(it), it.id);
     for (const it of hj.items || []) { const t = keyTo.get(pk(it)); if (t && t !== it.id) alias.set(it.id, t); else if (!t) keyTo.set(pk(it), it.id); }
+    // 12/3: 수기용 id가 따로 있는 같은 제품 (items의 v.alias) → 자동 품목 하나로 합쳐 보여 줌. 같은 날·입수·채널은 더 싼 기록만 (원자료는 그대로)
+    for (const { v } of vById.values()) for (const a of v.alias || []) alias.set(a, v.id);
     for (const it of hj.items || []) {
       if (vById.has(it.id) || alias.has(it.id)) continue;   // 자동 수집에 이미 들어간 품목(같은 id) → 수기 기록이 그 품목에 바로 이어짐
       const grp = GM[it.group] || it.group, maker = it.maker + (it.own ? ' (자사)' : ''), bk = grp + '|' + maker + '|' + it.brand;
