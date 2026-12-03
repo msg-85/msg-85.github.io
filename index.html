@@ -1466,7 +1466,9 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   const won = v => v == null ? '–' : Math.round(v).toLocaleString() + '원';
   function trkFlatten(cfg) {
     // old layout (groups[]) becomes one brand per group
-    const brands = cfg.brands || (cfg.groups || []).map(g => ({ ...g, name: g.title, variants: [{ id: g.id, name: g.title }] }));
+    const brands0 = cfg.brands || (cfg.groups || []).map(g => ({ ...g, name: g.title, variants: [{ id: g.id, name: g.title }] }));
+    // 12/3 사용자: 지금 추적 안 하는 과거 기록만 있는 품목(뺀 품목·아이스크림 등)은 화면에서 숨김 (원본 history 파일은 그대로)
+    const brands = brands0.filter(b => !b.hist).map(b => ({ ...b, variants: b.variants.filter(v => !v.hist) })).filter(b => b.variants.length);
     const groups = [];
     for (const b of brands) for (const v of b.variants) groups.push({
       id: v.id, brand: b, bname: b.name, name: v.name, title: b.variants.length > 1 || v.name !== b.name ? `${b.name} ${v.name}` : b.name,
