@@ -1755,6 +1755,7 @@ html, body { height: auto; }
     }
     const td = el('td', cls || '');
     td.append(won(r.price));
+    if (trkIsSold(r)) td.appendChild(el('span', 'ng', ' 품절'));
     const sub = el('small', '', (ch === OTHER ? r.ch + ' · ' : '') + `${g.unit}당 ${won(r.price / (r.upQty || q))}`);
     if (r.upQty) { const b = el('span', 'trk-up', ` ⤴${r.upQty}${g.unit}`); b.title = `${q}${g.unit} 묶음이 없어 상위 입수량 ${r.upQty}${g.unit} 가격`; td.firstChild && td.insertBefore(b, null); sub.prepend(el('span', 'trk-up', `${r.upQty}${g.unit} 기준 · `)); }
     const p = trkCell(g, q, ch, 1);
@@ -1965,6 +1966,33 @@ html, body { height: auto; }
     } catch (e) { $('trkReqInfo').textContent = '저장하지 못했습니다. ' + explain(e); $('trkReqSend').disabled = false; }
   }
   // 추적 현황: per 품목군, how many (product × 입수량) rows have a price in the record shown in the table
+  // 12/3 \uC0AC\uC6A9\uC790: \uD488\uC808\uC774\uC5B4\uB3C4 \uB2E8\uAC00\uB294 \uAE30\uB85D, 5\uC77C \uC774\uC0C1 \uC5F0\uC18D \uD488\uC808\uC774\uBA74 \uACBD\uACE0. \uCFE0\uD321 \uACC4\uC5F4 \uCE78\uB9CC, \uC790\uB3D9 \uC218\uC9D1 \uAE30\uB85D \uAE30\uC900
+  // \uC218\uC9D1\uD55C \uB0A0\uC9DC\uB97C \uCD5C\uADFC\uBD80\uD130 \uAC70\uC2AC\uB7EC \uAC00\uBA70 \uADF8\uB0A0 \uB9C8\uC9C0\uB9C9 \uAE30\uB85D\uC774 \uD488\uC808\uC774\uBA74 +1, \uC7AC\uACE0 \uC788\uC74C\u00B7\uAE30\uB85D \uC5C6\uC74C\uC774\uBA74 \uBA48\uCDA4
+  const trkIsSold = r => r.flag === '\uD488\uC808' || / \[\uD488\uC808\]$/.test(r.name || '');
+  const trkIsMan = r => /\(\uC218\uAE30\)$/.test(r.name || '');
+  // 12/3 \uC0AC\uC6A9\uC790: \uD488\uBAA9 \uB2E8\uC704\uB85C, \uCFE0\uD321 \uACC4\uC5F4(\uB85C\uCF13 \uCC44\uB110\uC774 \uC5C6\uC73C\uBA74 \uC804 \uCC44\uB110)\uC5D0\uC11C \uC7AC\uACE0 \uC788\uB294 \uAC00\uACA9\uC774 5\uC77C \uC774\uC0C1 \uC774\uC5B4\uC11C \uC5C6\uC73C\uBA74 \uACBD\uACE0 (\uD488\uC808 \uB610\uB294 \uBBF8\uC870\uD68C) \u2192 \uC0AD\uC81C \uC5EC\uBD80 \uD310\uB2E8\uC6A9
+  // \uADF8 \uD488\uBAA9 \uCCAB \uAE30\uB85D\uC77C \uC774\uD6C4 \uC218\uC9D1\uD55C \uB0A0\uC9DC\uB97C \uCD5C\uADFC\uBD80\uD130 \uAC70\uC2AC\uB7EC \uAC00\uBA70: \uC7AC\uACE0 \uC788\uB294 \uAC00\uACA9 \uC788\uC74C \u2192 \uBA48\uCDA4, \uD488\uC808 \uAE30\uB85D\uB9CC \u2192 \uD488\uC808, \uC544\uBB34\uAC83\uB3C4 \uC5C6\uC74C \u2192 \uBBF8\uC870\uD68C
+  function trkSoldStreaks(minDays = 5) {
+    const days = [...new Set(TRK.rows.filter(r => !trkIsMan(r)).map(r => r.at.slice(0, 10)))].sort().reverse(), out = new Map();
+    for (const g of TRK.groups) {
+      if (!g.live) continue;
+      const x = TRK.idx[g.id]; if (!x) continue;
+      const rk = g.channels.some(c => /\uB85C\uCF13/.test(c)), st = new Map(); let first = null;
+      for (const r of [...x.rows, ...x.sim]) {
+        if (trkIsMan(r)) continue;
+        const d = r.at.slice(0, 10); if (!first || d < first) first = d;
+        if (rk && !/\uB85C\uCF13/.test(r.ch)) continue;
+        if (r.flag && r.flag !== '\uD488\uC808' && !/^\uC0C1\uC704/.test(r.flag)) continue;
+        const v = trkIsSold(r) || r.price == null ? 'sold' : 'ok';
+        if (st.get(d) !== 'ok') st.set(d, v);
+      }
+      if (!first) continue;   // \uAE30\uB85D\uC774 \uD55C \uBC88\uB3C4 \uC5C6\uB294 \uD488\uBAA9\uC740 \u300C\uC548 \uC7A1\uD798\u300D\uC5D0\uC11C \uBD04
+      let n = 0, sold = 0, since = null;
+      for (const d of days) { if (d < first) break; const v = st.get(d); if (v === 'ok') break; n++; if (v === 'sold') sold++; since = d; }
+      if (n >= minDays) out.set(g.id, { g, n, since, kind: sold === n ? '\uD488\uC808' : sold ? '\uD488\uC808\u00B7\uBBF8\uC870\uD68C' : '\uBBF8\uC870\uD68C' });
+    }
+    return out;
+  }
   function trkStatus() {
     const by = new Map(); let all = 0, ok = 0;
     for (const g of TRK.groups) {
@@ -1980,9 +2008,11 @@ html, body { height: auto; }
         else r.miss.push(`${g.title}${g.std && g.std.size ? ' ' + g.std.size : ''}${g.std && g.std.pack ? ' ' + g.std.pack : ''} · ${q}${g.unit}`);
       }
     }
-    $('trkStatSum').innerHTML = `<b>추적 현황</b> · 전체 ${all}개 중 <span class="ok">${ok}개 잡힘</span> · <span class="ng">${all - ok}개 안 잡힘</span> <span class="muted">(${TRK.date ? TRK.date + ' 기준' : '최근 기록 기준'} · 눌러서 펼치기)</span>`;
+    const SS = trkSoldStreaks();
+    for (const z of SS.values()) { const k = z.g.brand.group || '기타'; if (by.has(k)) (by.get(k).sold = by.get(k).sold || []).push(`${z.g.title}${z.g.std && z.g.std.size ? ' ' + z.g.std.size : ''} · ${z.kind} ${z.n}일째 (${z.since}~)`); }
+    $('trkStatSum').innerHTML = `<b>추적 현황</b> · 전체 ${all}개 중 <span class="ok">${ok}개 잡힘</span> · <span class="ng">${all - ok}개 안 잡힘</span>${SS.size ? ` · <span class="ng">⚠ 5일 연속 품절·미조회 ${SS.size}개 (삭제 여부 확인)</span>` : ''} <span class="muted">(${TRK.date ? TRK.date + ' 기준' : '최근 기록 기준'} · 눌러서 펼치기)</span>`;
     const t = el('table', 'at'), hd = el('tr');
-    for (const h of ['품목군', '전체', '잡힘', '쿠팡 계열', '안 잡힘 (눌러서 목록)']) hd.appendChild(el('th', '', h));
+    for (const h of ['품목군', '전체', '잡힘', '쿠팡 계열', '안 잡힘 (눌러서 목록)', '5일 연속 품절·미조회']) hd.appendChild(el('th', '', h));
     const th = el('thead'); th.appendChild(hd); t.appendChild(th); const tb = el('tbody');
     for (const [k, r] of by) {
       const tr = el('tr'); tr.appendChild(el('th', '', k));
@@ -1990,10 +2020,12 @@ html, body { height: auto; }
       const td = el('td');
       if (!r.miss.length) td.appendChild(el('span', 'ok', '0개 ✓'));
       else { const d = el('details'); d.appendChild(el('summary', 'ng', r.miss.length + '개')); const ul = el('ul'); for (const m of r.miss) ul.appendChild(el('li', '', m)); d.appendChild(ul); td.appendChild(d); }
-      tr.appendChild(td); tb.appendChild(tr);
+      tr.appendChild(td);
+      const ts = el('td'); if (!r.sold) ts.appendChild(el('span', 'muted', '–')); else { const d = el('details'); d.appendChild(el('summary', 'ng', '⚠ ' + r.sold.length + '개')); const ul = el('ul'); for (const m of r.sold) ul.appendChild(el('li', '', m)); d.appendChild(ul); ts.appendChild(d); }
+      tr.appendChild(ts); tb.appendChild(tr);
     }
     t.appendChild(tb);
-    const body = $('trkStatBody'); body.replaceChildren(t, el('p', 'muted', '잡힘 = 추적 채널 중 한 곳 이상에서 그 입수량 가격이 기록됨. 안 잡힌 줄은 그 묶음을 파는 곳이 없거나, 이름이 달라 규칙에 안 걸린 경우입니다. 이상하면 Claude에게 "추적 안 된 거 확인해줘"라고 보내주세요.'));
+    const body = $('trkStatBody'); body.replaceChildren(t, el('p', 'muted', '잡힘 = 추적 채널 중 한 곳 이상에서 그 입수량 가격이 기록됨. 안 잡힌 줄은 그 묶음을 파는 곳이 없거나, 이름이 달라 규칙에 안 걸린 경우입니다. 품절 상품도 다시 들어오니 가격은 기록하고(칸에 「품절」 표시), 쿠팡 계열에서 재고 있는 가격이 5일 이상 이어서 없으면(품절 또는 미조회) 「5일 연속 품절·미조회」에 올라갑니다. 계속 둘지 삭제할지 정해 주세요. 이상하면 Claude에게 "추적 안 된 거 확인해줘"라고 보내주세요.'));
   }
   // chart selection: TRK.cg = product ids (several), TRK.cch = channels (null = every channel of those products).
   // A single picked product/channel follows the table when the table's brand/channel changes; several stay put.
