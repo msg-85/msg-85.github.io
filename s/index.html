@@ -58,6 +58,18 @@ button:disabled { opacity: .6; cursor: wait; }
       if (html.charAt(0) === '{') {
         // ③ 조작 가능: open the analysis page itself, read-only, with the decrypted data handed over in window.__LIVE
         say('분석표를 여는 중…');
+        // 과거 기록이 따로 봉인된 링크 (가격 추적, 12/3): 같은 열쇠로 d/<id>.h.json을 열어 함께 넘김
+        if (html.indexOf('"hist":1') > 0) {
+          try {
+            const hr = await fetch('d/' + id + '.h.json', { cache: 'no-store' });
+            if (hr.ok) {
+              const hb = await hr.json();
+              const hraw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(hb.iv) }, key, unb64(hb.ct));
+              const ht = await new Response(new Blob([hraw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+              const o = JSON.parse(html); o.hist = JSON.parse(ht); html = JSON.stringify(o);
+            }
+          } catch (x) { console.warn('history', x); }
+        }
         const r = await fetch('../index.html', { cache: 'no-store' });
         if (!r.ok) throw new Error('분석표 화면을 불러오지 못했습니다 (' + r.status + ').');
         const page = await r.text(), live = '<script>window.__LIVE = ' + html.replace(/</g, '\\u003c') + ';</' + 'script>\n';
