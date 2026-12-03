@@ -115,6 +115,11 @@ a { color: var(--out); }
 .trk-star { font-size: 13px; background: var(--sheet); border: 1px solid var(--s4); padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
 .trk-star b { color: var(--s4); }
 .trk-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(400px, 1.15fr) minmax(0, 1.2fr); gap: 14px; }
+.trk-pv { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.trk-pv .psb { max-height: 70px; }
+.trk-pv .psg { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.trk-pv.fold .psg { display: none; }
+.trk-pv .psh .psx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 2px; }
 .trk-split.v { display: flex; flex-direction: column; overflow: auto; }
 .trk-split.v .trk-left, .trk-split.v .trk-right { overflow: visible; flex-shrink: 0; }
 .trk-h { font-size: 15px; margin: 0; padding-bottom: 4px; border-bottom: 2px solid var(--s2); }
@@ -545,6 +550,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   <section class="pane" id="trackPane" hidden>
     <div class="bar">
       <span class="grow" id="trkInfo"></span>
+      <span class="trk-seg" id="trkViewSeg" role="group" aria-label="보기"><span class="muted">보기</span><button type="button" class="btn" data-view="prod" aria-pressed="true">제품별</button><button type="button" class="btn" data-view="pv" aria-pressed="false" title="슬라이서로 고르고 업체·채널별 평균 개당 단가를 봅니다 (엑셀 피벗 차트처럼)">업체 비교</button></span>
       <span class="trk-seg" id="trkLay" role="group" aria-label="배치"><span class="muted" style="font-size:13px;margin-right:6px">배치</span><button type="button" class="btn" data-lay="h" aria-pressed="true">좌우</button><button type="button" class="btn" data-lay="v" aria-pressed="false">위아래</button></span>
       <button class="btn" id="trkRefresh" type="button">새로고침</button>
       <button class="btn" id="trkShare" type="button" title="지금 보는 화면 그대로 HTML 파일이나 비밀번호 링크로 공유합니다.">공유하기</button>
@@ -553,6 +559,19 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     </div>
     <details class="trk-stat" id="trkReq"><summary id="trkReqSum">요청 · 수정</summary><div id="trkReqBody"></div></details>
     <details class="trk-stat" id="trkStat"><summary id="trkStatSum">추적 현황</summary><div id="trkStatBody"></div></details>
+    <div class="trk-pv" id="trkPv" hidden>
+      <div class="trk-ctl">
+        <b>업체 비교 그래프</b>
+        <span>선 나누기 <select id="trkPvBy" aria-label="선 나누기"><option value="mg">업체 · 채널</option><option value="mc">업체 · 세부 채널</option><option value="m">업체</option><option value="pg">제품 · 채널</option><option value="pc">제품 · 세부 채널</option><option value="p">제품</option></select></span>
+        <span>단위 <select id="trkPvStep" aria-label="날짜 단위"><option value="d">일</option><option value="w">주</option><option value="m">월</option></select></span>
+        <button type="button" class="btn small" id="trkPvClr">슬라이서 모두 해제</button>
+        <button type="button" class="btn small" id="trkPvFold">슬라이서 접기 ▴</button>
+        <span class="muted grow" id="trkPvInfo" style="font-size:13px"></span>
+      </div>
+      <div class="psg" id="trkPvBar"></div>
+      <div id="trkPvChart"></div>
+      <p class="cn muted" style="margin:0;font-size:13px">값 = 개당 단가(판매가 ÷ 입수 × 묶음당 개수)의 평균. 같은 날 한 제품·입수·채널은 가장 싼 기록 하나만 쓰고, 선마다 그날 해당 제품들의 단가를 평균합니다. 수기 기록(24.10~)과 자동 수집(11/19~)이 이어져 있습니다. 제품명은 남양 제품 기준 비교 그룹입니다.</p>
+    </div>
     <div class="trk-split" id="trkView">
       <div class="trk-right">
         <h3 class="trk-h">판매가 시계열 흐름</h3>
@@ -1442,7 +1461,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   const trkDl = () => TRK.viewOnly ? TRK_VIEW_DL : TRK_DL;
   const TRK_KEY = 'data-window-trk';
   try { Object.assign(TRK, JSON.parse(localStorage.getItem(TRK_KEY) || '{}'), { cfg: null, rows: null, latest: null, loading: null, groups: [], brands: [] }); } catch (e) {}
-  const trkSave = () => { try { localStorage.setItem(TRK_KEY, JSON.stringify({ by: TRK.by, sel: TRK.sel, chip: TRK.chip, lay: TRK.lay, cg: TRK.cg, cch: TRK.cch, tg: TRK.tg, tf: TRK.tf, cf: TRK.cf })); } catch (e) {} };
+  const trkSave = () => { try { localStorage.setItem(TRK_KEY, JSON.stringify({ by: TRK.by, sel: TRK.sel, chip: TRK.chip, lay: TRK.lay, cg: TRK.cg, cch: TRK.cch, tg: TRK.tg, tf: TRK.tf, cf: TRK.cf, view: TRK.view, pvs: TRK.pvs })); } catch (e) {} };
   const won = v => v == null ? '–' : Math.round(v).toLocaleString() + '원';
   function trkFlatten(cfg) {
     // old layout (groups[]) becomes one brand per group
@@ -1539,7 +1558,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
       TRK.rows.push(row); n++;
     }
     // 같은 브랜드 안에 이름이 같은 구분이 남으면 (예: 테이크핏 맥스 초코 RTD / PET) 중분류를 붙여 구별
-    const hm = new Map((hj.items || []).map(it => [it.id, it]));
+    const hm = new Map((hj.items || []).map(it => [it.id, it])); TRK.hmeta = hm;
     for (const b of brands) { const seen = new Map(); for (const v of b.variants) { const s = seen.get(v.name) || []; s.push(v); seen.set(v.name, s); }
       for (const vs of seen.values()) if (vs.length > 1) for (const v of vs) { const it = hm.get(v.id); if (it && it.mid && it.mid !== '0') v.name += ` (${it.mid})`; } }
     for (const b of brands) for (const v of b.variants) if (v.qtys) v.qtys.sort((a, c) => a - c);
@@ -1549,7 +1568,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   }
   // index: group → { times[], rows[], cell Map(at|qty|ch → row) }
   function trkIndex() {
-    TRK.idx = {};
+    TRK.idx = {}; TRK.pvm = null;
     for (const g of TRK.groups) TRK.idx[g.id] = { times: [], cell: new Map(), rows: [], sim: [], star: [] };
     for (const r of TRK.rows) { const x = TRK.idx[r.group]; if (!x) continue; if (r.flag === '★') { x.star.push(r); continue; } if (/^상위/.test(r.flag)) r.upQty = +r.flag.split(':')[1] || 0; else if (r.flag) { x.sim.push(r); continue; } x.rows.push(r); x.cell.set(r.at + '|' + r.qty + '|' + r.ch, r); }
     for (const id in TRK.idx) TRK.idx[id].times = [...new Set(TRK.idx[id].rows.map(r => r.at))].sort();
@@ -1890,7 +1909,7 @@ html, body { height: auto; }
     const last = shown[shown.length - 1];
     $('trkAsOf').textContent = last ? `${last} 기록` : '';
     $('trkInfo').textContent = last ? `${TRK.date ? TRK.date + ' 기준' : '최근 기준'} · 표는 ${last} 기록 · 매일 10시 01분·23시 31분 자동 기록` : '이 날짜까지 기록이 없습니다. 매일 10시 01분·23시 31분에 기록됩니다.';
-    trkChartSel(); trkChartRender(); trkMarkProd(); trkStatus();
+    trkChartSel(); trkChartRender(); trkMarkProd(); trkStatus(); trkPvRender();
   }
   // 요청 · 수정: requests saved to price-data requests/tracker/<stamp>.json; Claude answers in <stamp>.answer.json
   let trkReqBusy = null;
@@ -2165,6 +2184,112 @@ html, body { height: auto; }
   $('trkFrom').addEventListener('change', () => { TRK.from = $('trkFrom').value; trkChartRender(); });
   $('trkTo').addEventListener('change', () => { TRK.to = $('trkTo').value; trkChartRender(); });
   $('trkXlsx').addEventListener('click', trkXlsx);
+  // ---------- 업체 비교 그래프 (12/3 사용자: 엑셀 피벗 차트처럼 슬라이서로 고르고, 선 = 업체×채널, 값 = 평균 개당 단가) ----------
+  const PV_DIMS = [['y', '연'], ['m', '월'], ['cg', '채널'], ['ch', '세부 채널'], ['grp', '품목군'], ['mid', '중분류'], ['sub', '소분류'], ['mk', '업체명'], ['br', '제품명 (비교 그룹)'], ['vn', '맛 · 구분'], ['q', '입수']];
+  // 채널 2단계 (사용자 12/3): 쿠팡 = 로켓배송·로켓직구·로켓프레시, 11번가 = 11번가·슈팅배송, 이베이 = G마켓·옥션, 네이버 = N배송·네이버
+  const pvCg = ch => /^로켓/.test(ch) ? '쿠팡' : /^(11번가|슈팅배송)$/.test(ch) ? '11번가' : /^(G마켓|옥션)$/i.test(ch) ? '이베이' : /^(N배송|네이버)$/.test(ch) ? '네이버' : ch;
+  const pvVal = (gm, r, k) => k === 'y' ? r.d.slice(0, 4) + '년' : k === 'm' ? (+r.d.slice(5, 7)) + '월' : k === 'ch' ? r.ch : k === 'cg' ? r.cg : k === 'q' ? String(r.q) : gm[r.gi][k];
+  function trkPvBuild() {
+    const hm = TRK.hmeta || new Map(), ok = v => v && v !== '0' && v !== '#N/A' ? v : '(없음)';
+    const MKA = { '일동후디스': '일동', '매일유업': '매일', '서울우유': '서울', '동원F&B': '동원', '라라스튓': '라라스윗' };   // 같은 회사 다른 표기 → 하나로
+    const mkOf = g => { const m = String(g.brand.maker || '').replace(/\s*\(자사\)$/, '').trim(); return MKA[m] || m || (g.brand.name === '루비락' ? '루비락' : '(업체 미지정)'); };
+    const gm = TRK.groups.map(g => { const it = hm.get(g.id) || {}; return { mk: mkOf(g), br: g.brand.name, vn: g.name, grp: g.brand.group || '(없음)', mid: ok(it.mid), sub: it.sub ? ok(it.sub) : (String(g.name).match(/\d단계/) || ['(없음)'])[0], per: g.per || 1 }; });   // 자동 수집 기본 품목은 분류표가 없어 단계만 이름에서
+    const keyOf = new Map(), recs = [];
+    TRK.groups.forEach((g, gi) => {
+      const x = TRK.idx[g.id]; if (!x) return;
+      for (const r of x.rows) {
+        if (r.price == null || r.ch === OTHER) continue;
+        const d = r.at.slice(0, 10), q = r.qty || 1, ch = r.ch.replace(/\s*\(수기\)$/, ''), u = r.price / (q * gm[gi].per), k = gi + '|' + d + '|' + q + '|' + ch;
+        const o = keyOf.get(k); if (o) { if (u < o.u) o.u = u; continue; }   // 같은 날·제품·입수·채널 → 가장 싼 기록 하나
+        const rec = { gi, d, q, ch, cg: pvCg(ch), u }; keyOf.set(k, rec); recs.push(rec);
+      }
+    });
+    const vals = {};
+    for (const [k] of PV_DIMS) {
+      const s = new Set(); for (const r of recs) s.add(pvVal(gm, r, k));
+      vals[k] = [...s].sort((a, b) => k === 'm' || k === 'q' ? parseFloat(a) - parseFloat(b) : k === 'mk' ? (b === '남양') - (a === '남양') || a.localeCompare(b, 'ko') : a.localeCompare(b, 'ko'));
+    }
+    TRK.pvm = { gm, recs, vals, q: {} };
+  }
+  const pvWeek = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); };
+  function pvBoxHtml(k, name, F, avail) {
+    const M = TRK.pvm, f = F[k], q = (M.q[k] || '').toLowerCase();
+    let vs = M.vals[k]; if (q) vs = vs.filter(v => v.toLowerCase().includes(q));
+    if (M.vals[k].length > 30) vs = vs.slice().sort((a, b) => (f && f.has(b) ? 1 : 0) - (f && f.has(a) ? 1 : 0) || avail[k].has(b) - avail[k].has(a));   // 고른 것, 기록 있는 것 먼저
+    return `<div class="ps${M.vals[k].length > 12 ? ' w2' : ''}" data-k="${k}"><div class="psh"><b>${esc(name)}</b><span class="muted">${f ? f.size + '개 선택' : '전체'}</span>${M.vals[k].length > 30 ? `<input type="search" class="psq" placeholder="찾기 (${M.vals[k].length})" value="${esc(M.q[k] || '')}">` : ''}${f ? `<button type="button" class="psx" data-clr="${k}" title="이 슬라이서 해제">✕</button>` : ''}</div><div class="psb">${vs.map(v => `<button type="button" data-v="${esc(v)}" class="${f && f.has(v) ? 'on' : ''}${avail[k].has(v) ? '' : ' off'}" title="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`;
+  }
+  function trkPvRender() {
+    if (!TRK.cfg || $('trkPv').hidden) return;
+    if (!TRK.pvm) trkPvBuild();
+    const S = TRK.pvs && TRK.pvs.f ? TRK.pvs : (TRK.pvs = { f: { grp: ['조제분유'], cg: ['쿠팡'] }, by: 'mg', step: 'd', fold: false });
+    const { gm, recs } = TRK.pvm, bar = $('trkPvBar'), box = $('trkPvChart');
+    $('trkPvBy').value = S.by; $('trkPvStep').value = S.step;
+    $('trkPv').classList.toggle('fold', !!S.fold); $('trkPvFold').textContent = S.fold ? '슬라이서 펼치기 ▾' : '슬라이서 접기 ▴';
+    const F = {}; for (const [k] of PV_DIMS) if (S.f[k] && S.f[k].length) F[k] = new Set(S.f[k]);
+    const fk = Object.keys(F), avail = {}; for (const [k] of PV_DIMS) avail[k] = new Set();
+    const pass = [];
+    for (const r of recs) {
+      let miss = null, n = 0;
+      for (const k of fk) if (!F[k].has(pvVal(gm, r, k))) { miss = k; if (++n > 1) break; }
+      if (n === 0) { pass.push(r); for (const [k] of PV_DIMS) avail[k].add(pvVal(gm, r, k)); }
+      else if (n === 1) avail[miss].add(pvVal(gm, r, miss));   // 다른 슬라이서 기준으로는 남는 값 (엑셀처럼 흐리게 안 함)
+    }
+    const scr = {}; for (const b of bar.querySelectorAll('.ps')) scr[b.dataset.k] = b.querySelector('.psb').scrollTop;
+    bar.innerHTML = PV_DIMS.map(([k, name]) => pvBoxHtml(k, name, F, avail)).join('');
+    for (const b of bar.querySelectorAll('.ps')) b.querySelector('.psb').scrollTop = scr[b.dataset.k] || 0;
+    $('trkPvClr').disabled = !fk.length;
+    box.replaceChildren();
+    const nG = new Set(pass.map(r => r.gi)).size;
+    $('trkPvInfo').textContent = pass.length ? `기록 ${pass.length.toLocaleString()}건 · 제품 ${nG}개` : '';
+    if (!pass.length) { box.appendChild(el('p', 'muted', '고른 조건에 맞는 기록이 없습니다. 슬라이서를 줄여 보세요.')); return; }
+    const by = S.by, grpCh = by === 'mg' || by === 'pg', sk = r => { const g = gm[r.gi], c = grpCh ? r.cg : r.ch; return by === 'mc' || by === 'mg' ? g.mk + ' · ' + c : by === 'm' ? g.mk : by === 'pc' || by === 'pg' ? `${g.mk} ${g.br} ${g.vn} · ${c}` : `${g.mk} ${g.br} ${g.vn}`; };
+    // 채널 묶음으로 볼 때: 한 제품·입수·날짜는 묶음 안 세부 채널 중 가장 싼 값 하나 (같은 상품이 로켓배송·로켓프레시에 겹쳐 두 번 세이지 않게)
+    let use = pass;
+    if (by !== 'mc' && by !== 'pc') { const mm = new Map(); for (const r of pass) { const k = r.gi + '|' + r.q + '|' + r.d + '|' + (grpCh ? r.cg : ''); const o = mm.get(k); if (!o || r.u < o.u) mm.set(k, r); } use = [...mm.values()]; }
+    const bk = d => S.step === 'm' ? d.slice(0, 7) : S.step === 'w' ? pvWeek(d) : d;
+    const agg = new Map(), xs = new Set(), own = new Map();
+    for (const r of use) {
+      const s = sk(r), x = bk(r.d); xs.add(x);
+      let m = agg.get(s); if (!m) { m = new Map(); agg.set(s, m); own.set(s, gm[r.gi].mk === '남양'); }
+      const a = m.get(x); if (a) { a[0] += r.u; a[1]++; } else m.set(x, [r.u, 1]);
+    }
+    const X = [...xs].sort(), MAXS = 12;
+    const names = [...agg.keys()].sort((a, b) => own.get(b) - own.get(a) || agg.get(b).size - agg.get(a).size || a.localeCompare(b, 'ko'));
+    const series = names.slice(0, MAXS).map(s => { const m = agg.get(s); return { name: s, values: X.map(x => { const a = m.get(x); return a ? Math.round(a[0] / a[1] * 10) / 10 : null; }) }; });
+    const lab = x => { const [y, m, d] = x.split('-'); return S.step === 'm' ? `${y.slice(2)}.${+m}월` : `${y.slice(2)}.${+m}/${+d}${S.step === 'w' ? '주' : ''}`; };
+    const notes = [];
+    if (names.length > MAXS) notes.push(`선이 ${names.length}개라 앞 ${MAXS}개만 그렸습니다 (남양 먼저, 기록 많은 순). 슬라이서로 줄이거나 선 나누기를 바꿔 보세요.`);
+    const sel = PV_DIMS.filter(([k]) => F[k]).map(([k]) => { const a = [...F[k]]; return a.length > 2 ? `${a[0]} 외 ${a.length - 1}` : a.join('·'); });
+    const byT = { mg: '업체·채널별', mc: '업체·세부 채널별', m: '업체별', pg: '제품·채널별', pc: '제품·세부 채널별', p: '제품별' }[by];
+    const cw = box.clientWidth || 800;
+    box.appendChild(chart({ w: Math.max(560, Math.round(cw * 240 / 340)), type: 'line', zero: false, unit: '원', x: X.map(lab), series, title: `${sel.join(' · ') || '전체'} — ${byT} 평균 개당 단가`, note: notes.join(' · ') }));
+  }
+  function trkPvSet(fn) { fn(TRK.pvs); trkSave(); trkPvRender(); }
+  $('trkPvBar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !TRK.pvs) return;
+    if (b.dataset.clr) return trkPvSet(S => { delete S.f[b.dataset.clr]; });
+    if (b.dataset.v == null) return;
+    const k = b.closest('.ps').dataset.k, v = b.dataset.v;
+    trkPvSet(S => { const a = new Set(S.f[k] || []); a.has(v) ? a.delete(v) : a.add(v); if (a.size) S.f[k] = [...a]; else delete S.f[k]; });
+  });
+  $('trkPvBar').addEventListener('input', e => {
+    const t = e.target; if (!t.classList.contains('psq') || !TRK.pvm) return;
+    const k = t.closest('.ps').dataset.k; TRK.pvm.q[k] = t.value;
+    const pos = t.selectionStart; trkPvRender();
+    const n = $('trkPvBar').querySelector(`.ps[data-k="${k}"] .psq`); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+  });
+  $('trkPvBy').addEventListener('change', () => trkPvSet(S => { S.by = $('trkPvBy').value; }));
+  $('trkPvStep').addEventListener('change', () => trkPvSet(S => { S.step = $('trkPvStep').value; }));
+  $('trkPvClr').addEventListener('click', () => trkPvSet(S => { S.f = {}; }));
+  $('trkPvFold').addEventListener('click', () => trkPvSet(S => { S.fold = !S.fold; }));
+  function trkViewApply() {
+    const pv = TRK.view === 'pv';
+    $('trkPv').hidden = !pv; $('trkView').hidden = pv; $('trkLay').hidden = pv;
+    for (const b of document.querySelectorAll('#trkViewSeg .btn')) b.setAttribute('aria-pressed', String(b.dataset.view === (TRK.view || 'prod')));
+    if (pv) trkPvRender();
+  }
+  for (const b of document.querySelectorAll('#trkViewSeg .btn')) b.addEventListener('click', () => { TRK.view = b.dataset.view; trkSave(); trkViewApply(); if (TRK.view !== 'pv') trkChartRender(); });
+  trkViewApply();
   // 수집 품목 리스트: the item list as the tracker actually uses it (standard columns), to reuse as the upload form
   async function trkListXlsx() {
     if (!TRK.cfg) return;
