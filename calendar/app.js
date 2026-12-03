@@ -265,11 +265,11 @@
   S.mk = (() => { try { const v = JSON.parse(localStorage.getItem('evcal-mk') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })();
   S.market = { key: '', rows: [] };
   const MKP = new Map(); // month key -> pending load
-  const mkKey = r => r.vid + '|' + r.qty;
+  const mkKey = r => r.vid + '|' + r.qty + (r.src && r.src !== '쿠팡' ? '|' + r.src : '');
   const squash = s => String(s || '').toLowerCase().replace(/[\s,]/g, '');
   const mkName = r => {
     const base = !r.variant || squash(r.brand).includes(squash(r.variant)) ? r.brand : `${r.brand} ${r.variant}`;
-    return `${base}${r.size && !squash(base).includes(squash(r.size)) ? ' ' + r.size : ''} ×${r.qty}${r.unit || '개'}`;
+    return `${base}${r.size && !squash(base).includes(squash(r.size)) ? ' ' + r.size : ''} ×${r.qty}${r.unit || '개'}${r.src && r.src !== '쿠팡' ? ' · ' + r.src + ' 역산' : ''}`;
   };
   const monthKey = () => S.y + '-' + S.m;
   function loadMarket() {
@@ -285,7 +285,7 @@
     for (const r of rows) { const k = mkKey(r), c = by.get(k); if (!c || r.d > c.d) by.set(k, r); }
     const items = [...by.values()].sort((a, b) => [a.grp, a.maker, a.brand, a.variant].join('|').localeCompare([b.grp, b.maker, b.brand, b.variant].join('|')) || a.qty - b.qty);
     const chosen = new Set(S.mk);
-    if (!items.length) return sheet('경쟁사 비교 (베타)', el('div', {}, el('div', { class: 'empty' }, '이 달에는 아직 쿠팡 시세 기록이 없습니다.'),
+    if (!items.length) return sheet('경쟁사 비교 (베타)', el('div', {}, el('div', { class: 'empty' }, '이 달에는 아직 시세 기록이 없습니다.'),
       el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, '가격 추적이 돌 때마다 (하루 2번) 쿠팡 계열 최저가가 자동으로 들어옵니다.')));
     const sel = (name) => el('select', { class: 'in', 'aria-label': name, style: 'flex:1;min-width:0;padding:8px' });
     const sG = sel('품목군'), sM = sel('제조사'), sB = sel('브랜드');
@@ -319,7 +319,7 @@
       S.mk = [...chosen]; try { localStorage.setItem('evcal-mk', JSON.stringify(S.mk)); } catch (x) {}
       close(); drawChart();
     } }, '적용');
-    close = sheet('경쟁사 비교 (베타 · 쿠팡가 기준)', el('div', {},
+    close = sheet('경쟁사 비교 (베타 · 쿠팡가 / 이마트 역산가)', el('div', {},
       el('p', { class: 's', style: 'color:var(--muted);font-size:13px;margin:0 0 8px' }, '가격 추적에서 쿠팡 계열(로켓배송·로켓프레시·로켓직구) 하루 최저가를 가져와 점선으로 겹쳐 그립니다. 입수량이 같은 품목끼리 비교하세요.'),
       el('div', { style: 'display:flex;gap:6px' }, sG, sM, sB), q,
       el('div', { class: 'fpick-h' }, info, el('span', { class: 'grow' }), clear), list, el('div', { class: 'acts' }, apply)));
@@ -344,7 +344,7 @@
     list.forEach((s, i) => { s.col = LINE_COLORS[i % LINE_COLORS.length]; });
     const series = list.concat(comps);
     const mkBtn = el('button', { class: 'fsel' + (S.mk.length ? ' on' : ''), onclick: pickMarket }, S.mk.length ? `경쟁사 비교 ${S.mk.length}` : '경쟁사 비교');
-    const mkbar = el('div', { class: 'mkbar' }, mkBtn, el('span', { class: 'beta' }, '베타'), el('small', {}, '쿠팡가 기준'));
+    const mkbar = el('div', { class: 'mkbar' }, mkBtn, el('span', { class: 'beta' }, '베타'), el('small', {}, '쿠팡가 · 이마트 역산가'));
     const head = el('div', { class: 'ch-h' }, el('span', {}, '판매가 추이 ', el('small', {}, `${S.m + 1}/1 ~ ${S.m + 1}/${days.length}`)), el('small', {}, list.length ? `선 ${list.length}개` + (comps.length ? ` + 경쟁 ${comps.length}` : '') : ''));
     const mkNote = noData.length ? el('div', { class: 'ch-note' }, `고른 경쟁 품목 중 ${noData.length}개는 이 달 쿠팡 시세 기록이 없어요.`) : null;
     if (!series.length) return box.replaceChildren(head, mkbar, mkNote || '', el('div', { class: 'empty' }, '이 달에 고른 조건의 행사가 없습니다.'));
@@ -405,7 +405,7 @@
     const lg = el('div', { class: 'lg' },
       list.length ? colHead('채널 · 가격구분 (눌러서 강조)') : null,
       ...list.map(legendRow),
-      comps.length ? colHead('경쟁사 · 쿠팡가 기준 (베타)') : null,
+      comps.length ? colHead('경쟁사 · 쿠팡가 / 이마트 역산가 (베타)') : null,
       ...comps.map(legendRow));
     box.replaceChildren(head, mkbar, note || '', mkNote || '', svg, lg);
   }
