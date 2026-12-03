@@ -1504,29 +1504,44 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     const vById = new Map(); for (const b of brands) for (const v of b.variants) vById.set(v.id, { b, v });
     const auto = new Map(); for (const r of TRK.rows) { if (r.flag || r.price == null) continue; const k = r.at.slice(0, 10) + '|' + r.group + '|' + r.qty + '|' + r.ch; if (!auto.has(k) || auto.get(k) > r.price) auto.set(k, r.price); }
     const hv = new Map();
+    const GM = { '분유': '조제분유', '두유(일반)': '두유', '시유': '백색시유', '커피(믹스)': '커피믹스', '커피(라떼)': '라떼', '커피(MG)': '아메리카노', '커피(스테비아)': '스테비아 믹스', '단백질 RTD': '단백질', '단백질 PET': '단백질' };
+    // 12/3: 원자료에서 같은 제품이 여러 id로 갈라진 경우(품목군 표기·분류표 차이) → 한 품목으로 합침. 자동 수집 품목이 있으면 그쪽으로.
+    const pk = it => [GM[it.group] || it.group, it.maker, it.brand, it.kind, it.size, it.mid, it.sub].join('|');
+    const alias = new Map(), keyTo = new Map();
+    for (const it of hj.items || []) if (vById.has(it.id) && !keyTo.has(pk(it))) keyTo.set(pk(it), it.id);
+    for (const it of hj.items || []) { const t = keyTo.get(pk(it)); if (t && t !== it.id) alias.set(it.id, t); else if (!t) keyTo.set(pk(it), it.id); }
     for (const it of hj.items || []) {
-      if (vById.has(it.id)) continue;   // 자동 수집에 이미 들어간 품목(같은 id) → 수기 기록이 그 품목에 바로 이어짐
-      const GM = { '분유': '조제분유', '두유(일반)': '두유', '시유': '백색시유', '커피(믹스)': '커피믹스', '커피(라떼)': '라떼', '커피(MG)': '아메리카노', '커피(스테비아)': '스테비아 믹스', '단백질 RTD': '단백질', '단백질 PET': '단백질' };
+      if (vById.has(it.id) || alias.has(it.id)) continue;   // 자동 수집에 이미 들어간 품목(같은 id) → 수기 기록이 그 품목에 바로 이어짐
       const grp = GM[it.group] || it.group, maker = it.maker + (it.own ? ' (자사)' : ''), bk = grp + '|' + maker + '|' + it.brand;
-      let b = brands.find(x => x._hk === bk);
+      let b = brands.find(x => x._hk === bk) || brands.find(x => x.group === grp && x.maker === maker && x.name === it.brand);
       if (!b) { b = { id: 'hb_' + it.id, _hk: bk, group: grp, maker, name: it.brand, unit: '개', variants: [], hist: true }; brands.push(b); }
       const v = { id: it.id, name: [it.kind, it.size].filter(Boolean).join(' ') || it.brand, qtys: [], channels: [], per: 1, hist: true, std: { brand: it.brand, kind: it.kind, size: it.size, pack: '' } };
       b.variants.push(v); vById.set(v.id, { b, v }); hv.set(v.id, v);
     }
     let n = 0;
+    const best = new Map();   // 같은 날·품목·입수·채널 → 더 싼 기록 하나 (합쳐진 id끼리 겹칠 때)
     for (const txt of csvs) {
       const t = split(clean(txt), ','), h = t.shift() || [], ix = k => h.indexOf(k);
       for (const r of t) {
-        const d = r[ix('date')], g = r[ix('group')], q = +r[ix('qty')], ch = r[ix('channel')], p = +r[ix('price')];
+        const d = r[ix('date')], g0 = r[ix('group')], g = alias.get(g0) || g0, q = +r[ix('qty')], ch = r[ix('channel')], p = +r[ix('price')];
         const x = vById.get(g); if (!x || !d || !p) continue;
-        if (!x.v.qtys) x.v.qtys = [...(x.b.qtys || [])]; if (!x.v.channels) x.v.channels = [...(x.b.channels || [])];
         const a = auto.get(d + '|' + g + '|' + q + '|' + ch); if (a != null && a <= p) continue;
-        if (!x.v.qtys.includes(q)) x.v.qtys.push(q);
-        if (!x.v.channels.includes(ch)) x.v.channels.push(ch);
+        const k = d + '|' + g + '|' + q + '|' + ch, o = best.get(k); if (o && o.price <= p) continue;
         const ev = r[ix('event')] || '';
-        TRK.rows.push({ at: d + ' 12:00', group: g, qty: q, ch, price: p, listings: 0, trend: '', name: (r[ix('name')] || '') + (ev ? ' · ' + ev : '') + ' (수기)', flag: '' }); n++;
+        best.set(k, { at: d + ' 12:00', group: g, qty: q, ch, price: p, listings: 0, trend: '', name: (r[ix('name')] || '') + (ev ? ' · ' + ev : '') + ' (수기)', flag: '' });
       }
     }
+    for (const row of best.values()) {
+      const x = vById.get(row.group);
+      if (!x.v.qtys) x.v.qtys = [...(x.b.qtys || [])]; if (!x.v.channels) x.v.channels = [...(x.b.channels || [])];
+      if (!x.v.qtys.includes(row.qty)) x.v.qtys.push(row.qty);
+      if (!x.v.channels.includes(row.ch)) x.v.channels.push(row.ch);
+      TRK.rows.push(row); n++;
+    }
+    // 같은 브랜드 안에 이름이 같은 구분이 남으면 (예: 테이크핏 맥스 초코 RTD / PET) 중분류를 붙여 구별
+    const hm = new Map((hj.items || []).map(it => [it.id, it]));
+    for (const b of brands) { const seen = new Map(); for (const v of b.variants) { const s = seen.get(v.name) || []; s.push(v); seen.set(v.name, s); }
+      for (const vs of seen.values()) if (vs.length > 1) for (const v of vs) { const it = hm.get(v.id); if (it && it.mid && it.mid !== '0') v.name += ` (${it.mid})`; } }
     for (const b of brands) for (const v of b.variants) if (v.qtys) v.qtys.sort((a, c) => a - c);
     for (const [id, v] of hv) if (!v.qtys.length) { const x = vById.get(id); x.b.variants = x.b.variants.filter(y => y !== v); }
     TRK.cfg.brands = brands.filter(b => b.variants.length);
