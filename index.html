@@ -1636,6 +1636,8 @@ html, body { height: auto; }
     TRK.live = { id: L.id, req: L.req || '' };
     TRK.cfg = L.cfg; Object.assign(TRK, trkFlatten(L.cfg));
     TRK.rows = (L.rows || []).map(r => ({ at: r[0], group: r[1], qty: r[2], ch: r[3], price: r[4], listings: r[5], trend: r[6], name: r[7], flag: r[8] || '' }));
+    // 12/3: 공유 링크에도 과거 수기 기록 (reseal.mjs가 s/d/<id>.h.json에 따로 봉인, 뷰어가 열어서 L.hist로 넘김)
+    if (L.hist && L.hist.meta) { try { trkMergeHist(L.hist.meta, L.hist.csvs || []); Object.assign(TRK, trkFlatten(TRK.cfg)); } catch (e) { console.warn('history', e); } }
     if (L.state) { TRK.by = L.state.by || 'prod'; TRK.sel = L.state.sel || {}; TRK.chip = L.state.chip || {}; TRK.cg = L.state.cg || []; TRK.cch = L.state.cch || null; TRK.tg = L.state.tg; TRK.tf = L.state.tf; TRK.cf = L.state.cf; }
     trkIndex(); trkRender();
     if (L.req) trkReqLoadLive();
