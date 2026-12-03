@@ -1470,7 +1470,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     const groups = [];
     for (const b of brands) for (const v of b.variants) groups.push({
       id: v.id, brand: b, bname: b.name, name: v.name, title: b.variants.length > 1 || v.name !== b.name ? `${b.name} ${v.name}` : b.name,
-      unit: v.unit || b.unit || '개', qtys: v.qtys || b.qtys, channels: v.channels || b.channels, std: v.std, per: v.per || 1, hist: !!v.hist, live: !v.hist && !b.hist, qtys0: v.qtys0 || v.qtys || b.qtys, sub: v.sub || '', form: v.form || '',
+      unit: v.unit || b.unit || '개', qtys: v.qtys || b.qtys, channels: v.channels || b.channels, std: v.std, per: v.per || 1, hist: !!v.hist, live: !v.hist && !b.hist, qtys0: v.qtys0 || v.qtys || b.qtys, anyq: v.anyq || 0, sub: v.sub || '', form: v.form || '',
     });
     return { brands, groups };
   }
@@ -1961,8 +1961,10 @@ html, body { height: auto; }
       if (!g.live) continue;   // 12/3 사용자: 과거 기록만 있는 품목·입수량(아이스크림·치즈, 뺀 캔수 등)은 빼고 지금 검색하는 것만
       const k = g.brand.group || '기타'; if (!by.has(k)) by.set(k, { n: 0, ok: 0, cp: 0, miss: [] });
       const r = by.get(k);
-      for (const q of g.qtys0 || g.qtys) {
-        const got = g.channels.filter(ch => trkCell(g, q, ch));
+      const anyQs = g.anyq ? Array.from({ length: 12 }, (_, i) => i + 1).filter(q => g.channels.some(ch => trkCell(g, q, ch))).slice(0, g.anyq) : null;   // 입수 무관 품목: 실제 잡힌 입수 N가지
+      const qList = anyQs ? [...anyQs, ...Array(g.anyq - anyQs.length).fill('입수 무관')] : (g.qtys0 || g.qtys);
+      for (const q of qList) {
+        const got = typeof q === 'number' ? g.channels.filter(ch => trkCell(g, q, ch)) : [];
         r.n++; all++;
         if (got.length) { r.ok++; ok++; if (got.some(c => /로켓/.test(c))) r.cp++; }
         else r.miss.push(`${g.title}${g.std && g.std.size ? ' ' + g.std.size : ''}${g.std && g.std.pack ? ' ' + g.std.pack : ''} · ${q}${g.unit}`);
@@ -2311,7 +2313,7 @@ html, body { height: auto; }
         if (v.hist || b.hist) continue;
         const s = v.std || { brand: b.name, kind: v.name === b.name ? '' : v.name, size: v.size || '', pack: '' };
         const g = TRK.groups.find(x => x.id === v.id);
-        for (const q of v.qtys0 || v.qtys) { const got = g ? g.channels.filter(ch => trkCell(g, q, ch)) : []; rows.push([++no, b.group || '', v.form || '', b.maker || '', s.brand, s.kind, s.size, s.pack, q, v.unit || '개',
+        for (const q of (v.anyq ? ['입수 무관 (팔리는 입수 ' + v.anyq + '가지)'] : (v.qtys0 || v.qtys))) { const got = g && typeof q === 'number' ? g.channels.filter(ch => trkCell(g, q, ch)) : g && v.anyq ? g.channels.filter(ch => Array.from({ length: 12 }, (_, i) => i + 1).some(n => trkCell(g, n, ch))) : []; rows.push([++no, b.group || '', v.form || '', b.maker || '', s.brand, s.kind, s.size, s.pack, q, v.unit || '개',
           (v.channels || []).includes('로켓직구') ? '필요' : '', got.length ? `조사됨 (${got.length}곳)` : '안 잡힘', got.join(', '), (v.channels || []).join(', '), (v.keywords || []).join(' / '), (v.must || []).join(' + ').replace(/\|/g, ' 또는 '),
           (v.exclude || '').replace(/\\/g, '').replace(/\|/g, ', '), v.mode === 'exact' ? `한 박스 ${v.per}T × 입수량 박스` : (v.per || 1) > 1 ? `총 ${v.per}×입수량 개` : '입수량 = 총 개수', v.id]); }
       }
