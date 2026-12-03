@@ -1485,8 +1485,10 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
       try {
         const get = p => api('/contents/tracker/' + p, { accept: 'application/vnd.github.raw+json' }).then(r => r.text());
         const opt = p => p.catch(e => { if (e.status === 404) return null; throw e; });
-        const months = await opt(api('/contents/tracker/prices').then(r => r.json()));
-        const names = (months || []).filter(f => f.type === 'file' && /\.csv$/.test(f.name)).map(f => 'prices/' + f.name).sort();
+        // 12/3 사용자: 확정 규칙으로 다시 맞춘 최종본(tracker/final)이 있으면 그걸로 봄 (원본 tracker/prices는 그대로)
+        const fin = await opt(api('/contents/tracker/final').then(r => r.json())), finN = (fin || []).filter(f => f.type === 'file' && /\.csv$/.test(f.name));
+        const months = finN.length ? fin : await opt(api('/contents/tracker/prices').then(r => r.json())), mdir = finN.length ? 'final/' : 'prices/';
+        const names = (months || []).filter(f => f.type === 'file' && /\.csv$/.test(f.name)).map(f => mdir + f.name).sort();
         const [cfgText, ...csvs] = await Promise.all([get('items.json'), ...names.map(get)]);
         TRK.cfg = JSON.parse(cfgText);
         TRK.rows = [];
