@@ -563,6 +563,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
       <div class="trk-ctl">
         <b>업체 비교 그래프</b>
         <span>선 나누기 <select id="trkPvBy" aria-label="선 나누기"><option value="mg">업체 · 채널</option><option value="mc">업체 · 세부 채널</option><option value="m">업체</option><option value="pg">제품 · 채널</option><option value="pc">제품 · 세부 채널</option><option value="p">제품</option></select></span>
+        <span>기간 <select id="trkPvPer" aria-label="기간"><option value="1">최근 1개월</option><option value="3">최근 3개월</option><option value="6">최근 6개월</option><option value="12">최근 1년</option><option value="0">전체</option></select></span>
         <span>단위 <select id="trkPvStep" aria-label="날짜 단위"><option value="d">일</option><option value="w">주</option><option value="m">월</option></select></span>
         <button type="button" class="btn small" id="trkPvClr">슬라이서 모두 해제</button>
         <button type="button" class="btn small" id="trkPvFold">슬라이서 접기 ▴</button>
@@ -1729,6 +1730,7 @@ html, body { height: auto; }
     if (!TRK.date) return x.times.length - 1;
     let i = x.times.length - 1; while (i >= 0 && x.times[i].slice(0, 10) > TRK.date) i--; return i;
   }
+  const trkAgo = n => { const d = new Date(); d.setMonth(d.getMonth() - n); const p2 = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
   const trkDays = () => [...new Set(TRK.rows.map(r => r.at.slice(0, 10)))].sort();
   function trkCell(g, q, ch, back = 0) {
     const x = TRK.idx[g.id], t = x.times[trkCut(x) - back];
@@ -2074,7 +2076,7 @@ html, body { height: auto; }
     const v = pick.value, days = trkDays();
     const fs0 = $('trkFrom'), fs1 = $('trkTo');
     for (const [sel, v] of [[fs0, TRK.from], [fs1, TRK.to]]) { sel.replaceChildren(...days.map(d => { const o = el('option', '', d); o.value = d; return o; })); }
-    fs0.value = days.includes(TRK.from) ? TRK.from : days[0] || '';
+    fs0.value = days.includes(TRK.from) ? TRK.from : days.find(d => d >= trkAgo(1)) || days[0] || '';   // 기본 = 조회일 기준 최근 1개월 (사용자 12/3)
     fs1.value = days.includes(TRK.to) ? TRK.to : days[days.length - 1] || '';
     if (fs0.value > fs1.value) [fs0.value, fs1.value] = [fs1.value, fs0.value];
     const times = [...new Set(gs.flatMap(g => TRK.idx[g.id].times))].filter(t => t.slice(0, 10) >= fs0.value && t.slice(0, 10) <= fs1.value).sort();
@@ -2223,7 +2225,9 @@ html, body { height: auto; }
   function trkPvRender() {
     if (!TRK.cfg || $('trkPv').hidden) return;
     if (!TRK.pvm) trkPvBuild();
-    const S = TRK.pvs && TRK.pvs.f ? TRK.pvs : (TRK.pvs = { f: { grp: ['조제분유'], cg: ['쿠팡'] }, by: 'mg', step: 'd', fold: false });
+    const S = TRK.pvs && TRK.pvs.f ? TRK.pvs : (TRK.pvs = { f: { grp: ['조제분유'], cg: ['쿠팡'] }, by: 'mg', step: 'd', fold: false, per: '1' });
+    if (S.per == null) S.per = '1';
+    $('trkPvPer').value = S.per; const cut = +S.per ? trkAgo(+S.per) : '';
     const { gm, recs } = TRK.pvm, bar = $('trkPvBar'), box = $('trkPvChart');
     $('trkPvBy').value = S.by; $('trkPvStep').value = S.step;
     $('trkPv').classList.toggle('fold', !!S.fold); $('trkPvFold').textContent = S.fold ? '슬라이서 펼치기 ▾' : '슬라이서 접기 ▴';
@@ -2231,6 +2235,7 @@ html, body { height: auto; }
     const fk = Object.keys(F), avail = {}; for (const [k] of PV_DIMS) avail[k] = new Set();
     const pass = [];
     for (const r of recs) {
+      if (r.d < cut) continue;
       let miss = null, n = 0;
       for (const k of fk) if (!F[k].has(pvVal(gm, r, k))) { miss = k; if (++n > 1) break; }
       if (n === 0) { pass.push(r); for (const [k] of PV_DIMS) avail[k].add(pvVal(gm, r, k)); }
@@ -2281,6 +2286,7 @@ html, body { height: auto; }
     const n = $('trkPvBar').querySelector(`.ps[data-k="${k}"] .psq`); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
   });
   $('trkPvBy').addEventListener('change', () => trkPvSet(S => { S.by = $('trkPvBy').value; }));
+  $('trkPvPer').addEventListener('change', () => trkPvSet(S => { S.per = $('trkPvPer').value; }));
   $('trkPvStep').addEventListener('change', () => trkPvSet(S => { S.step = $('trkPvStep').value; }));
   $('trkPvClr').addEventListener('click', () => trkPvSet(S => { S.f = {}; }));
   $('trkPvFold').addEventListener('click', () => trkPvSet(S => { S.fold = !S.fold; }));
