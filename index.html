@@ -6400,15 +6400,16 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     CH.busy = false;
   }
   function chSorted() { return [...CH.msgs.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1); }
-  function chRender() {
+  function chRender(force) {
     const L = chSorted(), last = L.length ? L[L.length - 1][0] : '';
+    const el = $('chList'), near = el.scrollHeight - el.scrollTop - el.clientHeight < 60, sig = L.length + '|' + last;
     const lastU = L.filter(([, m]) => m.who === 'u').pop(), lastC = L.filter(([, m]) => m.who === 'c').pop();
     CH.wait = !!lastU && (!lastC || lastC[0] < lastU[0]) && lastU[1].src === 'web';
-    $('chList').innerHTML = L.length ? L.map(([k, m], i) => { const d = k.slice(0, 10), pd = i ? L[i - 1][0].slice(0, 10) : '';
+    if (force || sig !== CH.sig) { CH.sig = sig; const keep = el.scrollTop; el.innerHTML = L.length ? L.map(([k, m], i) => { const d = k.slice(0, 10), pd = i ? L[i - 1][0].slice(0, 10) : '';
       return (d !== pd ? `<div class="ch-day">${d}</div>` : '') + `<div class="ch-m ${m.who === 'u' ? 'me' : 'cl'}"><div class="ch-b">${chFmt(m.text || '')}</div><div class="ch-meta">${m.who === 'u' ? '나' : 'Claude'} · ${esc((m.ts || '').slice(11, 16))}${m.src === 'discord' ? ' · 디스코드' : ''}</div></div>`; }).join('')
-      : '<p class="muted" style="padding:10px">아직 대화가 없습니다. 아래에 입력하면 본체 PC의 Claude에게 전달됩니다.</p>';
+      : '<p class="muted" style="padding:10px">아직 대화가 없습니다. 아래에 입력하면 본체 PC의 Claude에게 전달됩니다.</p>'; if (!force && !near) el.scrollTop = keep; }
     $('chStat').textContent = CH.wait ? '전달됨 · Claude가 확인하는 중… (본체 PC가 켜져 있어야 합니다)' : '';
-    if (CH.open) { $('chList').scrollTop = $('chList').scrollHeight; CH.seen = last; try { localStorage.setItem('data-window-chat-seen', last); } catch (e) {} }
+    if (CH.open) { if (force || near) el.scrollTop = el.scrollHeight; CH.seen = last; try { localStorage.setItem('data-window-chat-seen', last); } catch (e) {} }
     $('chatBtn').classList.toggle('dot', !CH.open && last > CH.seen && L.length && L[L.length - 1][1].who === 'c');
   }
   async function chSend() {
@@ -6418,14 +6419,14 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: typeof NAVCUR === 'undefined' ? '' : NAVCUR } };
     try {
       await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) });
-      CH.msgs.set(day + '/' + name, m); chRender();
+      CH.msgs.set(day + '/' + name, m); chRender(true);
     } catch (e) { $('chIn').value = t; $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
     CH.sending = false; $('chSend').disabled = false; $('chIn').focus();
   }
   function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { await chPoll(); chSchedule(); }, CH.open || CH.wait ? 8000 : 45000); }
   function chToggle(open) {
     CH.open = open == null ? !CH.open : open; $('chatPane').hidden = !CH.open; document.body.classList.toggle('chat-open', CH.open);
-    if (CH.open) { chRender(); chPoll(); $('chIn').focus(); } chSchedule();
+    if (CH.open) { chRender(true); chPoll(); $('chIn').focus(); } chSchedule();
   }
   $('chatBtn').addEventListener('click', () => chToggle());
   $('chClose').addEventListener('click', () => chToggle(false));
