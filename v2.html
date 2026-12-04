@@ -95,6 +95,14 @@ body.nav #tabs { display: none !important; }
 #skPane { overflow: auto; }
 .lib-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .lib-t tr.lib-det td { background: var(--sheet); font-size: 13px; white-space: normal; line-height: 1.6; }
+.fc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.fc-kpi { border: 1px solid var(--line); background: var(--sheet); padding: 8px 12px; }
+.fc-kpi b { font-size: 20px; }
+.fc-card { border: 1px solid var(--line); background: var(--sheet); padding: 8px 12px; }
+.fc-svg { width: 100%; height: auto; display: block; }
+.fc-a { fill: var(--in); } .fc-f { fill: var(--in); opacity: .35; } .fc-r { fill: #e8833a; } .fc-tx { font-size: 11px; fill: var(--muted, #888); } .fc-wk { stroke: var(--line); stroke-dasharray: 2 3; }
+.fc-lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-left: 6px; } .fc-lg.a { background: var(--in); } .fc-lg.f { background: var(--in); opacity: .35; } .fc-lg.r { background: #e8833a; border-radius: 50%; }
+.fc-t tr.lv0 td { font-weight: 700; } .fc-t tr.lv1 td:first-child { font-weight: 600; }
 .lib-frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
 .lib-card { border: 1px solid var(--line); background: var(--sheet); padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 .sk-wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; min-height: 0; flex: 1; }
@@ -5985,7 +5993,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1],
     ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['perf', '실적표', 1],
     ['g', '업무'], ['track', '가격 추적', 1], ['sg', '수익율 분석'], ['p:coupang', '쿠팡', 2], ['r:emart', '이마트', 2], ['r:lotte', '롯데마트', 2], ['r:nh', '농협', 2],
-    ['fc', '판매 예측 (예정)', 1, 1], ['cal', '행사 캘린더 ↗', 1],
+    ['fc', '판매 예측', 1], ['cal', '행사 캘린더 ↗', 1],
     ['g', '기타'], ['skills', '스킬 트리', 1],
   ];
   let NAVCUR = 'home', LIBMODE = 'libRaw';
@@ -5999,7 +6007,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
-    if (id === 'libRaw' || id === 'libClean' || id === 'anaLink') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
+    if (id === 'libRaw' || id === 'libClean' || id === 'anaLink' || id === 'fc') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
     tab(id);
   }
   $('side').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(b.dataset.nav); });
@@ -6017,6 +6025,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         [LIB.raw, LIB.clean] = await Promise.all([get('library/raw.json'), get('library/clean.json')]);
       } catch (e) { $('libBody').innerHTML = `<p class="err">불러오지 못했습니다. ${esc(e.message)}</p>`; return; }
     }
+    if (LIBMODE === 'fc') { await fcRender(); return; }
     if (LIBMODE === 'anaLink') { await linkRender(force); return; }
     const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
     const head = (t, d) => `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · ${t}</h2><span class="grow muted" style="font-size:13px">${d}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>`;
@@ -6290,6 +6299,157 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     catch (x) { alert('만들지 못했습니다. ' + (x.status ? explain(x) : x.message)); }
   });
   $('skRefresh').addEventListener('click', () => { SK.list = null; skLoad(true); });
+
+  // ---------- 업무 · 판매 예측: price-data forecast/<ch>.json (일자별 SKU 셀아웃, g 천원 · u 개 · pu 행사 수량) ----------
+  // 모델: SKU별 최근 7일·28일 일평균(요일 효과 제거, 7일 40% + 28일 60%) × 요일 지수(채널 전체 최근 8주) × 행사 증가율 → 남은 날 합 + 월 누적 실적 = 월말 착지
+  const FC = { data: null, cut: '', open: {}, promos: [], k: 'g', bt: null, loading: null };
+  try { const s = JSON.parse(localStorage.getItem('data-window-fc') || '{}'); FC.promos = s.promos || []; FC.k = s.k || 'g'; FC.cut = s.cut || ''; } catch (e) {}
+  const fcSave = () => { try { localStorage.setItem('data-window-fc', JSON.stringify({ promos: FC.promos, k: FC.k, cut: FC.cut })); } catch (e) {} };
+  const fcDow = d => new Date(d + 'T00:00:00Z').getUTCDay();
+  const fcAdd = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
+  const fcMonthDays = ym => { const out = []; for (let d = ym + '-01'; d.startsWith(ym); d = fcAdd(d, 1)) out.push(d); return out; };
+  const fcN = v => Math.round(v).toLocaleString('ko-KR');
+  const fcV = (v, k) => k === 'g' ? (v / 1000).toLocaleString('ko-KR', { maximumFractionDigits: v < 10000 ? 1 : 0 }) : fcN(v);   // g: 천원 → 백만원
+  const fcPct = v => v == null || !isFinite(v) ? '–' : (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  function fcMatch(p, s) { return p.t === 'all' || (p.t === 'cat' && s.cat === p.v) || (p.t === 'sub' && s.sub === p.v) || (p.t === 'sku' && s.id === p.v); }
+
+  function fcModel(c, promos) {   // c = 기준일 index (그날까지 실적)
+    const J = FC.data, D = J.days, S = J.skus, cut = D[c];
+    const ym = fcAdd(cut, 1).slice(0, 7) !== cut.slice(0, 7) ? fcAdd(cut, 1).slice(0, 7) : cut.slice(0, 7);   // 말일 기준이면 다음 달 전체 예측
+    const T = fcMonthDays(ym), di = FC.di;
+    const idx = Array(7).fill(0), cnt = Array(7).fill(0);
+    for (let i = Math.max(0, c - 55); i <= c; i++) { idx[fcDow(D[i])] += FC.G[i]; cnt[fcDow(D[i])]++; }
+    const avg = idx.reduce((a, b) => a + b, 0) / cnt.reduce((a, b) => a + b, 0), dw = idx.map((v, j) => cnt[j] ? v / cnt[j] / avg : 1);
+    const pm = new Date(Date.parse(ym + '-01T00:00:00Z') - 86400e3).toISOString().slice(0, 7), PD = fcMonthDays(pm);
+    const rows = [], day = T.map(d => ({ d, a: 0, f: 0, r: 0, has: di.has(d), past: d <= cut }));
+    const actFull = T.every(d => di.has(d)), prevFull = PD.every(d => di.has(d));
+    for (const s of S) {
+      const o = { s, mtd: { g: 0, u: 0 }, rest: { g: 0, u: 0 }, act: { g: 0, u: 0 }, prev: { g: 0, u: 0 } };
+      for (const k of ['g', 'u']) {
+        const a = s[k]; let r7 = 0, r28 = 0;
+        for (let i = Math.max(0, c - 27); i <= c; i++) { const v = Math.max(0, a[i]) / dw[fcDow(D[i])]; r28 += v; if (i > c - 7) r7 += v; }
+        const rate = 0.4 * r7 / 7 + 0.6 * r28 / 28;
+        T.forEach((d, j) => {
+          const i = di.get(d);
+          if (d <= cut) { const v = i == null ? 0 : a[i]; o.mtd[k] += v; if (k === FC.k) day[j].a += v; }
+          else { let m = 1; for (const p of promos) if (d >= p.from && d <= p.to && fcMatch(p, s)) m *= 1 + p.up / 100;
+            const v = rate * dw[fcDow(d)] * m; o.rest[k] += v; if (k === FC.k) day[j].f += v; }
+          if (i != null) { o.act[k] += a[i]; if (k === FC.k && d > cut) day[j].r += a[i]; }
+        });
+        for (const d of PD) { const i = di.get(d); if (i != null) o.prev[k] += a[i]; }
+      }
+      rows.push(o);
+    }
+    return { cut, ym, pm, T, day, rows, actFull, prevFull, dw };
+  }
+  function fcUplift(c, pred) {   // 기준일 전 90일: 행사 수량이 절반 이상인 날 vs 아닌 날의 일평균 수량 비
+    const S = FC.data.skus.filter(pred); let pu = 0, pn = 0, nu = 0, nn = 0;
+    for (let i = Math.max(0, c - 89); i <= c; i++) { let u = 0, p = 0; for (const s of S) { u += Math.max(0, s.u[i]); p += Math.max(0, s.pu[i]); }
+      if (u <= 0) continue; if (p >= u * 0.5) { pu += u; pn++; } else { nu += u; nn++; } }
+    return pn >= 3 && nn >= 3 ? { up: (pu / pn) / (nu / nn) - 1, days: pn } : null;
+  }
+  function fcBacktest() {   // 달마다 5일·10일·20일·전월 말일 기준 착지 vs 실제 (매출)
+    const D = FC.data.days, out = [], k0 = FC.k; FC.k = 'g';
+    const months = [...new Set(D.map(d => d.slice(0, 7)))].filter(ym => fcMonthDays(ym).every(d => FC.di.has(d)));
+    for (const ym of months.slice(1)) {
+      const r = { ym, e: {} };
+      for (const [lab, cd] of [['전월말', fcAdd(ym + '-01', -1)], ['5일', ym + '-05'], ['10일', ym + '-10'], ['20일', ym + '-20']]) {
+        const c = FC.di.get(cd); if (c == null || c < 56) continue;
+        const M = fcModel(c, []); let land = 0, act = 0; for (const o of M.rows) { land += o.mtd.g + o.rest.g; act += o.act.g; }
+        r.e[lab] = land / act - 1;
+      }
+      out.push(r);
+    }
+    FC.k = k0; return out;
+  }
+  async function fcLoad() {
+    if (FC.data) return; if (FC.loading) return FC.loading;
+    FC.loading = (async () => {
+      const J = await api('/contents/forecast/coupang.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()).then(JSON.parse);
+      FC.di = new Map(J.days.map((d, i) => [d, i])); FC.G = J.days.map((_, i) => J.skus.reduce((t, s) => t + Math.max(0, s.g[i]), 0));
+      FC.data = J; if (!FC.di.has(FC.cut)) FC.cut = J.days[J.days.length - 1];
+    })();
+    try { await FC.loading; } finally { FC.loading = null; }
+  }
+  function fcChart(M) {
+    const W = 860, H = 170, P = 26, n = M.day.length, bw = (W - P * 2) / n;
+    const max = Math.max(1, ...M.day.map(x => Math.max(x.a, x.f, x.r))) * 1.1, y = v => H - 18 - (v / max) * (H - 30);
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="fc-svg" role="img" aria-label="일자별 실적과 예측">`;
+    M.day.forEach((x, i) => {
+      const X = P + i * bw + 1, w = Math.max(2, bw - 3);
+      if (x.past) s += `<rect x="${X}" y="${y(x.a)}" width="${w}" height="${H - 18 - y(x.a)}" rx="3" class="fc-a"><title>${x.d} 실적 ${fcV(x.a, FC.k)}</title></rect>`;
+      else { s += `<rect x="${X}" y="${y(x.f)}" width="${w}" height="${H - 18 - y(x.f)}" rx="3" class="fc-f"><title>${x.d} 예측 ${fcV(x.f, FC.k)}</title></rect>`;
+        if (x.has) s += `<circle cx="${X + w / 2}" cy="${y(x.r)}" r="3" class="fc-r"><title>${x.d} 실제 ${fcV(x.r, FC.k)}</title></circle>`; }
+      if (i % 5 === 0 || i === n - 1) s += `<text x="${X + w / 2}" y="${H - 4}" text-anchor="middle" class="fc-tx">${+x.d.slice(8)}</text>`;
+      if (fcDow(x.d) === 0) s += `<line x1="${X + w + 1}" x2="${X + w + 1}" y1="8" y2="${H - 18}" class="fc-wk"/>`;
+    });
+    return s + `</svg>`;
+  }
+  async function fcRender() {
+    const B = $('libBody');
+    if (!FC.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await fcLoad(); } catch (e) { B.innerHTML = `<p class="err">예측 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    const J = FC.data, c = FC.di.get(FC.cut), M = fcModel(c, FC.promos), k = FC.k, ku = k === 'g' ? '백만원' : '개';
+    let mtd = 0, rest = 0, act = 0, prev = 0; for (const o of M.rows) { mtd += o.mtd[k]; rest += o.rest[k]; act += o.act[k]; prev += o.prev[k]; }
+    const land = mtd + rest, ymL = M.ym.replace('-', '년 ') + '월', full = M.T[0] > M.cut;
+    const months = [...new Set(J.days.map(d => d.slice(0, 7)))];
+    // 기준일: 월별 묶음
+    const cutOpts = months.map(ym => `<optgroup label="${ym}">${J.days.filter(d => d.startsWith(ym)).map(d => `<option value="${d}"${d === FC.cut ? ' selected' : ''}>${d}${fcAdd(d, 1).slice(0, 7) !== ym ? ' (말일 → 다음 달 전체)' : ''}</option>`).join('')}</optgroup>`).join('');
+    const kpi = (t, v, sub) => `<div class="fc-kpi"><div class="muted">${t}</div><b>${v}</b><div class="muted" style="font-size:12px">${sub || ''}</div></div>`;
+    // 표: 하위카테고리 → 세부카테고리 → SKU
+    const grp = new Map(); for (const o of M.rows) { const a = o.s.cat || '(없음)', b = o.s.sub || '(없음)'; if (!grp.has(a)) grp.set(a, new Map()); const g = grp.get(a); if (!g.has(b)) g.set(b, []); g.get(b).push(o); }
+    const sum = L => { const t = { mtd: 0, rest: 0, act: 0, prev: 0 }; for (const o of L) { t.mtd += o.mtd[k]; t.rest += o.rest[k]; t.act += o.act[k]; t.prev += o.prev[k]; } return t; };
+    const showAct = M.actFull || M.day.some(x => !x.past && x.has);
+    const tr = (lab, t, lv, key, kids) => { const l = t.mtd + t.rest;
+      return `<tr class="${lv ? 'lv' + lv : 'lv0'}${key ? ' dr' : ''}"${key ? ` data-fk="${esc(key)}"` : ''}><td class="l" style="padding-left:${8 + lv * 16}px">${kids ? (FC.open[key] ? '▾ ' : '▸ ') : ''}${lab}</td><td class="n">${fcV(t.mtd, k)}</td><td class="n">${fcV(t.rest, k)}</td><td class="n"><b>${fcV(l, k)}</b></td><td class="n">${M.prevFull ? fcV(t.prev, k) : '–'}</td><td class="n">${M.prevFull && t.prev ? fcPct(l / t.prev - 1) : '–'}</td>${showAct ? `<td class="n">${fcV(t.act, k)}</td><td class="n">${M.actFull && t.act ? fcPct(l / t.act - 1) : '–'}</td>` : ''}</tr>`; };
+    let body = tr('<b>쿠팡 전체</b>', sum(M.rows), 0, '', false);
+    for (const [a, g] of [...grp].sort((x, y) => { const sx = sum([...x[1].values()].flat()), sy = sum([...y[1].values()].flat()); return (sy.mtd + sy.rest) - (sx.mtd + sx.rest); })) {
+      const ka = 'c:' + a; body += tr(esc(a), sum([...g.values()].flat()), 1, ka, true);
+      if (!FC.open[ka]) continue;
+      for (const [b, L] of [...g].sort((x, y) => { const sx = sum(x[1]), sy = sum(y[1]); return (sy.mtd + sy.rest) - (sx.mtd + sx.rest); })) {
+        const kb = ka + '>' + b; body += tr(esc(b), sum(L), 2, kb, true);
+        if (FC.open[kb]) for (const o of L.slice().sort((x, y) => (y.mtd[k] + y.rest[k]) - (x.mtd[k] + x.rest[k])).filter(o => o.mtd[k] + o.rest[k] + o.act[k] + o.prev[k] > 0)) body += tr(`<span title="${esc(o.s.id)}">${esc(o.s.name)}</span>`, sum([o]), 3, '', false);
+      }
+    }
+    // 행사 반영
+    const cats = [...new Set(J.skus.map(s => s.cat))].sort(), subs = [...new Set(J.skus.map(s => s.sub))].sort();
+    const topSku = J.skus.slice().sort((x, y) => y.g.slice(-30).reduce((a, b) => a + b, 0) - x.g.slice(-30).reduce((a, b) => a + b, 0)).slice(0, 150);
+    const tgtName = p => p.t === 'all' ? '쿠팡 전체' : p.t === 'sku' ? ((J.skus.find(s => s.id === p.v) || {}).name || p.v) : p.v;
+    const promoRows = FC.promos.map((p, i) => `<tr><td class="l">${esc(tgtName(p))}</td><td class="n">${esc(p.from.slice(5))} ~ ${esc(p.to.slice(5))}</td><td class="n">${p.up >= 0 ? '+' : ''}${p.up}%</td><td><button type="button" class="btn small" data-fdel="${i}">삭제</button></td></tr>`).join('');
+    const bt = FC.bt || (FC.bt = fcBacktest()), labs = ['전월말', '5일', '10일', '20일'];
+    const mape = l => { const e = bt.map(r => r.e[l]).filter(v => v != null); return e.length ? e.reduce((a, b) => a + Math.abs(b), 0) / e.length : null; };
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">판매 예측 · 쿠팡</h2><span class="grow muted" style="font-size:13px">기준일까지 실적 + 남은 날 예측 = ${ymL} 착지 · 데이터 ${esc(J.days[0])} ~ ${esc(J.days[J.days.length - 1])} (${esc(J.src)})</span>
+      <span class="seg" role="group"><button type="button" class="btn small" data-fk2="g" aria-pressed="${k === 'g'}">매출 (GMV)</button><button type="button" class="btn small" data-fk2="u" aria-pressed="${k === 'u'}">수량</button></span></div>
+      <div class="bar"><label class="muted">기준일 <select id="fcCut">${cutOpts}</select></label><span class="muted" style="font-size:13px">채널: 쿠팡 (이마트·롯데마트·농협은 일자별 데이터가 오면 추가)</span></div>
+      <div class="fc-kpis">${full ? kpi(ymL + ' 예측', fcV(land, k) + ' ' + ku, '말일 기준 → 한 달 전체 예측') : kpi('누적 실적 (~' + M.cut.slice(5) + ')', fcV(mtd, k) + ' ' + ku, `${M.T.filter(d => d <= M.cut).length}일`)}
+        ${full ? '' : kpi('남은 기간 예측', fcV(rest, k) + ' ' + ku, `${M.T.filter(d => d > M.cut).length}일`)}
+        ${kpi('월말 착지', fcV(land, k) + ' ' + ku, FC.promos.length ? '행사 반영' : '행사 반영 없음')}
+        ${kpi('전월 실적 (' + M.pm.slice(5) + '월)', M.prevFull ? fcV(prev, k) + ' ' + ku : '–', M.prevFull && prev ? '착지 전월비 ' + fcPct(land / prev - 1) : '')}
+        ${M.actFull ? kpi('실제 (검증)', fcV(act, k) + ' ' + ku, '예측 오차 ' + fcPct(land / act - 1)) : ''}</div>
+      <div class="fc-card">${fcChart(M)}<div class="muted" style="font-size:12px"><span class="fc-lg a"></span> 실적 <span class="fc-lg f"></span> 예측 ${M.day.some(x => !x.past && x.has) ? '<span class="fc-lg r"></span> 실제(검증용)' : ''} · 세로선 = 일요일 · 요일 지수 ${['일', '월', '화', '수', '목', '금', '토'].map((n, i) => n + ' ' + M.dw[i].toFixed(2)).join(' ')}</div></div>
+      <h3 class="pr-sec">분류별 착지 <small class="muted">(${ku}) 행을 누르면 펼쳐집니다</small></h3>
+      <div class="tw"><table class="at pr-t fc-t"><thead><tr><th class="l">구분</th><th>누적 실적</th><th>남은 기간 예측</th><th>월말 착지</th><th>전월 실적</th><th>전월비</th>${showAct ? '<th>실제</th><th>오차</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>
+      <h3 class="pr-sec">행사 반영 <small class="muted">기준일 이후 날짜에만 적용 · 증가율 칸의 회색 글씨 = 지난 90일 행사일 평균 증가율</small></h3>
+      <div class="bar"><select id="fcPT"><option value="all|">쿠팡 전체</option><optgroup label="하위카테고리">${cats.map(v => `<option value="cat|${esc(v)}">${esc(v)}</option>`).join('')}</optgroup><optgroup label="세부카테고리">${subs.map(v => `<option value="sub|${esc(v)}">${esc(v)}</option>`).join('')}</optgroup><optgroup label="SKU (최근 30일 매출 상위 150)">${topSku.map(s => `<option value="sku|${esc(s.id)}">${esc(s.name)}</option>`).join('')}</optgroup></select>
+        <input type="date" id="fcPF" value="${M.T.find(d => d > M.cut) || M.T[0]}"> ~ <input type="date" id="fcPTo" value="${M.T[M.T.length - 1]}"> <input type="number" id="fcPU" step="5" style="width:90px" placeholder="%"> % <button type="button" class="btn" id="fcPAdd">추가</button><span class="muted" id="fcHint" style="font-size:12px"></span></div>
+      ${FC.promos.length ? `<div class="tw"><table class="at pr-t"><thead><tr><th class="l">대상</th><th>기간</th><th>증가율</th><th></th></tr></thead><tbody>${promoRows}</tbody></table></div>` : '<p class="muted" style="font-size:13px">등록된 행사가 없습니다. 행사 캘린더 연결은 다음 단계 (캘린더의 쿠팡 행사 → 자동 반영).</p>'}
+      <h3 class="pr-sec">정확도 점검 <small class="muted">지난달들에 같은 방법으로 예측했다면 — 쿠팡 전체 매출 착지 오차 (+ 과대, − 과소)</small></h3>
+      <div class="tw"><table class="at pr-t"><thead><tr><th class="l">기준일</th>${bt.map(r => `<th>${+r.ym.slice(5)}월</th>`).join('')}<th>평균 오차(절대)</th></tr></thead><tbody>${labs.map(l => `<tr><td class="l">${l === '전월말' ? '전월 말일 (한 달 전체)' : '그달 ' + l}</td>${bt.map(r => `<td class="n">${fcPct(r.e[l])}</td>`).join('')}<td class="n"><b>${mape(l) == null ? '–' : (mape(l) * 100).toFixed(1) + '%'}</b></td></tr>`).join('')}</tbody></table></div>
+      <p class="muted" style="font-size:13px">방법: SKU별 최근 7일·28일 일평균 (요일 효과를 걷어낸 값, 7일 40% + 28일 60%) × 요일 지수 (채널 전체 최근 8주) × 행사 증가율. 반품으로 음수인 날은 0으로 보고 평균을 냅니다. 작년 같은 달 데이터와 행사 캘린더가 연결되면 정확도를 더 올릴 수 있습니다.</p>`;
+    const hint = () => { const [t, v] = $('fcPT').value.split('|'); const h = fcUplift(c, s => fcMatch({ t, v }, s)); $('fcPU').placeholder = h ? Math.round(h.up * 100) : '%'; $('fcHint').textContent = h ? `지난 90일 행사일 ${h.days}일 평균 ${fcPct(h.up)}` : '지난 90일 행사일이 적어 참고값 없음'; };
+    hint(); $('fcPT').addEventListener('change', hint);
+  }
+  $('libBody').addEventListener('change', e => { if (e.target.id === 'fcCut') { FC.cut = e.target.value; fcSave(); fcRender(); } });
+  $('libBody').addEventListener('click', e => {
+    if (LIBMODE !== 'fc') return;
+    const t = e.target.closest('[data-fk2]'); if (t) { FC.k = t.dataset.fk2; fcSave(); fcRender(); return; }
+    const r = e.target.closest('tr[data-fk]'); if (r) { FC.open[r.dataset.fk] = !FC.open[r.dataset.fk]; fcRender(); return; }
+    const d = e.target.closest('[data-fdel]'); if (d) { FC.promos.splice(+d.dataset.fdel, 1); fcSave(); fcRender(); return; }
+    if (e.target.id === 'fcPAdd') {
+      const [t, v] = $('fcPT').value.split('|'), from = $('fcPF').value, to = $('fcPTo').value, up = $('fcPU').value === '' ? +$('fcPU').placeholder : +$('fcPU').value;
+      if (!from || !to || to < from || !isFinite(up)) { $('fcHint').textContent = '기간과 증가율을 확인해 주세요.'; return; }
+      FC.promos.push({ t, v, from, to, up }); fcSave(); fcRender();
+    }
+  });
 
   function startProfitLive(L) {
     document.body.classList.add('live');
