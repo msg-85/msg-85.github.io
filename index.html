@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob:; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1a1650">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -659,6 +659,12 @@ body {
 #chatBtn { background: linear-gradient(135deg, #3b6cff, #7a4bff); box-shadow: 0 2px 14px rgba(122,75,255,.5); }
 .sd-i[aria-current="true"] { background: linear-gradient(135deg, #3b6cff, #6a4bff); }
 .login { background: rgba(255,255,255,.96); }
+
+/* ===== 팀 공유판 (보기 전용): 원본 · 요청 · 공유 버튼 숨김 ===== */
+body.ws [data-v="vSrc"], body.ws [data-v="vReq"], body.ws [data-v="vNote"], body.ws [data-v="vTable"], body.ws #shareBtn, body.ws #trkShare, body.ws #trkReq, body.ws #linkedBtn, body.ws #reportBtn, body.ws #anaRefresh, body.ws #hmRefresh, body.ws #chatBtn, body.ws #who { display: none !important; }
+body.ws #hmTask { display: none !important; }
+body.ws .hm-card:has(#hmTask) { display: none !important; }
+body.ws #hmLinks [data-nav="send"] { display: none !important; }
 </style>
 <div class="app">
   <header class="top">
@@ -6602,6 +6608,49 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     }
   });
 
+  // ---------- 팀 공유판 (보기 전용 work space, 12/4) ----------
+  // s/?id=… 가 비밀번호로 목록을 풀어 window.__LIVE = { view:'ws', id, files:{경로:{h,z,n}}, k(열쇠) } 로 넘김.
+  // 저장소 대신 s/d/<id>/<h>.json 봉인 파일을 필요할 때마다 받아 풀어서 씀. 쓰기 · 원본 받기 · 보내기 · 대화 · 도서관 · 스킬은 없음.
+  let WS = null;
+  const wsUnb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function wsFile(p) {
+    const f = WS.files[p]; if (!f) throw new ApiError(404, 'Not Found');
+    if (WS.cache.has(p)) return WS.cache.get(p);
+    const pr = (async () => {
+      const r = await fetch('d/' + WS.id + '/' + f.h + '.json', { cache: 'no-store' });
+      if (!r.ok) throw new ApiError(r.status, '공유 파일을 받지 못했습니다');
+      const b = await r.json();
+      let raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: wsUnb64(b.iv) }, WS.key, wsUnb64(b.ct)));
+      if (f.z) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      return raw;
+    })();
+    WS.cache.set(p, pr); pr.catch(() => WS.cache.delete(p));
+    return pr;
+  }
+  async function wsApi(path, opts = {}) {
+    if (opts.method && opts.method !== 'GET') throw new ApiError(403, '보기 전용 공유판입니다');
+    const p = String(path).replace(/^\/contents\/?/, '').replace(/\/$/, '');
+    if (path === '' || path === '/') return new Response('{}');
+    if (WS.files[p]) { const raw = await wsFile(p); return new Response(raw); }
+    const pre = p ? p + '/' : '', seen = new Map();
+    for (const k of Object.keys(WS.files)) if (k.startsWith(pre)) { const rest = k.slice(pre.length), i = rest.indexOf('/'); const nm = i < 0 ? rest : rest.slice(0, i); if (!seen.has(nm)) seen.set(nm, { name: nm, path: pre + nm, type: i < 0 ? 'file' : 'dir', size: i < 0 ? WS.files[k].n || 0 : 0 }); }
+    if (seen.size) return new Response(JSON.stringify([...seen.values()]));
+    throw new ApiError(404, 'Not Found');
+  }
+  async function startWsLive(L) {
+    WS = { id: L.id, files: L.files || {}, cache: new Map(), key: await crypto.subtle.importKey('raw', wsUnb64(L.k), { name: 'AES-GCM' }, false, ['decrypt']) };
+    api = wsApi; token = 'ws'; reqTok = '';
+    document.body.classList.add('ws', 'live');
+    document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
+    document.title = L.title || '직장인 work space';
+    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'anaLink', 'skills']), HIDEG = new Set(['데이터 인아웃', '데이터 도서관', '기타']);
+    for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
+    navBuild();
+    $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
+    document.body.classList.add('nav'); $('side').hidden = false;
+    tab('home');
+  }
+
   function startProfitLive(L) {
     document.body.classList.add('live');
     document.querySelector('.top h1').textContent = '수익율 점검 (보기 전용)';
@@ -6624,6 +6673,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
 
   // ---------- 보기 전용 (조작 가능 공유 링크): the viewer page decrypts { title, ana, state, text } into window.__LIVE ----------
   function startLive(L) {
+    if (L.view === 'ws') { startWsLive(L); return; }
     if (L.view === 'trk') { startTrkLive(L); return; }
     if (L.view === 'perf') { startPerfLive(L); return; }
     if (L.view === 'profit') { startProfitLive(L); return; }
