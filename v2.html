@@ -6177,10 +6177,10 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
     const head = (t, d) => `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · ${t}</h2><span class="grow muted" style="font-size:13px">${d}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>`;
     if (raw) {
-      const I = (LIB.raw.items || []).slice().reverse(), areas = [...new Set(I.map(x => x.area))].sort((a, b) => a.localeCompare(b, 'ko'));
+      const I = (LIB.raw.items || []).filter(x => !x.hidden).slice().reverse(), nHid = (LIB.raw.items || []).filter(x => x.hidden).length, areas = [...new Set(I.map(x => x.area))].sort((a, b) => a.localeCompare(b, 'ko'));
       const q = LIB.q.trim().toLowerCase(), L = I.filter(x => (!LIB.area || x.area === LIB.area) && (!q || (x.no + ' ' + x.title + ' ' + x.note + ' ' + (x.cols || []).join(' ')).toLowerCase().includes(q)));
       const used = {}; for (const c of LIB.clean.items || []) for (const d of c.from || []) (used[d] = used[d] || []).push(c.no);
-      $('libBody').innerHTML = head('원본실', `올리신 원본 ${I.length}건 · 번호_제목 · 최신순 · 갱신 ${esc(LIB.raw.updated || '')}`) +
+      $('libBody').innerHTML = head('원본실', `분석용 원본 ${I.length}건 · 번호_제목 · 최신순 · 요청 성격 ${nHid}건은 목록에서 뺌 · 갱신 ${esc(LIB.raw.updated || '')}`) +
         `<div class="bar"><input id="libQ" type="search" placeholder="번호·제목·메모·열 이름 검색" value="${esc(LIB.q)}" style="min-width:240px"><span class="lib-chips">${['', ...areas].map(a => `<button type="button" class="btn small" data-area="${esc(a)}" aria-pressed="${a === LIB.area}">${esc(a || '전체')} <small>${a ? I.filter(x => x.area === a).length : I.length}</small></button>`).join('')}</span></div>` +
         `<div class="tw"><table class="at pr-t lib-t"><thead><tr><th class="l">번호_제목</th><th>올린 날</th><th>행 × 열</th><th>크기</th><th class="l">관련 업무</th><th class="l">정리실</th></tr></thead><tbody>` +
         L.map(x => `<tr class="dr" data-id="${esc(x.id)}"><td class="l"><b>${esc(x.no)}</b>_${esc(x.title)}</td><td class="n">${esc(x.date.slice(2, 10))}</td><td class="n">${x.rows == null ? '–' : prW(x.rows)} × ${x.ncols || '–'}</td><td class="n">${kb(x.size || 0)}</td><td class="l">${esc(x.area)}</td><td class="l">${(used[x.no] || []).map(c => `<span class="pill">${c}</span>`).join(' ')}</td></tr>` +
