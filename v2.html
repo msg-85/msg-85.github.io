@@ -95,6 +95,7 @@ body.nav #tabs { display: none !important; }
 #skPane { overflow: auto; }
 .lib-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .lib-t tr.lib-det td { background: var(--sheet); font-size: 13px; white-space: normal; line-height: 1.6; }
+.lib-frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
 .lib-card { border: 1px solid var(--line); background: var(--sheet); padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 .sk-wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; min-height: 0; flex: 1; }
 .sk-tree { border: 1px solid var(--line); background: var(--sheet); padding: 6px 0; overflow: auto; }
@@ -5982,7 +5983,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['home', '🏠 홈', 0],
     ['g', '데이터 인아웃'], ['send', '보내기', 1], ['read', '답장 보기', 1],
     ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1],
-    ['g', '분석'], ['ana', '분석표', 1], ['perf', '실적표', 1],
+    ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['perf', '실적표', 1],
     ['g', '업무'], ['track', '가격 추적', 1], ['sg', '수익율 분석'], ['p:coupang', '쿠팡', 2], ['r:emart', '이마트', 2], ['r:lotte', '롯데마트', 2], ['r:nh', '농협', 2],
     ['fc', '판매 예측 (예정)', 1, 1], ['cal', '행사 캘린더 ↗', 1],
     ['g', '기타'], ['skills', '스킬 트리', 1],
@@ -5998,7 +5999,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
-    if (id === 'libRaw' || id === 'libClean') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
+    if (id === 'libRaw' || id === 'libClean' || id === 'anaLink') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
     tab(id);
   }
   $('side').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(b.dataset.nav); });
@@ -6016,6 +6017,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         [LIB.raw, LIB.clean] = await Promise.all([get('library/raw.json'), get('library/clean.json')]);
       } catch (e) { $('libBody').innerHTML = `<p class="err">불러오지 못했습니다. ${esc(e.message)}</p>`; return; }
     }
+    if (LIBMODE === 'anaLink') { await linkRender(force); return; }
     const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
     const head = (t, d) => `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · ${t}</h2><span class="grow muted" style="font-size:13px">${d}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>`;
     if (raw) {
@@ -6035,6 +6037,35 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         `<p class="muted" style="font-size:13px">원본을 골라 합쳐 달라고 대화창에 말씀하시면 (예: "D-047, D-054, D-048 11월분까지 합쳐줘") 같은 기준으로 합쳐 여기 등록합니다. 분석 칸은 이 정리 데이터를 불러와 씁니다.</p>`;
     }
   }
+  // ---- 분석 연결: 데이터(D/C) × 분석 틀(F) → 결과(R) · library/frames.json, links.json ----
+  async function linkRender(force) {
+    if (!LIB.frames || force) {
+      const get = p => api('/contents/' + p, { accept: 'application/vnd.github.raw+json' }).then(r => r.text()).then(JSON.parse).catch(() => ({ items: [] }));
+      [LIB.frames, LIB.links] = await Promise.all([get('library/frames.json'), get('library/links.json')]);
+    }
+    const F = new Map((LIB.frames.items || []).map(f => [f.id, f])), D = new Map([...(LIB.raw.items || []).map(x => [x.no, x.title]), ...(LIB.clean.items || []).map(x => [x.no, x.title])]);
+    const dataOpts = [...(LIB.clean.items || []).map(x => [x.no, x.title]), ...(LIB.raw.items || []).slice().reverse().map(x => [x.no, x.title])];
+    $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">분석 연결</h2><span class="grow muted" style="font-size:13px">데이터(원본 D · 정리 C) + 분석 틀(F) → 결과(R) · 결과를 누르면 그 화면이 열립니다</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>` +
+      `<div class="tw"><table class="at pr-t lib-t"><thead><tr><th class="l">결과</th><th class="l">데이터</th><th class="l">분석 틀</th><th></th></tr></thead><tbody>` +
+      (LIB.links.items || []).map(r => { const f = F.get(r.frame) || {}; return `<tr><td class="l"><b>${esc(r.id)}</b>_${esc(r.title)}</td><td class="l">${(r.data || []).map(d => `<span class="pill" title="${esc(D.get(d) || '')}">${esc(d)} ${esc((D.get(d) || '').slice(0, 16))}</span>`).join(' ')}</td><td class="l">${esc(r.frame)} ${esc((f.title || '').split(' — ')[0])}</td><td>${r.open ? `<button type="button" class="btn small" data-open="${esc(r.id)}">열기</button>` : ''}</td></tr>`; }).join('') + `</tbody></table></div>` +
+      `<h3 class="pr-sec">분석 틀</h3><div class="lib-frames">${(LIB.frames.items || []).map(f => `<div class="lib-card"><div><b>${esc(f.id)}</b> ${esc(f.title)}</div><div class="muted" style="font-size:13px">필요한 데이터: ${esc(f.needs)}</div></div>`).join('')}</div>` +
+      `<h3 class="pr-sec">새 연결 요청</h3><div class="bar"><select id="lkData" style="max-width:340px">${dataOpts.map(([n, t]) => `<option value="${esc(n)}">${esc(n)} ${esc(t)}</option>`).join('')}</select><select id="lkFrame">${(LIB.frames.items || []).map(f => `<option value="${esc(f.id)}">${esc(f.id)} ${esc(f.title.split(' — ')[0])}</option>`).join('')}</select><input id="lkNote" placeholder="원하는 것 (예: 11월분 추가해서 채널별로)" style="min-width:260px"><button class="btn" id="lkSend" type="button">요청 보내기</button></div><p class="muted" style="font-size:13px" id="lkMsg">요청하면 대화창으로 Claude에게 가고, 데이터를 그 틀에 맞게 정리해서 결과(R-번호)로 등록합니다.</p>`;
+  }
+  async function linkOpen(id) {
+    const r = (LIB.links.items || []).find(x => x.id === id); if (!r || !r.open) return;
+    const o = r.open;
+    if (o.entry) { try { localStorage.setItem(o.nav === 'perf' ? 'data-window-perf-sel' : 'data-window-ana', o.entry); } catch (e) {} }
+    const same = o.entry && mode === o.nav && cur;
+    navGo(o.nav);
+    if (same) { $('anaSel').value = o.entry; openAna(o.entry); }
+  }
+  $('libBody').addEventListener('click', async e => {
+    const op = e.target.closest('[data-open]'); if (op) { linkOpen(op.dataset.open); return; }
+    if (e.target.id === 'lkSend') {
+      const t = `[분석 연결 요청] ${$('lkData').value} × ${$('lkFrame').value}${$('lkNote').value.trim() ? ' — ' + $('lkNote').value.trim() : ''}`;
+      await skNotify(t); $('lkMsg').textContent = '요청을 보냈습니다: ' + t; $('lkNote').value = ''; return;
+    }
+  });
   $('libBody').addEventListener('click', e => {
     if (e.target.id === 'libRefresh') { libRender(true); return; }
     const a = e.target.closest('[data-area]'); if (a) { LIB.area = a.dataset.area; libRender(); return; }
