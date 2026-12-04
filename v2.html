@@ -6260,7 +6260,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const ser = {}; let last = '';
     for (const r of rows) { const [at, g, qty, ch, price, , , name, flag] = r; if (!meta[g] || (flag && flag !== '★') || /품절/.test(name || '')) continue;
       if (!HM.all && !/^로켓/.test(ch)) continue;
-      const k = g + '|' + qty + '|' + ch, s = ser[k] || (ser[k] = new Map()), p = +price; if (!(p > 0)) continue;
+      const k = g + '|' + qty + '|' + (/^로켓/.test(ch) ? '쿠팡 계열' : ch), s = ser[k] || (ser[k] = new Map()), p = +price; if (!(p > 0)) continue;
       if (!s.has(at) || p < s.get(at)) s.set(at, p); if (at > last) last = at; }
     const t0 = new Date(last.replace(' ', 'T') + ':00Z').getTime() - 36 * 3600e3, cut = new Date(t0).toISOString().slice(0, 16).replace('T', ' ');
     const day14 = new Date(t0 - 12 * 86400e3).toISOString().slice(0, 10), out = [];
