@@ -51,7 +51,12 @@ a { color: var(--out); }
 .pr-in input, .pr-plan input { width: 92px; font: inherit; font-family: var(--mono); text-align: right; padding: 2px 4px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
 .pr-det { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
 .pr-sec { margin: 14px 0 6px; font-size: 15px; }
-#profitPane { overflow: auto; }
+#profitPane, #retailPane { overflow: auto; }
+#tabRetail[aria-selected="true"] { background: var(--s4, #b07d10); border-color: var(--s4, #b07d10); color: #fff; }
+#retailPane .pr-head { position: sticky; top: -12px; z-index: 3; background: var(--panel); margin: -12px -12px 0; padding: 12px 12px 6px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+#retailPane > * { flex-shrink: 0; }
+.rt-t th.rt-g { text-align: center; border-left: 2px solid var(--line); }
+.rt-t td.rt-s { border-left: 2px solid var(--line); }
 #profitPane .pr-head { position: sticky; top: -12px; z-index: 3; background: var(--panel); margin: -12px -12px 0; padding: 12px 12px 6px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .pr-now { font-size: 13px; }
 @media (max-width: 900px) { #profitPane { overflow: visible; } #profitPane .pr-head { top: 0; } }
@@ -447,6 +452,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
       <button class="tab" id="tabTrk" role="tab" type="button" aria-selected="false">가격 추적</button>
       <button class="tab" id="tabPerf" role="tab" type="button" aria-selected="false">실적표</button>
       <button class="tab" id="tabProfit" role="tab" type="button" aria-selected="false">수익율 점검</button>
+      <button class="tab" id="tabRetail" role="tab" type="button" aria-selected="false">유통 수익율</button>
     </div>
     <span class="who" id="who" hidden>연결됨 <button class="btn small" id="logoutBtn" type="button">연결 끊기</button></span>
   </header>
@@ -621,6 +627,26 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     <div class="bar pr-inbar" id="prSimIn"></div>
     <div class="tw" id="prSim"></div>
   </section>
+
+  <section class="pane" id="retailPane" hidden>
+    <div class="pr-head">
+    <div class="bar">
+      <label class="muted">채널 <select id="rtCh" aria-label="채널"></select></label>
+      <label class="muted">기준월 <select id="rtYm" aria-label="기준월"></select></label>
+      <span class="grow" id="rtInfo"></span>
+      <button class="btn" id="rtRefresh" type="button">새로고침</button>
+    </div>
+    <p class="err" id="rtErr" hidden></p>
+    <div class="bar pr-pick"><select id="rtBig" aria-label="대분류"></select><select id="rtSub" aria-label="소분류"></select><select id="rtSku" aria-label="SKU" style="max-width:420px"></select></div>
+      <div class="muted pr-now" id="rtNow"></div>
+    </div>
+    <h3 class="pr-sec">시뮬레이션 <small class="muted">기준월 구성비·고정비 그대로, 고른 범위의 수량·단가만 바꿔 보기</small></h3>
+    <div class="bar pr-inbar" id="rtSimIn"></div>
+    <div class="tw" id="rtSim"></div>
+    <h3 class="pr-sec">고정비 풀 <small class="muted">장려금·판관비 분배 = 월 고정액을 풀 안 매입 비중으로 나눔</small></h3>
+    <div class="tw" id="rtPools"></div>
+    <p class="muted" style="font-size:13px">기준 = 기준월 매입 로우자료 (비용 산출기 VER1.2와 같은 값). 총매출 = 수량 × 출고가, DC = 총매출 − 매입. <b>장려금 분배·판관비 분배는 월 고정액이라 합계가 변하지 않습니다</b> — 고른 범위의 수량이 늘면 풀 안 매입 비중이 커져 그 범위의 배분액은 늘지만 개당 고정비는 줄고, 같은 풀의 다른 SKU 배분액은 줄어듭니다 (「같은 고정비 풀」·「채널 전체」 열에서 확인). 장려금 율(농협 1.5% 등)·물류비(직납)·代수수료(도매위탁)·판관비 SKU는 매입에, 원가·운송비는 수량에 비례합니다. 판매가(ASP)는 셀아웃이 없어 납품가 ÷ (1 − 정상 매익률) × 과세로 역산했습니다.</p>
+  </section>
 </div>
 
 <dialog id="trkXDlg" class="shd" aria-labelledby="trkXTitle" style="width:min(460px, calc(100vw - 32px))">
@@ -747,7 +773,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   $('logoutBtn').addEventListener('click', () => {
     if (busy) return;
     store.clear(); token = '';
-    $('sendPane').hidden = true; $('readPane').hidden = true; $('trackPane').hidden = true; $('profitPane').hidden = true; $('tabs').hidden = true; $('who').hidden = true;
+    $('sendPane').hidden = true; $('readPane').hidden = true; $('trackPane').hidden = true; $('profitPane').hidden = true; $('retailPane').hidden = true; $('tabs').hidden = true; $('who').hidden = true;
     $('loginPane').hidden = false;
   });
 
@@ -755,9 +781,10 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   // 'read' = replies (outbox/*.txt: 답장 · 결과표 · 올린 데이터); 'ana' = 분석표 (analysis/*.json: in-browser analysis of an upload)
   let mode = 'read';
   function tab(name) {
-    const send = name === 'send', trk = name === 'track', prf = name === 'profit';
-    $('sendPane').hidden = !send; $('readPane').hidden = send || trk || prf; $('trackPane').hidden = !trk; $('profitPane').hidden = !prf;
+    const send = name === 'send', trk = name === 'track', prf = name === 'profit', rtl = name === 'retail';
+    $('sendPane').hidden = !send; $('readPane').hidden = send || trk || prf || rtl; $('trackPane').hidden = !trk; $('profitPane').hidden = !prf; $('retailPane').hidden = !rtl;
     $('tabProfit').setAttribute('aria-selected', String(prf));
+    $('tabRetail').setAttribute('aria-selected', String(rtl));
     $('tabOut').setAttribute('aria-selected', String(send));
     $('tabIn').setAttribute('aria-selected', String(name === 'read'));
     $('tabAna').setAttribute('aria-selected', String(name === 'ana'));
@@ -766,6 +793,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     if (send) return;
     if (trk) { trkLoad(); return; }
     if (prf) { prLoad(); return; }
+    if (rtl) { rtLoad(); return; }
     if (mode !== name || !cur) {
       mode = name; cur = null; AS = null; PS = null; srcState = null; openToken++;
       $('rHead').hidden = true; $('rTabs').hidden = true; $('aBar').hidden = true; $('aCrumb').hidden = true; $('pBar').hidden = true;
@@ -779,6 +807,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   $('tabTrk').addEventListener('click', () => tab('track'));
   $('tabPerf').addEventListener('click', () => tab('perf'));
   $('tabProfit').addEventListener('click', () => tab('profit'));
+  $('tabRetail').addEventListener('click', () => tab('retail'));
 
   // ---------- table helpers ----------
   const clean = t => t.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
@@ -5731,6 +5760,129 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('prSimIn').addEventListener('click', e => { if (e.target.id === 'prReset') { PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSim(); } });
   $('prCh').addEventListener('change', e => { PR.key = e.target.value; PR.data = null; prSave(); prLoad(true); });
   $('prRefresh').addEventListener('click', () => { PR.data = null; prLoad(true); });
+
+  // ---------- 유통 수익율 (이마트·롯데마트·농협): 기준월 구성비·고정비로 수량·단가를 바꿔 보는 시뮬레이션 ----------
+  // data: price-data retail/<key>.json { channel, key, model 'retail2', skus[{sku,nm,big,sub,jc,gc,jp,gp,tax,mik}], months[{ym,label,rows{sku:[q,매입,총매출,DC,장려분배,장려변동,물류,代,판관분배,판관변동,원가,운송비,판매액,CM]}, pools{key:{kind,name,fixed,buy}}}] }
+  // 고정비(장려금 분배·판관비 분배) = 풀 고정액 그대로, 풀 안 매입 비중으로 다시 나눔 → 수량이 늘면 개당 고정비가 줄어듦
+  const RT = { list: null, key: null, data: null, loading: null, ym: '', big: '', sub: '', sku: '', inp: { q: '', r: '', d: '', p: '' } };
+  const RT_KEY = 'data-window-retail';
+  try { const o = JSON.parse(localStorage.getItem(RT_KEY) || '{}'); for (const k of ['key', 'ym', 'big', 'sub', 'sku']) if (o[k] != null) RT[k] = o[k]; } catch (e) {}
+  const rtSave = () => { try { localStorage.setItem(RT_KEY, JSON.stringify({ key: RT.key, ym: RT.ym, big: RT.big, sub: RT.sub, sku: RT.sku })); } catch (e) {} };
+  const rtClr = () => { RT.inp = { q: '', r: '', d: '', p: '' }; };
+  const rtMonth = () => RT.data.months.find(m => m.ym === RT.ym) || RT.data.months[RT.data.months.length - 1];
+  const rtScope = () => RT.data.skus.filter(s => (!RT.big || s.big === RT.big) && (!RT.sub || s.sub === RT.sub) && (!RT.sku || s.sku === RT.sku));
+  const RT_KS = ['q', 'buy', 'S', 'sale', 'saleEx', 'dc', 'jf', 'jv', 'lg', 'dae', 'gf', 'gv', 'cogs', 'tr', 'cost', 'fix', 'cm'];
+  // every SKU of the month: mod = Map(sku → {q, dU, pU}) for the changed SKUs (null = 기준)
+  function rtCalc(m, mod) {
+    const R = m.rows, base = new Map(), pb = {};
+    for (const s of RT.data.skus) { const r = R[s.sku]; if (!r) continue;
+      const x = mod && mod.get(s.sku), q = x ? x.q : r[0], buy = x ? x.q * x.dU : r[1], S = x ? (r[0] ? q * r[2] / r[0] : 0) : r[2], sale = x ? q * x.pU : r[12];
+      base.set(s.sku, { s, r, q, buy, S, sale });
+      for (const p of [s.jp, s.gp]) if (p) pb[p] = (pb[p] || 0) + buy; }
+    const out = new Map();
+    for (const [k, o] of base) { const { s, r, q, buy, S, sale } = o, rb = i => r[1] ? r[i] / r[1] * buy : 0, rq = i => r[0] ? r[i] / r[0] * q : 0;
+      const fx = (p, i) => { if (!p) return 0; const P = m.pools[p]; return P && pb[p] ? P.fixed * buy / pb[p] : r[i]; };
+      const dc = S - buy, jf = fx(s.jp, 4), jv = rb(5), lg = rb(6), dae = rb(7), gf = fx(s.gp, 8), gv = rb(9), cogs = rq(10), tr = rq(11);
+      const cost = dc + jf + jv + lg + dae + gf + gv;
+      out.set(k, { s, q, buy, S, sale, saleEx: sale / (s.tax || 1), dc, jf, jv, lg, dae, gf, gv, cogs, tr, cost, fix: jf + gf, cm: S - cost - cogs - tr }); }
+    return { out, pb };
+  }
+  const rtSum = (C, keys) => { const T = {}; for (const k of RT_KS) T[k] = 0; for (const k of keys) { const x = C.out.get(k); if (x) for (const f of RT_KS) T[f] += x[f]; } return T; };
+  function rtLines(T) {
+    const ea = T.q || 0, S = T.S || 0, r = v => S ? v / S : null, pe = v => ea ? v / ea : null;
+    return [
+      ['판매수량 (월, EA)', ea, 'w'], ['판매가 ASP (VAT 포함, 역산)', pe(T.sale), 'w'], ['매익률 (유통)', T.saleEx ? 1 - T.buy / T.saleEx : null, 'p'], ['출고가 (개당)', pe(S), 'w'], ['납품가 (개당)', pe(T.buy), 'w'],
+      ['매입 (백만)', T.buy, 'm'], ['총매출 (백만)', S, 'm'],
+      ['비용율', r(T.cost), 'p'], ['  · DC (출고가 − 납품가)', r(T.dc), 'p'], ['  · 장려금 분배 (고정)', r(T.jf), 'p'], ['  · 장려금 율 (변동)', r(T.jv), 'p'], ['  · 물류비', r(T.lg), 'p'], ['  · 代수수료', r(T.dae), 'p'], ['  · 판관비 분배 (고정)', r(T.gf), 'p'], ['  · 판관비 SKU (변동)', r(T.gv), 'p'],
+      ['고정비 (개당)', pe(T.fix), 'w'], ['원가율', r(T.cogs), 'p'], ['운송비율', r(T.tr), 'p'], ['공헌이익 (백만)', T.cm, 'm'], ['공헌이익 (개당)', pe(T.cm), 'w'], ['공헌이익율', r(T.cm), 'p']];
+  }
+  async function rtLoad(force) {
+    $('rtErr').hidden = true;
+    if (RT.data && !force) { rtRender(); return; }
+    if (RT.loading) return RT.loading;
+    $('rtInfo').textContent = '불러오는 중…';
+    RT.loading = (async () => {
+      try {
+        if (!RT.live) {
+          const files = await api('/contents/retail').then(r => r.json()).catch(e => { if (e.status === 404) return []; throw e; });
+          RT.list = files.filter(f => f.type === 'file' && /\.json$/.test(f.name)).map(f => f.name.replace(/\.json$/, ''));
+          if (!RT.list.length) throw new Error('아직 올라온 채널 데이터가 없습니다.');
+          const order = ['emart', 'lotte', 'nh']; RT.list.sort((a, b) => (order.indexOf(a) + 1 || 9) - (order.indexOf(b) + 1 || 9));
+          if (!RT.list.includes(RT.key)) RT.key = RT.list[0];
+          RT.data = JSON.parse(await api('/contents/retail/' + RT.key + '.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()));
+        }
+        RT.idx = new Map(RT.data.skus.map(s => [s.sku, s]));
+        RT.names = RT.names || {}; RT.names[RT.key] = RT.data.channel;
+        rtRender();
+      } catch (e) { $('rtErr').hidden = false; $('rtErr').textContent = '불러오지 못했습니다. ' + (e.status ? explain(e) : e.message); $('rtInfo').textContent = ''; }
+      RT.loading = null;
+    })();
+    return RT.loading;
+  }
+  const RT_CH = { emart: '이마트', lotte: '롯데마트', nh: '농협' };
+  function rtRender() {
+    const D = RT.data; if (!D) return;
+    const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+    $('rtCh').innerHTML = (RT.list || [D.key]).map(k => opt(k, k === D.key ? D.channel : RT_CH[k] || k, RT.key)).join('');
+    if (!D.months.some(m => m.ym === RT.ym)) RT.ym = D.months[D.months.length - 1].ym;
+    $('rtYm').innerHTML = D.months.map(m => opt(m.ym, m.ym.slice(0, 4) + '년 ' + m.label, RT.ym)).join('');
+    const m = rtMonth(), sold = new Set(Object.keys(m.rows).filter(k => m.rows[k][0] || m.rows[k][1]));
+    const pool = D.skus.filter(s => sold.has(s.sku));
+    const bigs = [...new Set(pool.map(s => s.big))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+    if (RT.big && !bigs.includes(RT.big)) RT.big = '';
+    const subs = [...new Set(pool.filter(s => !RT.big || s.big === RT.big).map(s => s.sub))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+    if (RT.sub && !subs.includes(RT.sub)) RT.sub = '';
+    const skus = pool.filter(s => (!RT.big || s.big === RT.big) && (!RT.sub || s.sub === RT.sub)).sort((a, b) => a.nm.localeCompare(b.nm, 'ko'));
+    if (RT.sku && !skus.some(s => s.sku === RT.sku)) RT.sku = '';
+    $('rtBig').innerHTML = opt('', '대분류 전체', RT.big) + bigs.map(b => opt(b, b, RT.big)).join('');
+    $('rtSub').innerHTML = opt('', '소분류 전체', RT.sub) + subs.map(b => opt(b, b, RT.sub)).join('');
+    $('rtSku').innerHTML = opt('', `SKU 전체 (${skus.length}개)`, RT.sku) + skus.map(s => opt(s.sku, s.nm, RT.sku)).join('');
+    $('rtInfo').textContent = `${D.channel} · 기준월 ${m.label} 매입 로우자료 (비용 산출기 VER1.2와 같은 값)`;
+    $('rtNow').textContent = '선택: ' + (RT.sku ? RT.idx.get(RT.sku).nm : RT.sub || RT.big || '채널 전체') + (RT.sku ? '' : ` (SKU ${rtScope().filter(s => sold.has(s.sku)).length}개 합산)`);
+    rtSim();
+  }
+  function rtSim() {
+    const D = RT.data, m = rtMonth(), scope = rtScope().filter(s => m.rows[s.sku] && (m.rows[s.sku][0] || m.rows[s.sku][1]));
+    const keys = scope.map(s => s.sku), C0 = rtCalc(m, null), T0s = rtSum(C0, keys);
+    const ea0 = T0s.q, d0 = ea0 ? T0s.buy / ea0 : 0, p0 = ea0 ? T0s.sale / ea0 : 0;
+    const blank = k => RT.inp[k] === '' || RT.inp[k] == null || !isFinite(+RT.inp[k]), v = (k, d) => blank(k) ? d : +RT.inp[k];
+    const ea1 = !blank('q') ? +RT.inp.q : !blank('r') ? ea0 * (1 + RT.inp.r / 100) : ea0, rQ = ea0 ? ea1 / ea0 : 1;
+    const p1 = v('p', p0), rP = p0 ? p1 / p0 : 1, d1 = blank('d') ? d0 * rP : +RT.inp.d, rD = d0 ? d1 / d0 : 1;   // 판매가만 바꾸면 매익률 그대로 → 납품가도 같은 비율
+    const mod = new Map(); for (const s of scope) { const r = m.rows[s.sku]; if (!r[0]) continue; mod.set(s.sku, { q: r[0] * rQ, dU: r[1] / r[0] * rD, pU: r[12] / r[0] * rP }); }
+    const C1 = rtCalc(m, mod);
+    // 같은 고정비 풀 = 선택 범위가 속한 장려금·판관비 풀의 SKU 전체
+    const myPools = new Set(); for (const s of scope) { if (s.jp) myPools.add(s.jp); if (s.gp) myPools.add(s.gp); }
+    const poolKeys = D.skus.filter(s => m.rows[s.sku] && (myPools.has(s.jp) || myPools.has(s.gp) || keys.includes(s.sku))).map(s => s.sku);
+    const allKeys = Object.keys(m.rows);
+    const lv = [[keys, '선택 범위'], [poolKeys, '같은 고정비 풀'], [allKeys, '채널 전체']].map(([ks, t]) => ({ t, L0: rtLines(rtSum(C0, ks)), L1: rtLines(rtSum(C1, ks)) }));
+    const inp = (k, ph, label) => `<label class="pr-in">${label}<input type="number" inputmode="decimal" data-k="${k}" value="${RT.inp[k] ?? ''}" placeholder="${ph}"></label>`;
+    $('rtSimIn').innerHTML = inp('q', prW(ea0), '월 수량 (EA)') + inp('r', '0', '또는 수량 증감 %') + inp('d', prW(blank('p') ? d0 : d0 * rP), '납품가 (개당)') + inp('p', prW(p0), '판매가 ASP (VAT 포함)') +
+      `<button type="button" class="btn small" id="rtReset">기준값으로</button><span class="muted" style="font-size:13px">빈칸 = 기준월 값 · 여러 SKU면 변화율을 각 SKU에 똑같이 적용 · 판매가만 바꾸면 납품가도 같은 비율</span>`;
+    const tot = l => /^공헌이익율|^비용율/.test(l[0]), cmr = l => /공헌이익|^고정비/.test(l[0]);
+    let h = `<table class="at pr-t rt-t"><thead><tr><th class="l" rowspan="2">구분 <small class="muted">단가 = 개당 원, 금액 = 월</small></th>${lv.map(x => `<th colspan="3" class="rt-g">${x.t}</th>`).join('')}</tr><tr>${lv.map(() => '<th>기준</th><th>시뮬레이션</th><th>증감</th>').join('')}</tr></thead><tbody>`;
+    lv[0].L0.forEach((l, i) => { const k = l[2], sub = /^  /.test(l[0]);
+      h += `<tr${sub ? ' class="prsub"' : tot(l) ? ' class="tot"' : ''}><td class="l">${esc(l[0])}</td>` + lv.map(x => { const a = x.L0[i][1], b = x.L1[i][1], dd = a != null && b != null ? b - a : 0, good = /^고정비|^비용율|^  ·/.test(l[0]) ? dd < 0 : dd > 0;
+        return `<td class="n rt-s">${prFmt(a, k)}</td><td class="n">${prFmt(b, k)}</td><td class="n ${cmr(l) && Math.abs(dd) > 1e-9 ? (good ? 'pos' : 'neg') : ''}">${prDelta(a, b, k)}</td>`; }).join('') + `</tr>`; });
+    h += `</tbody></table>`;
+    // 고정비 풀 표
+    const PS = Object.entries(m.pools).filter(([k]) => myPools.has(k) || !keys.length);
+    let ph = `<table class="at pr-t"><thead><tr><th class="l">고정비 풀</th><th>월 고정액 (백만)</th><th>풀 매입 기준 (백만)</th><th>풀 매입 시뮬 (백만)</th><th>고정비 / 매입 기준</th><th>고정비 / 매입 시뮬</th><th>선택 범위 배분 기준 (백만)</th><th>선택 범위 배분 시뮬 (백만)</th></tr></thead><tbody>`;
+    for (const [k, P] of PS) { const f = k[0] === 'j' ? 'jf' : 'gf', b0 = C0.pb[k] || 0, b1 = C1.pb[k] || 0;
+      const a0 = keys.reduce((t, s) => t + (RT.idx.get(s)[k[0] + 'p'] === k ? C0.out.get(s)[f] : 0), 0), a1 = keys.reduce((t, s) => t + (RT.idx.get(s)[k[0] + 'p'] === k ? C1.out.get(s)[f] : 0), 0);
+      ph += `<tr><td class="l">${k[0] === 'j' ? '장려금' : '판관비'} · ${esc(P.name)}</td><td class="n">${prM(P.fixed)}</td><td class="n">${prM(b0)}</td><td class="n">${prM(b1)}</td><td class="n">${prP(b0 ? P.fixed / b0 : null, 2)}</td><td class="n">${prP(b1 ? P.fixed / b1 : null, 2)}</td><td class="n">${prM(a0)}</td><td class="n">${prM(a1)}</td></tr>`; }
+    ph += `</tbody></table>`;
+    $('rtSim').innerHTML = keys.length ? h : `<p class="muted">기준월에 고른 범위의 매입이 없습니다.</p>`;
+    $('rtPools').innerHTML = PS.length ? ph : `<p class="muted">고른 범위는 고정비 풀(장려금·판관비 분배)에 속하지 않습니다 — 비용이 모두 변동비입니다.</p>`;
+  }
+  $('rtBig').addEventListener('change', e => { RT.big = e.target.value; RT.sub = ''; RT.sku = ''; rtClr(); rtSave(); rtRender(); });
+  $('rtSub').addEventListener('change', e => { RT.sub = e.target.value; RT.sku = ''; rtClr(); rtSave(); rtRender(); });
+  $('rtSku').addEventListener('change', e => { RT.sku = e.target.value; rtClr(); rtSave(); rtRender(); });
+  $('rtYm').addEventListener('change', e => { RT.ym = e.target.value; rtClr(); rtSave(); rtRender(); });
+  $('rtSimIn').addEventListener('change', e => { const t = e.target; if (!t.dataset.k) return; RT.inp[t.dataset.k] = t.value; if (t.dataset.k === 'q') RT.inp.r = ''; if (t.dataset.k === 'r') RT.inp.q = ''; rtSim(); });
+  $('rtSimIn').addEventListener('click', e => { if (e.target.id === 'rtReset') { rtClr(); rtSim(); } });
+  $('rtCh').addEventListener('change', e => { RT.key = e.target.value; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); rtLoad(true); });
+  $('rtRefresh').addEventListener('click', () => { RT.data = null; rtLoad(true); });
+
   function startProfitLive(L) {
     document.body.classList.add('live');
     document.querySelector('.top h1').textContent = '수익율 점검 (보기 전용)';
