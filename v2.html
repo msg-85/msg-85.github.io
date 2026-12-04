@@ -2,11 +2,11 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1f5f7a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob:; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1a1650">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>데이터 창구</title>
+<title>직장인 work space</title>
 <style>
 /* This page holds no data. Everything it shows comes from the private repo, using the viewer's own token. */
 :root {
@@ -630,10 +630,39 @@ h3.pr-sec { font-size: 14px; margin: 10px 0 2px; }
 .hm-at tr.hm-g td { background: #fafafc; cursor: pointer; }
 .hm-at tr.hm-g:hover td { background: #f0f4ff; }
 .hm-own { background: var(--in); color: #fff; }
+
+/* ===== 12/4 우주 테마: 배경은 우주, 내용 카드는 흰 유리 ===== */
+html { background: #070a1f; }
+body {
+  background:
+    radial-gradient(1.5px 1.5px at 8% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 22% 68%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 37% 24%, #ffffffcc 50%, transparent 51%),
+    radial-gradient(1px 1px at 52% 82%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 66% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 46%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 91% 73%, #ffffffcc 50%, transparent 51%),
+    radial-gradient(1px 1px at 96% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 4% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 45% 55%, #ffffff99 50%, transparent 51%),
+    radial-gradient(60% 50% at 85% 95%, rgba(255,95,168,.28), transparent 70%),
+    radial-gradient(55% 60% at 10% 0%, rgba(91,72,214,.55), transparent 70%),
+    linear-gradient(160deg, #1a1650 0%, #0d0f33 45%, #070a1f 100%) fixed;
+  background-attachment: fixed;
+}
+.top { background: rgba(10,12,40,.55); border-bottom: 1px solid rgba(255,255,255,.08); }
+.top h1 { color: #fff; display: flex; align-items: center; gap: 8px; }
+.top h1::before { content: ""; width: 26px; height: 26px; border-radius: 7px; background: url(icon-192.png) center/cover; box-shadow: 0 0 12px rgba(127,212,255,.45); }
+.who, .top .who { color: rgba(255,255,255,.7); }
+.top .btn:not(#chatBtn) { background: rgba(255,255,255,.14); color: #fff; }
+.pane, body.nav #side:not([hidden]) { background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+#chatBtn { background: linear-gradient(135deg, #3b6cff, #7a4bff); box-shadow: 0 2px 14px rgba(122,75,255,.5); }
+.sd-i[aria-current="true"] { background: linear-gradient(135deg, #3b6cff, #6a4bff); }
+.login { background: rgba(255,255,255,.96); }
 </style>
 <div class="app">
   <header class="top">
-    <h1>데이터 창구</h1>
+    <h1>직장인 work space</h1>
     <div class="tabs" role="tablist" id="tabs" hidden>
       <button class="tab" id="tabOut" role="tab" type="button" aria-selected="true">보내기</button>
       <button class="tab" id="tabIn" role="tab" type="button" aria-selected="false">답장 보기</button>
@@ -2613,7 +2642,7 @@ html, body { height: auto; }
           (v.exclude || '').replace(/\\/g, '').replace(/\|/g, ', '), v.mode === 'exact' ? `한 박스 ${v.per}T × 입수량 박스` : (v.per || 1) > 1 ? `총 ${v.per}×입수량 개` : '입수량 = 총 개수', v.id]); }
       }
       const guide = [['항목', '설명'],
-        ['양식', '이 시트 그대로 품목을 추가·수정해서 데이터 창구로 올려주세요. 앞 11칸(번호~로켓직구조사필요)만 채우면 됩니다. (참고) 칸은 Claude가 정한 수집 규칙이라 비워도 됩니다.'],
+        ['양식', '이 시트 그대로 품목을 추가·수정해서 직장인 work space로 올려주세요. 앞 11칸(번호~로켓직구조사필요)만 채우면 됩니다. (참고) 칸은 Claude가 정한 수집 규칙이라 비워도 됩니다.'],
         ['브랜드', '용량·입수 숫자를 뺀 제품 이름 (예: 서울우유 우유, 맥심 모카골드 마일드, 앱솔루트 명작)'],
         ['구분', '맛·단계·제품 성격 (예: 1단계, 초코, 저지방, 무가당 플레인, 락토프리, A 담백한)'],
         ['용량', '한 개의 용량 (예: 800g, 190ml, 1L, 2.3L)'],
