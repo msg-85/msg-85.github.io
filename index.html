@@ -5811,6 +5811,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
           if (!RT.list.includes(RT.key)) RT.key = RT.list[0];
           RT.data = JSON.parse(await api('/contents/retail/' + RT.key + '.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()));
         }
+        if (RT.live) { RT.data = RT.liveAll[RT.key] || RT.liveAll[RT.list[0]]; RT.key = RT.data.key; }
         RT.idx = new Map(RT.data.skus.map(s => [s.sku, s]));
         RT.names = RT.names || {}; RT.names[RT.key] = RT.data.channel;
         rtRender();
@@ -5890,6 +5891,17 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('prRefresh').hidden = true;
     PR.live = true; PR.data = L.data; PR.key = L.data.key; PR.list = [L.data.key]; PR.idx = new Map(PR.data.skus.map(s => [s.sku, s]));
     prRender();
+    // 온라인(쿠팡) / 오프라인(이마트·롯데마트·농협 유통 수익율) 선택 — 오프라인 데이터가 실린 링크에서만
+    if (L.retail && Object.keys(L.retail).length) {
+      RT.live = true; RT.liveAll = L.retail; RT.list = ['emart', 'lotte', 'nh'].filter(k => L.retail[k]); if (!RT.list.includes(RT.key)) RT.key = RT.list[0];
+      $('rtRefresh').hidden = true;
+      const seg = document.createElement('span'); seg.className = 'trk-seg'; seg.id = 'prMode';
+      seg.innerHTML = '<button type="button" class="btn" data-m="on" aria-pressed="true">온라인 · 쿠팡</button><button type="button" class="btn" data-m="off" aria-pressed="false">오프라인 · 이마트·롯데마트·농협</button>';
+      document.querySelector('.top').appendChild(seg);
+      const go = m => { const off = m === 'off'; $('profitPane').hidden = off; $('retailPane').hidden = !off; seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); try { localStorage.setItem('data-window-profit-mode', m); } catch (e) {} if (off) rtLoad(); };
+      seg.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) go(b.dataset.m); });
+      let m0 = 'on'; try { m0 = localStorage.getItem('data-window-profit-mode') || 'on'; } catch (e) {} go(m0);
+    }
   }
 
   // ---------- 보기 전용 (조작 가능 공유 링크): the viewer page decrypts { title, ana, state, text } into window.__LIVE ----------
