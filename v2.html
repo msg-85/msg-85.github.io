@@ -599,6 +599,37 @@ th, td { border-right: 0; border-bottom: 1px solid #f0f0f3; }
 
 /* 로그인 */
 .login { max-width: 460px; margin: 40px auto; }
+
+/* ===== 12/4 조정: 메뉴·선택 칸은 작게, 내용·그래프는 크게 ===== */
+body { font-size: 14px; padding: 8px 10px; }
+.top { margin: -8px -10px 0; padding: 7px 14px; }
+.top h1 { font-size: 17px; }
+body.nav .app { grid-template-columns: 158px minmax(0, 1fr); gap: 8px; }
+body.nav #side:not([hidden]) { padding: 6px 5px; }
+.sd-g { font-size: 10.5px; margin: 10px 8px 2px; }
+.sd-sg { font-size: 11px; margin: 3px 8px 0 18px; }
+.sd-i { font-size: 13px; padding: 5px 10px; border-radius: 8px; }
+.sd-i.l2 { font-size: 12.5px; padding-left: 26px; }
+.pane { padding: 12px 14px; gap: 8px; }
+.pane h2 { font-size: 17px !important; }
+.bar { gap: 6px; font-size: 12.5px; }
+.bar .grow { font-size: 12px; }
+.btn { font-size: 12.5px; padding: 5px 11px; }
+.btn.small { font-size: 12px; padding: 2px 9px; }
+select, input[type="text"], input[type="search"], input[type="number"], input[type="date"], input:not([type]) { font-size: 12.5px !important; padding: 4px 8px !important; }
+label, .f, .trk-seg, .seg { font-size: 12.5px; }
+h3.pr-sec { font-size: 14px; margin: 10px 0 2px; }
+.at { font-size: 13px; }
+.at thead th, thead th { font-size: 11.5px; }
+/* 내용 영역 넓게: 카드·차트 최소 폭 키우고 높이 확보 */
+.charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 12px; }
+.card svg, .brsvg { min-height: 240px; }
+.brgrid { grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); }
+.fc-svg { min-height: 280px; }
+.hm-grid { grid-template-columns: minmax(0, 3fr) minmax(240px, 1fr); }
+.hm-at tr.hm-g td { background: #fafafc; cursor: pointer; }
+.hm-at tr.hm-g:hover td { background: #f0f4ff; }
+.hm-own { background: var(--in); color: #fff; }
 </style>
 <div class="app">
   <header class="top">
@@ -6170,7 +6201,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('libBody').addEventListener('input', e => { if (e.target.id === 'libQ') { LIB.q = e.target.value; const p = e.target.selectionStart; libRender().then(() => { const i = $('libQ'); if (i) { i.focus(); i.setSelectionRange(p, p); } }); } });
 
   // ---- 홈: 가격 변동 알림 · 대기/진행 업무 · 바로가기 ----
-  const HM = { data: null, loading: null, all: false, more: false };
+  const HM = { data: null, loading: null, all: false, more: false, open: {}, openAll: false };
   function hmCsv(text) {
     const L = text.replace(/^﻿/, '').split(/\r?\n/), out = [];
     for (let i = 1; i < L.length; i++) { const l = L[i]; if (!l) continue; const o = []; let c = '', q = false;
@@ -6227,11 +6258,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('hmInfo').textContent = A && A.last ? `가격 수집 최근 ${A.last}` : '';
     if (!A) $('hmAlert').innerHTML = '<p class="muted">가격 추적 품목 정보를 불러오지 못했습니다.</p>';
     else {
-      const L = HM.more ? A.list : A.list.slice(0, 25), pct = d => `<span class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${(d * 100).toFixed(1)}%</span>`;
-      let h = `<div class="bar" style="margin-bottom:6px"><span class="trk-seg" id="hmSeg"><button type="button" class="btn small" data-a="0" aria-pressed="${!HM.all}">쿠팡 계열</button><button type="button" class="btn small" data-a="1" aria-pressed="${HM.all}">전체 채널</button></span><span class="muted" style="font-size:13px">자사 ${A.list.filter(x => x.own).length} · 경쟁사 ${A.list.filter(x => !x.own).length}건</span></div>`;
-      h += A.list.length ? `<div class="tw"><table class="at pr-t"><thead><tr><th class="l">구분</th><th class="l">제품</th><th>입수</th><th class="l">채널</th><th>현재</th><th>마지막 변동</th><th class="l">메모</th><th>최근 2주</th></tr></thead><tbody>` +
-        L.map(x => `<tr><td class="l">${x.own ? '<b>자사</b>' : '경쟁사'}</td><td class="l">${esc(x.grp)} · ${esc(x.nm)}</td><td class="n">${esc(x.qty)}</td><td class="l">${esc(x.ch)}</td><td class="n">${prW(x.b)}</td><td class="n">${prW(x.lm.a)} → ${prW(x.lm.b)} ${pct(x.lm.d)} <small class="muted">${esc(x.lm.at.slice(5))}</small></td><td class="l">${x.flips ? '<span class="pill">와리가리</span>' : ''}</td><td class="n hm-sp">${hmSpark(x.spark)}</td></tr>`).join('') +
-        `</tbody></table></div>` + (A.list.length > 25 ? `<button type="button" class="btn small" id="hmMore">${HM.more ? '접기' : `전체 ${A.list.length}건 보기`}</button>` : '')
+      const pct = d => `<span class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${(d * 100).toFixed(1)}%</span>`;
+      let h = `<div class="bar" style="margin-bottom:6px"><span class="trk-seg" id="hmSeg"><button type="button" class="btn small" data-a="0" aria-pressed="${!HM.all}">쿠팡 계열</button><button type="button" class="btn small" data-a="1" aria-pressed="${HM.all}">전체 채널</button></span><span class="muted" style="font-size:12px">자사 ${A.list.filter(x => x.own).length} · 경쟁사 ${A.list.filter(x => !x.own).length}건 · 품목군을 누르면 펼쳐집니다</span><span class="grow"></span><button type="button" class="btn small" id="hmAllOpen">${HM.openAll ? '모두 접기' : '모두 펴기'}</button></div>`;
+      const G = new Map(); for (const x of A.list) { if (!G.has(x.grp)) G.set(x.grp, []); G.get(x.grp).push(x); }
+      h += A.list.length ? `<div class="tw"><table class="at pr-t hm-at"><thead><tr><th class="l">품목군 · 제품</th><th>입수</th><th class="l">채널</th><th>현재</th><th>마지막 변동</th><th class="l">메모</th><th>최근 2주</th></tr></thead><tbody>` +
+        [...G].map(([g, L]) => { const open = HM.open[g] ?? false, own = L.filter(x => x.own).length, big = L.reduce((m, x) => Math.abs(x.lm.d) > Math.abs(m) ? x.lm.d : m, 0), wg = L.filter(x => x.flips).length;
+          return `<tr class="dr hm-g" data-hg="${esc(g)}"><td class="l" colspan="3"><b>${open ? '▾' : '▸'} ${esc(g)}</b> <span class="muted" style="font-size:12px">${L.length}건${own ? ` · <b style="color:var(--in)">자사 ${own}</b>` : ''}</span></td><td></td><td class="n">최대 ${pct(big)}</td><td class="l">${wg ? `<span class="pill">와리가리 ${wg}</span>` : ''}</td><td></td></tr>` +
+            (open ? L.map(x => `<tr><td class="l" style="padding-left:26px">${x.own ? '<span class="pill hm-own">자사</span> ' : ''}${esc(x.nm)}</td><td class="n">${esc(x.qty)}</td><td class="l">${esc(x.ch)}</td><td class="n">${prW(x.b)}</td><td class="n">${prW(x.lm.a)} → ${prW(x.lm.b)} ${pct(x.lm.d)} <small class="muted">${esc(x.lm.at.slice(5))}</small></td><td class="l">${x.flips ? '<span class="pill">와리가리</span>' : ''}</td><td class="n hm-sp">${hmSpark(x.spark)}</td></tr>`).join('') : ''); }).join('') +
+        `</tbody></table></div>` : '';
+      h = A.list.length ? h
         : '<p class="muted">최근 36시간 동안 ±3% 이상 바뀐 가격이 없습니다.</p>';
       $('hmAlert').innerHTML = h;
     }
@@ -6240,7 +6275,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s === '결정' ? '결정 대기 (사용자)' : s}</div>${l.map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
       : '<p class="muted">등록된 업무가 없습니다.</p>';
   }
-  $('hmAlert').addEventListener('click', e => { const s = e.target.closest('[data-a]'); if (s) { HM.all = s.dataset.a === '1'; HM.more = false; hmRender(); return; } if (e.target.id === 'hmMore') { HM.more = !HM.more; hmRender(); } });
+  $('hmAlert').addEventListener('click', e => { const s = e.target.closest('[data-a]'); if (s) { HM.all = s.dataset.a === '1'; HM.more = false; hmRender(); return; } if (e.target.id === 'hmAllOpen') { HM.openAll = !HM.openAll; for (const x of (hmAlerts() || { list: [] }).list) HM.open[x.grp] = HM.openAll; hmRender(); return; } const g = e.target.closest('[data-hg]'); if (g) { HM.open[g.dataset.hg] = !HM.open[g.dataset.hg]; hmRender(); } });
   $('hmLinks').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) navGo(b.dataset.nav); });
   $('hmRefresh').addEventListener('click', () => { HM.data = null; hmLoad(true); });
 
@@ -6459,7 +6494,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     try { await FC.loading; } finally { FC.loading = null; }
   }
   function fcChart(M) {
-    const W = 860, H = 170, P = 26, n = M.day.length, bw = (W - P * 2) / n;
+    const W = 960, H = 260, P = 26, n = M.day.length, bw = (W - P * 2) / n;
     const max = Math.max(1, ...M.day.map(x => Math.max(x.a, x.f, x.r))) * 1.1, y = v => H - 18 - (v / max) * (H - 30);
     let s = `<svg viewBox="0 0 ${W} ${H}" class="fc-svg" role="img" aria-label="일자별 실적과 예측">`;
     M.day.forEach((x, i) => {
