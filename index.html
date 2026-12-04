@@ -706,6 +706,14 @@ svg line[stroke-dasharray], svg .grid line { stroke: rgba(60,60,67,.12) !importa
 body.ws #trkList, body.ws #trkXlsx, body.ws #xlsxBtn, body.ws [data-dl], body.ws .pdl { display: none !important; }
 body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .chdl { margin: 4px 0; background: #007aff !important; color: #fff !important; border: 0 !important; border-radius: 999px; }
+/* 사용량 배터리 (12/4) */
+.batt { display: inline-flex; gap: 8px; margin-right: 8px; vertical-align: middle; }
+.batt .bt { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #6e6e73; }
+.batt .bt b { font-weight: 600; }
+.batt .bx { display: inline-flex; gap: 1.5px; padding: 1.5px; border: 1.5px solid #8e8e93; border-radius: 3px; position: relative; font-style: normal; }
+.batt .bx::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 5px; background: #8e8e93; border-radius: 0 1px 1px 0; }
+.batt .bx s { width: 4px; height: 8px; border-radius: 1px; background: #e5e5ea; text-decoration: none; }
+.batt .g .bx s.on { background: #34c759; } .batt .o .bx s.on { background: #ff9500; } .batt .r .bx s.on { background: #ff3b30; }
 </style>
 <div class="app">
   <header class="top">
@@ -719,7 +727,7 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
       <button class="tab" id="tabProfit" role="tab" type="button" aria-selected="false">수익율 점검</button>
       <button class="tab" id="tabRetail" role="tab" type="button" aria-selected="false">유통 수익율</button>
     </div>
-    <span class="who" id="who" hidden><button class="btn small" id="chatBtn" type="button">💬 대화</button> 연결됨 <button class="btn small" id="logoutBtn" type="button">연결 끊기</button></span>
+    <span class="who" id="who" hidden><span class="batt" id="batt" hidden></span><button class="btn small" id="chatBtn" type="button">💬 대화</button> 연결됨 <button class="btn small" id="logoutBtn" type="button">연결 끊기</button></span>
   </header>
 
   <nav id="side" aria-label="메뉴" hidden></nav>
@@ -6746,6 +6754,21 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (!PS || PS.dd == null || e.target.closest('#pBar details.pdd')) return;
     PS.dd = null; for (const o of $('pBar').querySelectorAll('details.pdd[open]')) o.open = false;
   });
+
+  // ---------- 사용량 배터리 (12/4): price-data usage/usage.json (본체 PC가 대화 기록 토큰으로 추정, 한도는 /usage로 보정) ----------
+  function battHtml(lbl, used, lim) {
+    if (!lim) return `<span class="bt" title="${lbl}: 한도 보정 전 (아직 /usage 값을 안 받음)"><b>${lbl}</b><i class="bx"><s></s><s></s><s></s><s></s><s></s></i>?</span>`;
+    const left = Math.max(0, 1 - used / lim), n = Math.max(0, Math.min(5, Math.ceil(left * 5 - 1e-9))), c = n >= 3 ? 'g' : n === 2 ? 'o' : 'r';
+    return `<span class="bt ${c}" title="${lbl}: 약 ${Math.round(used / lim * 100)}% 사용 (추정)"><b>${lbl}</b><i class="bx">${[0, 1, 2, 3, 4].map(k => `<s${k < n ? ' class="on"' : ''}></s>`).join('')}</i></span>`;
+  }
+  async function battLoad() {
+    if (!token || token === 'ws') return;
+    try {
+      const u = JSON.parse(await api('/contents/usage/usage.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()));
+      const el = $('batt'); el.innerHTML = battHtml('5시간', u.h5, u.limH5) + battHtml('주간', u.wk, u.limWk); el.title = '사용량 추정 · ' + u.at + ' 기준'; el.hidden = false;
+    } catch (e) {}
+  }
+  setInterval(battLoad, 5 * 60e3); setTimeout(battLoad, 1500);
 
   function startProfitLive(L) {
     document.body.classList.add('live');
