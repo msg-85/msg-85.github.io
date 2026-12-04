@@ -513,6 +513,93 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
 }
 </style>
 
+<style>/* ===== 아이폰풍 밝은 테마 (v2) — 다크 모드에서도 밝게 고정 ===== */
+:root, :root:root {
+  color-scheme: light;
+  --bg: #f2f2f7; --panel: #ffffff; --sheet: #ffffff; --head: #f5f5f8;
+  --line: #e5e5ea; --fg: #1c1c1e; --muted: #8e8e93; --ink: #1c1c1e;
+  --in: #007aff; --out: #5856d6; --warn: #ff3b30; --on-accent: #ffffff;
+  --s1: #007aff; --s2: #ff9500; --s3: #34c759; --s4: #ffcc00; --s5: #ff2d55; --s6: #af52de; --grid: #ececf1;
+  --bad: #ffe5e3; --jr: #ffe5e3; --jrf: #d70015; --jw: #fff4d6; --jwf: #a05a00; --ju: #e3f7e8; --juf: #1e7d36; --jo: #e5f0ff; --jof: #0055d4; --jn: #f3e8fb; --jnf: #7a2fb0; --je: #f0f0f3; --jef: #48484a; --pos: #1e9e47; --neg: #e5332a;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Pretendard", "Segoe UI", "Malgun Gothic", sans-serif;
+  --mono: var(--sans);
+  --r: 14px; --sh: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) { :root, :root:root {
+  color-scheme: light;
+  --bg: #f2f2f7; --panel: #ffffff; --sheet: #ffffff; --head: #f5f5f8;
+  --line: #e5e5ea; --fg: #1c1c1e; --muted: #8e8e93; --ink: #1c1c1e;
+  --in: #007aff; --out: #5856d6; --warn: #ff3b30; --on-accent: #ffffff;
+  --s1: #007aff; --s2: #ff9500; --s3: #34c759; --s4: #ffcc00; --s5: #ff2d55; --s6: #af52de; --grid: #ececf1;
+  --bad: #ffe5e3; --jr: #ffe5e3; --jrf: #d70015; --jw: #fff4d6; --jwf: #a05a00; --ju: #e3f7e8; --juf: #1e7d36; --jo: #e5f0ff; --jof: #0055d4; --jn: #f3e8fb; --jnf: #7a2fb0; --je: #f0f0f3; --jef: #48484a; --pos: #1e9e47; --neg: #e5332a;
+} }
+html { -webkit-font-smoothing: antialiased; }
+body { font-family: var(--sans); letter-spacing: -0.01em; background: var(--bg); }
+td.n, td.num, .pr-t td.n, .trk-t td, .ptot td, .pvt td { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+
+/* 상단 막대: 반투명 유리 */
+.top { position: sticky; top: 0; z-index: 40; margin: -12px -16px 0; padding: 10px 18px; background: rgba(242,242,247,.78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(0,0,0,.06); }
+.top h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.who { color: var(--muted); font-size: 13px; }
+
+/* 카드·판 */
+.pane, body.nav #side:not([hidden]) { border: 0; border-radius: var(--r); box-shadow: var(--sh); background: var(--panel); }
+.pane { padding: 16px 18px; }
+.card, .hm-card, .lib-card, .fc-kpi, .fc-card, .kpi, .summary, .items article { border: 0; border-radius: 12px; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line); }
+.hm-card, .fc-card { padding: 12px 14px; }
+.fc-kpi { padding: 12px 14px; background: linear-gradient(180deg, #fff, #fafafc); }
+.fc-kpi b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.pane h2 { font-size: 20px !important; font-weight: 700; letter-spacing: -0.02em; }
+h3.pr-sec { font-size: 15px; font-weight: 650; margin: 14px 0 4px; }
+
+/* 왼쪽 메뉴: 설정 앱 느낌 */
+body.nav #side:not([hidden]) { padding: 10px 8px; gap: 2px; }
+.sd-g { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--muted); margin: 14px 10px 4px; }
+.sd-i { border-radius: 9px; padding: 7px 12px; font-size: 14px; transition: background .15s; }
+.sd-i:hover:not(:disabled) { background: #f0f0f5; }
+.sd-i[aria-current="true"] { background: var(--in); color: #fff; font-weight: 600; box-shadow: 0 2px 8px rgba(0,122,255,.25); }
+
+/* 버튼·입력 */
+.btn { border: 0; border-radius: 10px; background: #eeeef3; color: var(--fg); padding: 7px 14px; font-weight: 500; transition: background .15s, transform .05s; }
+.btn:hover { background: #e4e4ea; }
+.btn:active { transform: scale(.98); }
+.btn.small { border-radius: 8px; padding: 3px 10px; }
+.btn.primary, #chatBtn { background: var(--in); color: #fff; box-shadow: 0 2px 8px rgba(0,122,255,.25); }
+.btn.primary:hover, #chatBtn:hover { background: #0a6fe8; }
+.btn[aria-pressed="true"] { background: var(--in); color: #fff; }
+#chatBtn { border-radius: 999px; padding: 6px 16px; }
+.seg { display: inline-flex; background: #eeeef3; border-radius: 10px; padding: 2px; gap: 2px; }
+.seg .btn { background: transparent; box-shadow: none; }
+.seg .btn[aria-pressed="true"] { background: #fff; color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+select, input[type="text"], input[type="search"], input[type="number"], input[type="date"], input:not([type]), textarea { border: 0 !important; border-radius: 9px; background: #eeeef3 !important; color: var(--fg) !important; padding: 6px 10px; font: inherit; outline: none; }
+select:focus, input:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(0,122,255,.25); }
+.pill { border-radius: 999px; background: #eeeef3; color: var(--fg); border: 0; padding: 1px 8px; font-size: 12px; }
+
+/* 표: 세로줄 없이 가는 가로줄 */
+.tw { border: 0; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); background: var(--sheet); }
+th, td { border-right: 0; border-bottom: 1px solid #f0f0f3; }
+.at th, .at td { padding: 6px 10px; }
+.at thead th, thead th { background: #fafafc; color: var(--muted); font: 600 12px var(--sans); border-bottom: 1px solid var(--line); }
+.at tbody tr:hover td { background: #f7f9ff; }
+.at tr.tot td, .at tr.lv0 td { background: #f7f7fa; }
+.at tr.lv1 td { background: #fcfcfd; }
+.at tr.lv2 td { background: #ffffff; }
+
+/* 그래프 */
+.fc-a { fill: var(--in); } .fc-f { fill: var(--in); opacity: .28; } .fc-r { fill: var(--s2); }
+.fc-lg.a, .fc-lg.f { background: var(--in); } .fc-lg.r { background: var(--s2); }
+
+/* 대화창: 메시지 앱 */
+#chatPane:not([hidden]) { border: 0; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.18); overflow: hidden; background: #fff; }
+.ch-h { border-bottom: 1px solid var(--line); background: rgba(250,250,252,.9); }
+.ch-b { border-radius: 18px; padding: 8px 12px; background: #e9e9eb; color: #1c1c1e; }
+.me .ch-b { background: var(--in); color: #fff; }
+.ch-f { border-top: 1px solid var(--line); background: #fafafc; }
+.ch-f textarea { border-radius: 18px; }
+
+/* 로그인 */
+.login { max-width: 460px; margin: 40px auto; }
+</style>
 <div class="app">
   <header class="top">
     <h1>데이터 창구</h1>
