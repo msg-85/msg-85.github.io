@@ -2,7 +2,8 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#1f5f7a">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>데이터 창구</title>
@@ -52,6 +53,23 @@ a { color: var(--out); }
 .pr-det { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
 .pr-sec { margin: 14px 0 6px; font-size: 15px; }
 #profitPane, #retailPane { overflow: auto; }
+#chatBtn.dot::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e5534b; margin-left: 5px; vertical-align: middle; }
+#chatPane:not([hidden]) { position: fixed; right: 12px; top: 52px; bottom: 12px; width: min(400px, calc(100vw - 24px)); z-index: 50; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+@media (min-width: 1200px) { body.chat-open .app { margin-right: 412px; } }
+.ch-h { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+#chList { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.ch-m { max-width: 88%; align-self: flex-start; } .ch-m.me { align-self: flex-end; }
+.ch-b { padding: 6px 10px; border-radius: 10px; background: var(--head); word-break: break-word; font-size: 14px; line-height: 1.5; }
+.me .ch-b { background: var(--in); color: var(--on-accent); }
+.ch-b code { font-family: var(--mono); font-size: 13px; }
+.ch-meta { font-size: 11px; color: var(--muted); margin-top: 2px; } .me .ch-meta { text-align: right; }
+.ch-day { align-self: center; font-size: 11px; color: var(--muted); }
+#chStat { font-size: 12px; color: var(--muted); padding: 0 10px; }
+.ch-f { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+#chIn { flex: 1; resize: none; height: 58px; font: inherit; font-size: 14px; padding: 6px; border: 1px solid var(--line); background: var(--sheet); color: var(--fg); }
+@media (max-width: 700px) { #chatPane:not([hidden]) { inset: 0; width: auto; } }
+#chatBtn { font-size: 14px; padding: 4px 14px; background: var(--in); border-color: var(--in); color: var(--on-accent); font-weight: 700; }
+
 #tabRetail[aria-selected="true"] { background: var(--s4, #b07d10); border-color: var(--s4, #b07d10); color: #fff; }
 #retailPane .pr-head { position: sticky; top: -12px; z-index: 3; background: var(--panel); margin: -12px -12px 0; padding: 12px 12px 6px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 #retailPane > * { flex-shrink: 0; }
@@ -454,7 +472,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
       <button class="tab" id="tabProfit" role="tab" type="button" aria-selected="false">수익율 점검</button>
       <button class="tab" id="tabRetail" role="tab" type="button" aria-selected="false">유통 수익율</button>
     </div>
-    <span class="who" id="who" hidden>연결됨 <button class="btn small" id="logoutBtn" type="button">연결 끊기</button></span>
+    <span class="who" id="who" hidden><button class="btn small" id="chatBtn" type="button">💬 대화</button> 연결됨 <button class="btn small" id="logoutBtn" type="button">연결 끊기</button></span>
   </header>
 
   <section class="pane login" id="loginPane">
@@ -649,6 +667,12 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   </section>
 </div>
 
+<aside id="chatPane" hidden aria-label="대화">
+  <div class="ch-h"><b>대화</b> <small class="muted">Claude (본체 PC) · 디스코드와 같은 기록</small><span class="grow"></span><button class="btn small" id="chClose" type="button">닫기</button></div>
+  <div id="chList"></div>
+  <div id="chStat"></div>
+  <div class="ch-f"><textarea id="chIn" placeholder="메시지 입력 (Enter 보내기 · Shift+Enter 줄바꿈)"></textarea><button class="btn" id="chSend" type="button">보내기</button></div>
+</aside>
 <dialog id="trkXDlg" class="shd" aria-labelledby="trkXTitle" style="width:min(460px, calc(100vw - 32px))">
   <div class="shh"><h2 id="trkXTitle">엑셀로 내려받기 · 전체 기록</h2><button type="button" class="btn small" id="trkXClose">닫기</button></div>
   <p class="muted">고른 기간의 모든 제품·채널 기록을 시트 하나로 받습니다. 유사 상품·감시 기록은 「기준/유사/감시」 칸으로 구분되고, 그 설명은 시트 맨 위에 적혀 있습니다.</p>
@@ -760,7 +784,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
       await api('');
       store.set(t, keep);
       $('token').value = '';
-      $('loginPane').hidden = true; $('tabs').hidden = false; $('who').hidden = false;
+      $('loginPane').hidden = true; $('tabs').hidden = false; $('who').hidden = false; chPoll(); chSchedule();
       tab('send');
     } catch (e) {
       token = ''; if (e.status === 401) store.clear();
@@ -773,7 +797,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   $('logoutBtn').addEventListener('click', () => {
     if (busy) return;
     store.clear(); token = '';
-    $('sendPane').hidden = true; $('readPane').hidden = true; $('trackPane').hidden = true; $('profitPane').hidden = true; $('retailPane').hidden = true; $('tabs').hidden = true; $('who').hidden = true;
+    $('sendPane').hidden = true; $('readPane').hidden = true; $('trackPane').hidden = true; $('profitPane').hidden = true; $('retailPane').hidden = true; clearTimeout(CH.timer); chToggle(false); $('tabs').hidden = true; $('who').hidden = true;
     $('loginPane').hidden = false;
   });
 
@@ -5884,6 +5908,64 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('rtCh').addEventListener('change', e => { RT.key = e.target.value; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); rtLoad(true); });
   $('rtRefresh').addEventListener('click', () => { RT.data = null; rtLoad(true); });
 
+
+  // ---------- 대화 (디스코드 대화창을 창구 안에): price-data chat/<YYYY-MM-DD>/<HHMMSSmmm>-<rand>-<u|c>.json ----------
+  // {ts, who 'u'|'c', src 'web'|'discord', text, ctx}; 본체 PC의 Claude가 15초마다 새 메시지를 확인하고 답을 같은 폴더에 씁니다 (디스코드 대화도 함께 기록)
+  const CH = { open: false, msgs: new Map(), timer: null, busy: false, seen: '', wait: false };
+  try { CH.seen = localStorage.getItem('data-window-chat-seen') || ''; } catch (e) {}
+  const chDay = (o = 0) => new Date(Date.now() + 9 * 3600e3 - o * 86400e3).toISOString().slice(0, 10);
+  const chNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
+  const chB64 = s => { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(t); };
+  function chFmt(t) {
+    let h = esc(t);
+    h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    return h.replace(/\n/g, '<br>');
+  }
+  async function chPoll() {
+    if (!token || CH.busy) return; CH.busy = true;
+    try {
+      for (const day of [chDay(1), chDay(0)]) {
+        const list = await api('/contents/chat/' + day).then(r => r.json()).catch(e => { if (e.status === 404) return []; throw e; });
+        const fresh = list.filter(f => f.type === 'file' && /\.json$/.test(f.name) && !CH.msgs.has(day + '/' + f.name));
+        await Promise.all(fresh.map(async f => { try { const m = JSON.parse(await api('/contents/chat/' + day + '/' + f.name, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); CH.msgs.set(day + '/' + f.name, m); } catch (e) {} }));
+      }
+      chRender();
+    } catch (e) { $('chStat').textContent = '대화를 불러오지 못했습니다. ' + (e.status ? explain(e) : e.message); }
+    CH.busy = false;
+  }
+  function chSorted() { return [...CH.msgs.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1); }
+  function chRender() {
+    const L = chSorted(), last = L.length ? L[L.length - 1][0] : '';
+    const lastU = L.filter(([, m]) => m.who === 'u').pop(), lastC = L.filter(([, m]) => m.who === 'c').pop();
+    CH.wait = !!lastU && (!lastC || lastC[0] < lastU[0]) && lastU[1].src === 'web';
+    $('chList').innerHTML = L.length ? L.map(([k, m], i) => { const d = k.slice(0, 10), pd = i ? L[i - 1][0].slice(0, 10) : '';
+      return (d !== pd ? `<div class="ch-day">${d}</div>` : '') + `<div class="ch-m ${m.who === 'u' ? 'me' : 'cl'}"><div class="ch-b">${chFmt(m.text || '')}</div><div class="ch-meta">${m.who === 'u' ? '나' : 'Claude'} · ${esc((m.ts || '').slice(11, 16))}${m.src === 'discord' ? ' · 디스코드' : ''}</div></div>`; }).join('')
+      : '<p class="muted" style="padding:10px">아직 대화가 없습니다. 아래에 입력하면 본체 PC의 Claude에게 전달됩니다.</p>';
+    $('chStat').textContent = CH.wait ? '전달됨 · Claude가 확인하는 중… (본체 PC가 켜져 있어야 합니다)' : '';
+    if (CH.open) { $('chList').scrollTop = $('chList').scrollHeight; CH.seen = last; try { localStorage.setItem('data-window-chat-seen', last); } catch (e) {} }
+    $('chatBtn').classList.toggle('dot', !CH.open && last > CH.seen && L.length && L[L.length - 1][1].who === 'c');
+  }
+  async function chSend() {
+    const t = $('chIn').value.trim(); if (!t || !token) return;
+    $('chSend').disabled = true;
+    const day = chDay(0), now = chNow(), name = now.slice(11).replace(/:/g, '') + String(Date.now() % 1000).padStart(3, '0') + '-' + Math.random().toString(36).slice(2, 6) + '-u.json';
+    const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: typeof NAVCUR === 'undefined' ? '' : NAVCUR } };
+    try {
+      await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) });
+      CH.msgs.set(day + '/' + name, m); $('chIn').value = ''; chRender();
+    } catch (e) { $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
+    $('chSend').disabled = false; $('chIn').focus();
+  }
+  function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { await chPoll(); chSchedule(); }, CH.open || CH.wait ? 8000 : 45000); }
+  function chToggle(open) {
+    CH.open = open == null ? !CH.open : open; $('chatPane').hidden = !CH.open; document.body.classList.toggle('chat-open', CH.open);
+    if (CH.open) { chRender(); chPoll(); $('chIn').focus(); } chSchedule();
+  }
+  $('chatBtn').addEventListener('click', () => chToggle());
+  $('chClose').addEventListener('click', () => chToggle(false));
+  $('chSend').addEventListener('click', chSend);
+  $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chSend(); } });
+
   function startProfitLive(L) {
     document.body.classList.add('live');
     document.querySelector('.top h1').textContent = '수익율 점검 (보기 전용)';
@@ -5932,6 +6014,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     })();
     view('vSum');
   }
+  if ('serviceWorker' in navigator && !window.__LIVE && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (window.__LIVE) { const L = window.__LIVE; window.__LIVE = null; startLive(L); }
   else { const saved = store.get(); if (saved) connect(saved, false, true); }
 })();

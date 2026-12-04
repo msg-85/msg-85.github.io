@@ -6105,7 +6105,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const t = $('chIn').value.trim(); if (!t || !token) return;
     $('chSend').disabled = true;
     const day = chDay(0), now = chNow(), name = now.slice(11).replace(/:/g, '') + String(Date.now() % 1000).padStart(3, '0') + '-' + Math.random().toString(36).slice(2, 6) + '-u.json';
-    const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: NAVCUR } };
+    const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: typeof NAVCUR === 'undefined' ? '' : NAVCUR } };
     try {
       await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) });
       CH.msgs.set(day + '/' + name, m); $('chIn').value = ''; chRender();
