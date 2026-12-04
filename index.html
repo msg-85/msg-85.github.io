@@ -665,6 +665,46 @@ body.ws [data-v="vSrc"], body.ws [data-v="vReq"], body.ws [data-v="vNote"], body
 body.ws #hmTask { display: none !important; }
 body.ws .hm-card:has(#hmTask) { display: none !important; }
 body.ws #hmLinks [data-nav="send"] { display: none !important; }
+
+/* ===== 실적표 슬라이서 → 위쪽 알약 (가격 추적 방식, 12/4) ===== */
+.pwrap { flex-direction: column; }
+body .pwrap > .pbar.pbar2 { order: -1; position: static; transform: none; width: auto; max-height: none; overflow: visible; box-shadow: none; border: 0; padding: 0; background: none; z-index: 5; }
+.pbar2 .pline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pbar2 .pline .sp { flex: 1; }
+.pbar2 .pline .sel { flex-basis: auto !important; font-size: 12px; }
+.pbar2 details.pdd { position: relative; }
+.pbar2 details.pdd > summary { list-style: none; cursor: pointer; padding: 5px 11px; border-radius: 999px; background: rgba(118,118,128,.12); font-size: 12.5px; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.pbar2 details.pdd > summary::-webkit-details-marker { display: none; }
+.pbar2 details.pdd > summary .pk { color: var(--muted, #8e8e93); }
+.pbar2 details.pdd.on > summary { background: #007aff; color: #fff; }
+.pbar2 details.pdd.on > summary .pk { color: rgba(255,255,255,.8); }
+.pbar2 details.pdd[open] > summary { box-shadow: 0 0 0 2px rgba(0,122,255,.35); }
+.pbar2 .pdp { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: min(420px, 86vw); max-height: 56vh; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.08); padding: 10px; }
+.pbar2 .pdp .ps { border: 0; padding: 0; background: none; box-shadow: none; }
+.pbar2 .pdp.pdm { display: flex; flex-wrap: wrap; gap: 6px; width: min(560px, 90vw); overflow: visible; max-height: none; }
+.pbar2 .pdp.pdm .pdp { left: 0; }
+.pbar2.fold details.pdd { display: none; }
+#pDrawerBtn { display: none !important; }
+
+/* ===== 표 · 그래프 공통: 애플 느낌 (12/4 톤앤매너 통일) ===== */
+table.at, .tw table, table.hm, .fc-t, .trk table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+table.at th, table.at td, .tw table th, .tw table td { border: 0 !important; border-bottom: .5px solid rgba(60,60,67,.14) !important; padding: 7px 10px; }
+table.at thead th, .tw table thead th { background: rgba(242,242,247,.92) !important; color: #6e6e73; font-weight: 600; font-size: 12px; position: sticky; top: 0; z-index: 1; }
+table.at tbody tr:hover td, table.at tbody tr:hover th, .tw table tbody tr:hover td { background: rgba(0,122,255,.06) !important; }
+.tw { border-radius: 12px; background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.04); }
+.pp { color: #34c759 !important; } .pn { color: #ff3b30 !important; }
+svg text { font-family: -apple-system, "SF Pro Text", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+svg line[stroke-dasharray], svg .grid line { stroke: rgba(60,60,67,.12) !important; }
+.pchips .btn[aria-pressed="true"] { background: #007aff !important; color: #fff !important; border-color: transparent !important; box-shadow: none !important; }
+/* 가격 추적: 주황 강조 → 같은 iOS 파랑 (그래프 선 색은 그대로) */
+#tabTrk[aria-selected="true"], .trk-seg .btn[aria-pressed="true"], .trk-seg [data-lay][aria-pressed="true"] { background: #007aff !important; border-color: transparent !important; color: #fff !important; border-radius: 999px; }
+.trk-seg .btn { border-radius: 999px; }
+#trkDate, #trkSel { border: 0 !important; border-radius: 10px; background: rgba(118,118,128,.12) !important; }
+.trk-h { border-bottom: .5px solid rgba(60,60,67,.18) !important; font-weight: 700; }
+.trk-t tbody tr.trk-brand th, .trk-t tbody th.trk-prod.on, .stp-col > b button { color: #007aff !important; }
+/* 공유판: 내려받기 없음 */
+body.ws #trkList, body.ws #trkXlsx, body.ws #xlsxBtn, body.ws [data-dl], body.ws .pdl { display: none !important; }
+body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 </style>
 <div class="app">
   <header class="top">
@@ -6650,6 +6690,49 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     document.body.classList.add('nav'); $('side').hidden = false;
     tab('home');
   }
+
+  // ---------- 실적표 슬라이서: 가격 추적처럼 위쪽 접히는 선택 칸 (12/4) ----------
+  // 오른쪽 330px 기둥 대신 위에 「자료원: SAP 원장 ▾」 같은 알약 한 줄. 누르면 그 슬라이서만 펼쳐짐 (안의 버튼 · 찾기 · 끌어 고르기는 그대로).
+  function psPillText(d) {
+    const D = PS.model.dims[d], f = PS.s.filt[d];
+    if (!f) return '전체';
+    const v = [...f].map(k => D.vals[k]);
+    return v.length <= 2 ? v.join(', ') : `${v[0]} 외 ${v.length - 1}`;
+  }
+  function psPill(d) {
+    const D = PS.model.dims[d], on = !!PS.s.filt[d];
+    return `<details class="pdd${on ? ' on' : ''}" data-dd="${d}"${PS.dd === d ? ' open' : ''}><summary><span class="pk">${esc(D.name)}</span> <b>${esc(psPillText(d))}</b> ▾</summary><div class="pdp">${psBox(d)}</div></details>`;
+  }
+  function perfBar() {
+    const M = PS.model, s = PS.s, main = [...s.show], more = [];
+    M.dims.forEach((D, d) => { if (!s.show.includes(d)) more.push(d); });
+    const nSel = s.filt.filter(Boolean).length, moreSel = more.filter(d => s.filt[d]).length;
+    $('pBar').className = 'pbar pbar2' + (s.fold ? ' fold' : '');
+    $('pDrawerBtn').hidden = true;
+    $('pBar').innerHTML = `<div class="pline">
+      ${main.map(psPill).join('')}
+      ${more.length ? `<details class="pdd pmore2${moreSel ? ' on' : ''}"${PS.dd === 'more' || (typeof PS.dd === 'number' && more.includes(PS.dd)) ? ' open' : ''} data-dd="more"><summary>+ 더 보기${moreSel ? ` · ${moreSel}개 선택` : ''} ▾</summary><div class="pdp pdm">${more.map(psPill).join('')}</div></details>` : ''}
+      <span class="sp"></span>
+      <span class="sel muted">${PS.C.rows.toLocaleString()}행</span>
+      <button type="button" class="btn small" data-pall${nSel ? '' : ' disabled'}>모두 해제</button>
+      <details class="ppick"${PS.pick ? ' open' : ''}><summary class="btn small">칸 고르기 ▾</summary><div class="ppl"><p class="muted">위에 알약으로 둘 슬라이서를 고르세요 (고른 순서대로). 나머지는 「+ 더 보기」로 갑니다.</p>
+        ${M.dims.map((D, d) => { const o = s.show.indexOf(d); return `<label><input type="checkbox" data-pshow="${d}"${o >= 0 ? ' checked' : ''}> ${esc(D.name)}${o >= 0 ? ` <span class="muted">${o + 1}</span>` : ''}${s.filt[d] ? ' <span class="muted">· 선택 중</span>' : ''}</label>`; }).join('')}
+        <div class="ppb"><button type="button" class="btn small" data-pshowdef>처음 설정으로</button></div></div></details>
+      <label class="pdiv">금액 <select data-pdiv>${PERF_DIVS.map(([v, t]) => `<option value="${v}"${v === s.div ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
+  }
+  // 펼친 알약 기억 (다시 그려도 열린 채로) · 하나 열면 나머지는 닫힘 · 바깥 누르면 닫힘
+  $('pBar').addEventListener('toggle', e => {
+    const t = e.target; if (!PS || !t.classList || !t.classList.contains('pdd')) return;
+    const id = t.dataset.dd === 'more' ? 'more' : +t.dataset.dd;
+    if (t.open) {
+      PS.dd = id;
+      for (const o of $('pBar').querySelectorAll('details.pdd[open]')) if (o !== t && !o.contains(t) && !(id !== 'more' && o.dataset.dd === 'more' && o.contains(t))) o.open = false;
+    } else if (PS.dd === id) PS.dd = null;
+  }, true);
+  document.addEventListener('pointerdown', e => {
+    if (!PS || PS.dd == null || e.target.closest('#pBar details.pdd')) return;
+    PS.dd = null; for (const o of $('pBar').querySelectorAll('details.pdd[open]')) o.open = false;
+  });
 
   function startProfitLive(L) {
     document.body.classList.add('live');
