@@ -705,6 +705,7 @@ svg line[stroke-dasharray], svg .grid line { stroke: rgba(60,60,67,.12) !importa
 /* 공유판: 내려받기 없음 */
 body.ws #trkList, body.ws #trkXlsx, body.ws #xlsxBtn, body.ws [data-dl], body.ws .pdl { display: none !important; }
 body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
+.chdl { margin: 4px 0; background: #007aff !important; color: #fff !important; border: 0 !important; border-radius: 999px; }
 </style>
 <div class="app">
   <header class="top">
@@ -6364,8 +6365,20 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   function chFmt(t) {
     let h = esc(t);
     h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    // [[받기:outbox/파일|이름]] → 대화창 안 받기 버튼 (12/4)
+    h = h.replace(/\[\[받기:([^\]|]+)(?:\|([^\]]*))?\]\]/g, (m, p, t) => `<button type="button" class="btn small chdl" data-chdl="${p}">⬇ ${t || p.split('/').pop()}</button>`);
     return h.replace(/\n/g, '<br>');
   }
+  $('chList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-chdl]'); if (!b) return;
+    const p = b.dataset.chdl, t0 = b.textContent; b.disabled = true; b.textContent = '받는 중…';
+    try {
+      const r = await api('/contents/' + p.split('/').map(encodeURIComponent).join('/'), { accept: 'application/vnd.github.raw+json' });
+      const url = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = url; a.download = p.split('/').pop(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      b.textContent = t0;
+    } catch (err) { b.textContent = '받지 못했어요 (' + (err.status || err.message || '') + ')'; }
+    finally { b.disabled = false; }
+  });
   async function chPoll() {
     if (!token || CH.busy) return; CH.busy = true;
     try {
