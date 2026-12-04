@@ -6236,8 +6236,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       $('hmAlert').innerHTML = h;
     }
     const T = D.tasks && D.tasks.items || [];
-    const grp = ['진행', '대기', '예정', '아이디어'];
-    $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s}</div>${l.map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
+    const grp = ['결정', '진행', '대기', '예정', '아이디어'];
+    $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s === '결정' ? '결정 대기 (사용자)' : s}</div>${l.map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
       : '<p class="muted">등록된 업무가 없습니다.</p>';
   }
   $('hmAlert').addEventListener('click', e => { const s = e.target.closest('[data-a]'); if (s) { HM.all = s.dataset.a === '1'; HM.more = false; hmRender(); return; } if (e.target.id === 'hmMore') { HM.more = !HM.more; hmRender(); } });
