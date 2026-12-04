@@ -93,6 +93,9 @@ body.nav #tabs { display: none !important; }
 #chIn { flex: 1; resize: none; height: 58px; font: inherit; font-size: 14px; padding: 6px; border: 1px solid var(--line); background: var(--sheet); color: var(--fg); }
 @media (max-width: 700px) { #chatPane:not([hidden]) { inset: 0; width: auto; } }
 #skPane { overflow: auto; }
+.lib-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.lib-t tr.lib-det td { background: var(--sheet); font-size: 13px; white-space: normal; line-height: 1.6; }
+.lib-card { border: 1px solid var(--line); background: var(--sheet); padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 .sk-wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; min-height: 0; flex: 1; }
 .sk-tree { border: 1px solid var(--line); background: var(--sheet); padding: 6px 0; overflow: auto; }
 .sk-f, .sk-i { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--fg); cursor: pointer; font: inherit; padding: 4px 8px; }
@@ -6002,12 +6005,42 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   navBuild();
 
   // ---- 데이터 도서관 (다음 단계에서 채움) ----
-  function libRender() {
+  // price-data library/raw.json (원본실: D-번호, inbox 업로드) · library/clean.json (정리실: C-번호, 합친 데이터와 원본 번호)
+  const LIB = { raw: null, clean: null, q: '', area: '', open: {} };
+  async function libRender(force) {
     const raw = LIBMODE === 'libRaw';
-    $('libBody').innerHTML = raw
-      ? `<h2 style="margin:0;font-size:17px">데이터 도서관 · 원본실</h2><p class="muted">올리신 원본 데이터를 <b>번호_제목</b>으로 등록해 두는 방입니다 (날짜·출처·행 수·메모). 지금까지 올린 데이터도 번호를 매겨 옮겨 올 예정입니다.</p><p class="muted">준비 중 — 창 정리 다음 단계에서 채웁니다.</p>`
-      : `<h2 style="margin:0;font-size:17px">데이터 도서관 · 정리실</h2><p class="muted">원본 중 같은 기준으로 합칠 수 있는 데이터를 골라 합쳐 둔 방입니다 (예: 쿠팡 셀아웃 1~11월 합본, 유통 3사 월별 매입 합본). 어떤 원본 번호로 만들었는지 함께 표시합니다. 분석 칸은 이 정리 데이터를 불러와 씁니다.</p><p class="muted">준비 중 — 원본실 다음에 채웁니다.</p>`;
+    if (!LIB.raw || force) {
+      $('libBody').innerHTML = '<p class="muted">불러오는 중…</p>';
+      try {
+        const get = p => api('/contents/' + p, { accept: 'application/vnd.github.raw+json' }).then(r => r.text()).then(JSON.parse).catch(() => ({ items: [] }));
+        [LIB.raw, LIB.clean] = await Promise.all([get('library/raw.json'), get('library/clean.json')]);
+      } catch (e) { $('libBody').innerHTML = `<p class="err">불러오지 못했습니다. ${esc(e.message)}</p>`; return; }
+    }
+    const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
+    const head = (t, d) => `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · ${t}</h2><span class="grow muted" style="font-size:13px">${d}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>`;
+    if (raw) {
+      const I = (LIB.raw.items || []).slice().reverse(), areas = [...new Set(I.map(x => x.area))].sort((a, b) => a.localeCompare(b, 'ko'));
+      const q = LIB.q.trim().toLowerCase(), L = I.filter(x => (!LIB.area || x.area === LIB.area) && (!q || (x.no + ' ' + x.title + ' ' + x.note + ' ' + (x.cols || []).join(' ')).toLowerCase().includes(q)));
+      const used = {}; for (const c of LIB.clean.items || []) for (const d of c.from || []) (used[d] = used[d] || []).push(c.no);
+      $('libBody').innerHTML = head('원본실', `올리신 원본 ${I.length}건 · 번호_제목 · 최신순 · 갱신 ${esc(LIB.raw.updated || '')}`) +
+        `<div class="bar"><input id="libQ" type="search" placeholder="번호·제목·메모·열 이름 검색" value="${esc(LIB.q)}" style="min-width:240px"><span class="lib-chips">${['', ...areas].map(a => `<button type="button" class="btn small" data-area="${esc(a)}" aria-pressed="${a === LIB.area}">${esc(a || '전체')} <small>${a ? I.filter(x => x.area === a).length : I.length}</small></button>`).join('')}</span></div>` +
+        `<div class="tw"><table class="at pr-t lib-t"><thead><tr><th class="l">번호_제목</th><th>올린 날</th><th>행 × 열</th><th>크기</th><th class="l">관련 업무</th><th class="l">정리실</th></tr></thead><tbody>` +
+        L.map(x => `<tr class="dr" data-id="${esc(x.id)}"><td class="l"><b>${esc(x.no)}</b>_${esc(x.title)}</td><td class="n">${esc(x.date.slice(2, 10))}</td><td class="n">${x.rows == null ? '–' : prW(x.rows)} × ${x.ncols || '–'}</td><td class="n">${kb(x.size || 0)}</td><td class="l">${esc(x.area)}</td><td class="l">${(used[x.no] || []).map(c => `<span class="pill">${c}</span>`).join(' ')}</td></tr>` +
+          (LIB.open[x.id] ? `<tr class="lib-det"><td colspan="6">${x.note ? `<div><b>요청 메모</b> ${esc(x.note)}</div>` : ''}<div><b>파일</b> ${(x.files || []).map(f => esc(f.name) + ' (' + kb(f.size || 0) + ')').join(', ')} · <span class="muted">inbox/${esc(x.id)}</span></div>${(x.cols || []).length ? `<div><b>열 ${x.ncols}개</b> <span class="muted">${esc(x.cols.join(' · '))}</span></div>` : ''}</td></tr>` : '')).join('') +
+        `</tbody></table></div>${L.length ? '' : '<p class="muted">맞는 항목이 없습니다.</p>'}<p class="muted" style="font-size:13px">행을 누르면 요청 메모·파일·열 목록이 펼쳐집니다. 새로 올리시면 다음 번호로 자동 등록됩니다 (분류 기준표는 쌓인 뒤 다시 정리).</p>`;
+    } else {
+      const C = LIB.clean.items || [], R = new Map((LIB.raw.items || []).map(x => [x.no, x]));
+      $('libBody').innerHTML = head('정리실', `같은 기준으로 합친 데이터 ${C.length}건 · 어떤 원본(D-번호)으로 만들었는지 함께`) +
+        C.map(c => `<div class="lib-card"><div><b>${esc(c.no)}</b>_${esc(c.title)}</div><div class="muted" style="font-size:13px">${esc(c.basis || '')}</div><div style="font-size:13px"><b>원본</b> ${(c.from || []).map(d => `<span class="pill" title="${esc((R.get(d) || {}).title || '')}">${esc(d)} ${esc(((R.get(d) || {}).title || '').slice(0, 14))}</span>`).join(' ')}</div><div style="font-size:13px"><b>위치</b> <span class="muted">${esc(c.where || '')}</span> · <b>쓰는 곳</b> ${esc(c.used || '')}</div></div>`).join('') +
+        `<p class="muted" style="font-size:13px">원본을 골라 합쳐 달라고 대화창에 말씀하시면 (예: "D-047, D-054, D-048 11월분까지 합쳐줘") 같은 기준으로 합쳐 여기 등록합니다. 분석 칸은 이 정리 데이터를 불러와 씁니다.</p>`;
+    }
   }
+  $('libBody').addEventListener('click', e => {
+    if (e.target.id === 'libRefresh') { libRender(true); return; }
+    const a = e.target.closest('[data-area]'); if (a) { LIB.area = a.dataset.area; libRender(); return; }
+    const r = e.target.closest('tr[data-id]'); if (r) { LIB.open[r.dataset.id] = !LIB.open[r.dataset.id]; libRender(); }
+  });
+  $('libBody').addEventListener('input', e => { if (e.target.id === 'libQ') { LIB.q = e.target.value; const p = e.target.selectionStart; libRender().then(() => { const i = $('libQ'); if (i) { i.focus(); i.setSelectionRange(p, p); } }); } });
 
   // ---- 홈: 가격 변동 알림 · 대기/진행 업무 · 바로가기 ----
   const HM = { data: null, loading: null, all: false, more: false };
