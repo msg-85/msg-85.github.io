@@ -5946,15 +5946,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('chatBtn').classList.toggle('dot', !CH.open && last > CH.seen && L.length && L[L.length - 1][1].who === 'c');
   }
   async function chSend() {
-    const t = $('chIn').value.trim(); if (!t || !token) return;
-    $('chSend').disabled = true;
+    const t = $('chIn').value.trim(); if (!t || !token || CH.sending) return;
+    CH.sending = true; $('chIn').value = ''; $('chSend').disabled = true;
     const day = chDay(0), now = chNow(), name = now.slice(11).replace(/:/g, '') + String(Date.now() % 1000).padStart(3, '0') + '-' + Math.random().toString(36).slice(2, 6) + '-u.json';
     const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: typeof NAVCUR === 'undefined' ? '' : NAVCUR } };
     try {
       await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) });
-      CH.msgs.set(day + '/' + name, m); $('chIn').value = ''; chRender();
-    } catch (e) { $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
-    $('chSend').disabled = false; $('chIn').focus();
+      CH.msgs.set(day + '/' + name, m); chRender();
+    } catch (e) { $('chIn').value = t; $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
+    CH.sending = false; $('chSend').disabled = false; $('chIn').focus();
   }
   function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { await chPoll(); chSchedule(); }, CH.open || CH.wait ? 8000 : 45000); }
   function chToggle(open) {
@@ -5964,7 +5964,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('chatBtn').addEventListener('click', () => chToggle());
   $('chClose').addEventListener('click', () => chToggle(false));
   $('chSend').addEventListener('click', chSend);
-  $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chSend(); } });
+  $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { if (e.isComposing || e.keyCode === 229) return; e.preventDefault(); chSend(); } });
 
   function startProfitLive(L) {
     document.body.classList.add('live');

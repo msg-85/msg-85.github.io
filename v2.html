@@ -92,6 +92,17 @@ body.nav #tabs { display: none !important; }
 .ch-f { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
 #chIn { flex: 1; resize: none; height: 58px; font: inherit; font-size: 14px; padding: 6px; border: 1px solid var(--line); background: var(--sheet); color: var(--fg); }
 @media (max-width: 700px) { #chatPane:not([hidden]) { inset: 0; width: auto; } }
+#skPane { overflow: auto; }
+.sk-wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; min-height: 0; flex: 1; }
+.sk-tree { border: 1px solid var(--line); background: var(--sheet); padding: 6px 0; overflow: auto; }
+.sk-f, .sk-i { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--fg); cursor: pointer; font: inherit; padding: 4px 8px; }
+.sk-f { font-weight: 700; font-size: 13px; color: var(--muted); }
+.sk-i { font-size: 14px; } .sk-i:hover, .sk-f:hover { background: var(--head); }
+.sk-i.on { background: var(--in); color: var(--on-accent); font-weight: 600; }
+.sk-view { border: 1px solid var(--line); background: var(--sheet); padding: 10px 14px; overflow: auto; min-width: 0; }
+.sk-md h3 { font-size: 17px; margin: 12px 0 6px; } .sk-md h4 { font-size: 15px; margin: 12px 0 4px; } .sk-md p, .sk-md li { font-size: 14px; } .sk-md code { font-family: var(--mono); font-size: 13px; background: var(--head); padding: 0 3px; }
+.sk-ta { width: 100%; box-sizing: border-box; min-height: 60vh; font: 13px/1.5 var(--mono); padding: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+@media (max-width: 700px) { .sk-wrap { grid-template-columns: minmax(0, 1fr); } .sk-tree { max-height: 40vh; } }
 @media (max-width: 900px) { .hm-grid { grid-template-columns: minmax(0, 1fr); } .hm-wide { grid-row: auto; } }
 @media (max-width: 700px) {
   body.nav .app { grid-template-columns: minmax(0, 1fr); }
@@ -516,6 +527,11 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     </div>
   </section>
 
+  <section class="pane" id="skPane" hidden>
+    <div class="bar"><h2 style="margin:0;font-size:17px">스킬 트리</h2><span class="grow muted" style="font-size:13px">Claude가 업무마다 따르는 규칙집 — 고치거나 추가하면 Claude에게 알림이 가고 다음 작업부터 반영됩니다</span><button class="btn" id="skNew" type="button">＋ 새 스킬</button><button class="btn" id="skRefresh" type="button">새로고침</button></div>
+    <div class="sk-wrap"><div id="skTree" class="sk-tree"></div><div id="skView" class="sk-view"></div></div>
+  </section>
+
   <section class="pane" id="libPane" hidden><div id="libBody"></div></section>
 
   <section class="pane login" id="loginPane">
@@ -841,7 +857,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   $('logoutBtn').addEventListener('click', () => {
     if (busy) return;
     store.clear(); token = '';
-    $('sendPane').hidden = true; $('readPane').hidden = true; $('trackPane').hidden = true; $('profitPane').hidden = true; $('retailPane').hidden = true; $('homePane').hidden = true; $('libPane').hidden = true; $('side').hidden = true; document.body.classList.remove('nav'); clearTimeout(CH.timer); chToggle(false); $('tabs').hidden = true; $('who').hidden = true;
+    $('sendPane').hidden = true; $('readPane').hidden = true; $('trackPane').hidden = true; $('profitPane').hidden = true; $('retailPane').hidden = true; $('homePane').hidden = true; $('libPane').hidden = true; $('skPane').hidden = true; $('side').hidden = true; document.body.classList.remove('nav'); clearTimeout(CH.timer); chToggle(false); $('tabs').hidden = true; $('who').hidden = true;
     $('loginPane').hidden = false;
   });
 
@@ -851,8 +867,8 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   function tab(name) {
     const send = name === 'send', trk = name === 'track', prf = name === 'profit', rtl = name === 'retail', home = name === 'home', lib = name === 'lib';
     NAVCUR = prf ? 'p:coupang' : rtl ? 'r:' + RT.key : lib ? LIBMODE : name; navMark();
-    $('homePane').hidden = !home; $('libPane').hidden = !lib;
-    $('sendPane').hidden = !send; $('readPane').hidden = send || trk || prf || rtl || home || lib; $('trackPane').hidden = !trk; $('profitPane').hidden = !prf; $('retailPane').hidden = !rtl;
+    $('homePane').hidden = !home; $('libPane').hidden = !lib; $('skPane').hidden = name !== 'skills';
+    $('sendPane').hidden = !send; $('readPane').hidden = send || trk || prf || rtl || home || lib || name === 'skills'; $('trackPane').hidden = !trk; $('profitPane').hidden = !prf; $('retailPane').hidden = !rtl;
     $('tabProfit').setAttribute('aria-selected', String(prf));
     $('tabRetail').setAttribute('aria-selected', String(rtl));
     $('tabOut').setAttribute('aria-selected', String(send));
@@ -866,6 +882,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
     if (rtl) { rtLoad(); return; }
     if (home) { hmLoad(); return; }
     if (lib) { libRender(); return; }
+    if (name === 'skills') { skLoad(); return; }
     if (mode !== name || !cur) {
       mode = name; cur = null; AS = null; PS = null; srcState = null; openToken++;
       $('rHead').hidden = true; $('rTabs').hidden = true; $('aBar').hidden = true; $('aCrumb').hidden = true; $('pBar').hidden = true;
@@ -5965,6 +5982,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['g', '분석'], ['ana', '분석표', 1], ['perf', '실적표', 1],
     ['g', '업무'], ['track', '가격 추적', 1], ['sg', '수익율 분석'], ['p:coupang', '쿠팡', 2], ['r:emart', '이마트', 2], ['r:lotte', '롯데마트', 2], ['r:nh', '농협', 2],
     ['fc', '판매 예측 (예정)', 1, 1], ['cal', '행사 캘린더 ↗', 1],
+    ['g', '기타'], ['skills', '스킬 트리', 1],
   ];
   let NAVCUR = 'home', LIBMODE = 'libRaw';
   function navBuild() {
@@ -6058,7 +6076,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       $('hmAlert').innerHTML = h;
     }
     const T = D.tasks && D.tasks.items || [];
-    const grp = ['진행', '대기', '예정'];
+    const grp = ['진행', '대기', '예정', '아이디어'];
     $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s}</div>${l.map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
       : '<p class="muted">등록된 업무가 없습니다.</p>';
   }
@@ -6103,15 +6121,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('chatBtn').classList.toggle('dot', !CH.open && last > CH.seen && L.length && L[L.length - 1][1].who === 'c');
   }
   async function chSend() {
-    const t = $('chIn').value.trim(); if (!t || !token) return;
-    $('chSend').disabled = true;
+    const t = $('chIn').value.trim(); if (!t || !token || CH.sending) return;
+    CH.sending = true; $('chIn').value = ''; $('chSend').disabled = true;
     const day = chDay(0), now = chNow(), name = now.slice(11).replace(/:/g, '') + String(Date.now() % 1000).padStart(3, '0') + '-' + Math.random().toString(36).slice(2, 6) + '-u.json';
     const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: typeof NAVCUR === 'undefined' ? '' : NAVCUR } };
     try {
       await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) });
-      CH.msgs.set(day + '/' + name, m); $('chIn').value = ''; chRender();
-    } catch (e) { $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
-    $('chSend').disabled = false; $('chIn').focus();
+      CH.msgs.set(day + '/' + name, m); chRender();
+    } catch (e) { $('chIn').value = t; $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
+    CH.sending = false; $('chSend').disabled = false; $('chIn').focus();
   }
   function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { await chPoll(); chSchedule(); }, CH.open || CH.wait ? 8000 : 45000); }
   function chToggle(open) {
@@ -6121,7 +6139,93 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('chatBtn').addEventListener('click', () => chToggle());
   $('chClose').addEventListener('click', () => chToggle(false));
   $('chSend').addEventListener('click', chSend);
-  $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chSend(); } });
+  $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { if (e.isComposing || e.keyCode === 229) return; e.preventDefault(); chSend(); } });
+
+  // ---------- 기타 · 스킬 트리: price-data skills/<id>/SKILL.md (frontmatter name/description/area/status) ----------
+  // 사용자가 보고·고치고·추가하면 저장소에 저장되고 대화로 알림 → 본체 PC Claude가 받아서 작업 규칙으로 씀
+  const SK = { list: null, cur: '', edit: false, loading: null, open: {} };
+  const skB64dec = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+  function skParse(t) {
+    const m = t.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/), fm = {};
+    if (m) for (const l of m[1].split(/\r?\n/)) { const i = l.indexOf(':'); if (i > 0) fm[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+    return { fm, body: m ? t.slice(m[0].length) : t };
+  }
+  function skMd(t) {
+    const out = []; let list = false;
+    for (const raw of t.split(/\r?\n/)) {
+      let l = esc(raw).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+      const h = raw.match(/^(#{1,3})\s+(.*)/), li = raw.match(/^\s*[-*]\s+(.*)/);
+      if (li) { if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + l.replace(/^\s*[-*]\s+/, '') + '</li>'); continue; }
+      if (list) { out.push('</ul>'); list = false; }
+      if (h) out.push(`<h${h[1].length + 2}>${esc(h[2]).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')}</h${h[1].length + 2}>`);
+      else if (raw.trim()) out.push('<p>' + l + '</p>');
+    }
+    if (list) out.push('</ul>');
+    return out.join('');
+  }
+  async function skLoad(force) {
+    if (SK.list && !force) { skRender(); return; }
+    if (SK.loading) return SK.loading;
+    $('skTree').innerHTML = '<p class="muted">불러오는 중…</p>';
+    SK.loading = (async () => {
+      try {
+        const dirs = await api('/contents/skills').then(r => r.json()).catch(e => { if (e.status === 404) return []; throw e; });
+        SK.list = (await Promise.all(dirs.filter(d => d.type === 'dir').map(async d => { try {
+          const f = await api(`/contents/skills/${d.name}/SKILL.md`).then(r => r.json()); const text = skB64dec(f.content), p = skParse(text);
+          return { id: d.name, sha: f.sha, text, ...p }; } catch (e) { return null; } }))).filter(Boolean);
+        if (!SK.cur && SK.list.length) SK.cur = SK.list[0].id;
+        skRender();
+      } catch (e) { $('skTree').innerHTML = `<p class="err">불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; }
+      SK.loading = null;
+    })();
+    return SK.loading;
+  }
+  const SK_ORDER = ['공통', '데이터 인아웃', '데이터 도서관', '분석', '업무', '기타'];
+  function skRender() {
+    const L = SK.list || [], root = {};
+    for (const s of L) { const path = (s.fm.area || '기타').split('>').map(x => x.trim()).filter(Boolean); let n = root; for (const p of path) n = (n[p] = n[p] || { _k: {} })._k; (n._s = n._s || []).push(s); }
+    const node = (obj, depth, key) => Object.keys(obj).filter(k => k !== '_s').sort((a, b) => depth ? a.localeCompare(b, 'ko') : ((SK_ORDER.indexOf(a) + 1 || 99) - (SK_ORDER.indexOf(b) + 1 || 99))).map(k => {
+      const id = key + '>' + k, kids = obj[k]._k, open = SK.open[id] !== false;
+      return `<div class="sk-n"><button type="button" class="sk-f" data-f="${esc(id)}" style="padding-left:${6 + depth * 14}px">${open ? '▾' : '▸'} ${esc(k)}</button>${open ? (kids._s || []).map(s => `<button type="button" class="sk-i${s.id === SK.cur ? ' on' : ''}" data-s="${esc(s.id)}" style="padding-left:${22 + depth * 14}px">${esc(s.fm.title || s.fm.name || s.id)} ${s.fm.status && s.fm.status !== '작성됨' ? `<span class="pill">${esc(s.fm.status)}</span>` : ''}</button>`).join('') + node(kids, depth + 1, id) : ''}</div>`;
+    }).join('');
+    $('skTree').innerHTML = L.length ? node(root, 0, '') : '<p class="muted">아직 스킬이 없습니다.</p>';
+    const s = L.find(x => x.id === SK.cur);
+    if (!s) { $('skView').innerHTML = '<p class="muted">왼쪽에서 스킬을 고르세요.</p>'; return; }
+    if (SK.edit) {
+      $('skView').innerHTML = `<div class="bar"><b>${esc(s.fm.title || s.fm.name || s.id)}</b> <span class="muted">편집 중 — 맨 위 --- 사이는 이름·설명·위치(area)·상태(status)</span><span class="grow"></span><button class="btn small" id="skCancel" type="button">취소</button><button class="btn small primary" id="skSave" type="button">저장</button></div><textarea id="skText" class="sk-ta" spellcheck="false">${esc(s.text)}</textarea><p class="muted" id="skMsg" style="font-size:13px"></p>`;
+    } else {
+      $('skView').innerHTML = `<div class="bar"><div><b style="font-size:16px">${esc(s.fm.title || s.fm.name || s.id)}</b> <small class="muted">${esc(s.id)}</small> <span class="muted">${esc(s.fm.area || '')}${s.fm.status ? ' · ' + esc(s.fm.status) : ''}</span><div class="muted" style="font-size:13px">${esc(s.fm.description || '')}</div></div><span class="grow"></span><button class="btn small" id="skEdit" type="button">수정</button></div><div class="sk-md">${skMd(s.body)}</div>`;
+    }
+  }
+  async function skPut(id, text, sha) {
+    const r = await api(`/contents/skills/${id}/SKILL.md`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(text), ...(sha ? { sha } : {}) }) }).then(r => r.json());
+    return r.content.sha;
+  }
+  async function skNotify(t) {   // 대화로 Claude에게 알림
+    const day = chDay(0), now = chNow(), name = now.slice(11).replace(/:/g, '') + String(Date.now() % 1000).padStart(3, '0') + '-' + Math.random().toString(36).slice(2, 6) + '-u.json';
+    const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: 'skills' } };
+    try { await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) }); CH.msgs.set(day + '/' + name, m); chRender(); } catch (e) {}
+  }
+  $('skTree').addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f) { SK.open[f.dataset.f] = SK.open[f.dataset.f] === false; skRender(); return; } const s = e.target.closest('[data-s]'); if (s) { SK.cur = s.dataset.s; SK.edit = false; skRender(); } });
+  $('skView').addEventListener('click', async e => {
+    if (e.target.id === 'skEdit') { SK.edit = true; skRender(); return; }
+    if (e.target.id === 'skCancel') { SK.edit = false; skRender(); return; }
+    if (e.target.id === 'skSave') {
+      const s = SK.list.find(x => x.id === SK.cur), t = $('skText').value; e.target.disabled = true; $('skMsg').textContent = '저장 중…';
+      try { s.sha = await skPut(s.id, t, s.sha); s.text = t; Object.assign(s, skParse(t)); SK.edit = false; skRender(); skNotify(`[스킬 수정] ${s.id} (${s.fm.title || s.fm.name || ''}) — 반영해 줘`); }
+      catch (x) { $('skMsg').textContent = '저장하지 못했습니다. ' + (x.status === 409 ? '그사이 다른 곳에서 바뀌었습니다. 새로고침 후 다시 해 주세요.' : x.status ? explain(x) : x.message); e.target.disabled = false; }
+    }
+  });
+  $('skNew').addEventListener('click', async () => {
+    const name = prompt('새 스킬 이름 (예: 이마트 행사 정산)'); if (!name) return;
+    const area = prompt('위치 (예: 업무 > 수익율 분석 > 오프라인 / 분석 / 기타)', '업무') || '기타';
+    const desc = prompt('한 줄 설명 (언제 쓰는 스킬인지)', '') || '';
+    const id = 'u-' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(2, 16).replace(/[-:T]/g, '');
+    const text = `---\nname: ${id}\ntitle: ${name}\ndescription: ${desc}\narea: ${area}\nstatus: 요청\n---\n# ${name}\n\n## 하고 싶은 것\n- \n\n## 규칙 · 계산식\n- \n\n## 데이터 · 파일\n- \n`;
+    try { const sha = await skPut(id, text); SK.list.push({ id, sha, text, ...skParse(text) }); SK.cur = id; SK.edit = true; skRender(); skNotify(`[스킬 추가] ${id} (${name}) — 내용 채워서 정리해 줘`); }
+    catch (x) { alert('만들지 못했습니다. ' + (x.status ? explain(x) : x.message)); }
+  });
+  $('skRefresh').addEventListener('click', () => { SK.list = null; skLoad(true); });
 
   function startProfitLive(L) {
     document.body.classList.add('live');
