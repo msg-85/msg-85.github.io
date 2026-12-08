@@ -76,6 +76,11 @@ body.nav #tabs { display: none !important; }
 #hmAlert .pr-t td { padding-top: 2px; padding-bottom: 2px; }
 #hmAlert .pr-t td.l { white-space: nowrap; }
 .hm-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-r { padding: 6px 0; border-bottom: 1px dashed var(--line); } .st-r:last-of-type { border-bottom: 0; }
+.st-h, .st-s { display: flex; align-items: baseline; gap: 6px; } .st-h b { font-size: 14px; } .st-v { font-size: 14px; font-variant-numeric: tabular-nums; }
+.st-s { font-size: 12px; flex-wrap: wrap; } .st-s .grow { flex: 1; }
+.st-bar { height: 8px; border-radius: 4px; background: var(--head); overflow: hidden; margin: 4px 0 3px; }
+.st-bar i { display: block; height: 100%; border-radius: 4px; background: var(--in); } .st-bar.o i { background: #e8833a; } .st-bar.r i { background: #e5534b; }
 #chatBtn { font-size: 14px; padding: 4px 14px; background: var(--in); border-color: var(--in); color: var(--on-accent); font-weight: 700; }
 #chatBtn.dot::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e5534b; margin-left: 5px; vertical-align: middle; }
 #chatPane:not([hidden]) { position: fixed; right: 12px; top: 52px; bottom: 12px; width: min(400px, calc(100vw - 24px)); z-index: 50; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
@@ -706,6 +711,14 @@ svg line[stroke-dasharray], svg .grid line { stroke: rgba(60,60,67,.12) !importa
 body.ws #trkList, body.ws #trkXlsx, body.ws #xlsxBtn, body.ws [data-dl], body.ws .pdl { display: none !important; }
 body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .chdl { margin: 4px 0; background: #007aff !important; color: #fff !important; border: 0 !important; border-radius: 999px; }
+/* 사용량 배터리 (12/4) */
+.batt { display: inline-flex; gap: 8px; margin-right: 8px; vertical-align: middle; }
+.batt .bt { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #6e6e73; }
+.batt .bt b { font-weight: 600; }
+.batt .bx { display: inline-flex; gap: 1.5px; padding: 1.5px; border: 1.5px solid #8e8e93; border-radius: 3px; position: relative; font-style: normal; }
+.batt .bx::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 5px; background: #8e8e93; border-radius: 0 1px 1px 0; }
+.batt .bx s { width: 4px; height: 8px; border-radius: 1px; background: #e5e5ea; text-decoration: none; }
+.batt .g .bx s.on { background: #34c759; } .batt .o .bx s.on { background: #ff9500; } .batt .r .bx s.on { background: #ff3b30; }
 </style>
 <div class="app">
   <header class="top">
@@ -719,7 +732,7 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
       <button class="tab" id="tabProfit" role="tab" type="button" aria-selected="false">수익율 점검</button>
       <button class="tab" id="tabRetail" role="tab" type="button" aria-selected="false">유통 수익율</button>
     </div>
-    <span class="who" id="who" hidden><button class="btn small" id="chatBtn" type="button">💬 대화</button> 연결됨 <button class="btn small" id="logoutBtn" type="button">연결 끊기</button></span>
+    <span class="who" id="who" hidden><span class="batt" id="batt" hidden></span><button class="btn small" id="chatBtn" type="button">💬 대화</button> 연결됨 <button class="btn small" id="logoutBtn" type="button">연결 끊기</button></span>
   </header>
 
   <nav id="side" aria-label="메뉴" hidden></nav>
@@ -730,6 +743,7 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
       <div class="hm-card hm-wide"><h3>가격 변동 알림 <small class="muted">직전 수집 대비 ±3% 이상 · 최근 36시간</small></h3><div id="hmAlert"><p class="muted">불러오는 중…</p></div></div>
       <div class="hm-card"><h3>대기 · 진행 중 업무</h3><div id="hmTask"></div></div>
       <div class="hm-card"><h3>바로가기</h3><div class="hm-links" id="hmLinks"><button type="button" class="btn small" data-nav="track">가격 추적</button><button type="button" class="btn small" data-nav="p:coupang">쿠팡 수익율</button><button type="button" class="btn small" data-nav="r:emart">이마트 수익율</button><button type="button" class="btn small" data-nav="perf">실적표</button><button type="button" class="btn small" data-nav="send">보내기</button><button type="button" class="btn small" data-nav="cal">행사 캘린더 ↗</button></div></div>
+      <div class="hm-card" hidden><h3>저장소 용량 <small class="muted">1GB 권장선 대비 · 월 단위 점검</small></h3><div id="hmStore"></div></div>
     </div>
   </section>
 
@@ -1970,7 +1984,7 @@ html, body { height: auto; }
     TRK.live = { id: L.id, req: L.req || '' };
     TRK.cfg = L.cfg; Object.assign(TRK, trkFlatten(L.cfg));
     TRK.rows = (L.rows || []).map(r => ({ at: r[0], group: r[1], qty: r[2], ch: r[3], price: r[4], listings: r[5], trend: r[6], name: r[7], flag: r[8] || '' }));
-    // 12/3: 공유 링크에도 과거 수기 기록 (reseal.mjs가 s/d/<id>.h.json에 따로 봉인, 뷰어가 열어서 L.hist로 넘김)
+    // 12/3: 공유 링크에도 과거 수기 기록 (reseal.mjs가 share d/<id>.h.json에 따로 봉인, 뷰어가 열어서 L.hist로 넘김)
     if (L.hist && L.hist.meta) { try { trkMergeHist(L.hist.meta, L.hist.csvs || []); Object.assign(TRK, trkFlatten(TRK.cfg)); } catch (e) { console.warn('history', e); } }
     if (L.state) { TRK.by = L.state.by || 'prod'; TRK.sel = L.state.sel || {}; TRK.chip = L.state.chip || {}; TRK.cg = L.state.cg || []; TRK.cch = L.state.cch || null; TRK.tg = L.state.tg; TRK.tf = L.state.tf; TRK.cf = L.state.cf; }
     trkIndex(); trkRender();
@@ -5376,14 +5390,14 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       return { html, title: c.title, made, scope: scopeText() };
     }
   }
-  const SITE = '/repos/msg-85/msg-85.github.io', SITE_URL = 'https://msg-85.github.io/s/';
+  const SITE = '/repos/msg-85/share', SITE_URL = 'https://msg-85.github.io/s/';  // 12/7: 공유 데이터는 별도 저장소 msg-85/share (msg-85.github.io/share/d/) — 사이트 저장소 용량 관리
   const SITE_AUTHOR = { name: 'msg-85', email: '353143044+msg-85@users.noreply.github.com' };
   async function apiSite(path, opts = {}) {
     const res = await fetch('https://api.github.com' + SITE + path, { cache: 'no-store', ...opts, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
     if (!res.ok) { let msg = ''; try { msg = (await res.json()).message || ''; } catch (e) {} throw new ApiError(res.status, msg); }
     return res;
   }
-  const siteErr = e => (e.status === 403 || e.status === 404) ? '토큰에 msg-85.github.io 저장소 쓰기 권한이 없습니다. GitHub 토큰 설정(Edit)에서 Repository access에 msg-85.github.io를 추가하고 Contents를 Read and write로 바꿔 주세요.' : explain(e);
+  const siteErr = e => (e.status === 403 || e.status === 404) ? '토큰에 msg-85/share 저장소 쓰기 권한이 없습니다. GitHub 토큰 설정(Edit)에서 Repository access에 share를 추가하고 Contents를 Read and write로 바꿔 주세요.' : explain(e);
   const b64u = u8 => toBase64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   async function gzipBytes(s) { return new Uint8Array(await new Response(new Blob([new TextEncoder().encode(s)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
   const KDF_IT = 600000;
@@ -5415,7 +5429,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const sealed = await sealShare(payload, pw, auto);
     if (sealed.ct.length > 60e6) throw new Error('데이터가 너무 커서 링크로 올릴 수 없습니다. 필터로 범위를 줄이거나 ② 화면 고정을 쓰세요.');
     // public: only the sealed box (the commit message carries no title)
-    await apiSite(`/contents/s/d/${id}.json`, { method: 'PUT', body: JSON.stringify({ message: 'share ' + id, content: utf8b64(JSON.stringify(sealed)), author: SITE_AUTHOR, committer: SITE_AUTHOR }) });
+    await apiSite(`/contents/d/${id}.json`, { method: 'PUT', body: JSON.stringify({ message: 'share ' + id, content: utf8b64(JSON.stringify(sealed)), author: SITE_AUTHOR, committer: SITE_AUTHOR }) });
     // private: what it was, for the list
     const meta = { id, url: SITE_URL + '?id=' + id, title: sh.title, scope: sh.scope, made: sh.made, ana: shareCtx === 'trk' ? 'tracker' : shareCtx === 'perf' ? 'perf/' + cur.name : cur.name, mode: auto ? 'live-auto' : mode };
     // 매일 자동 갱신: the private meta keeps the AES key (not the password) so the workflow can re-seal the same id after each run
@@ -5434,8 +5448,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   }
   async function deleteShare(id) {
     try {
-      const f = await (await apiSite(`/contents/s/d/${id}.json`)).json();
-      await apiSite(`/contents/s/d/${id}.json`, { method: 'DELETE', body: JSON.stringify({ message: 'unshare ' + id, sha: f.sha, author: SITE_AUTHOR, committer: SITE_AUTHOR }) });
+      const f = await (await apiSite(`/contents/d/${id}.json`)).json();
+      await apiSite(`/contents/d/${id}.json`, { method: 'DELETE', body: JSON.stringify({ message: 'unshare ' + id, sha: f.sha, author: SITE_AUTHOR, committer: SITE_AUTHOR }) });
     } catch (e) { if (e.status !== 404) throw e; }
     try { const f = await (await api(`/contents/shares/${id}.json`)).json(); await api(`/contents/shares/${id}.json`, { method: 'DELETE', body: JSON.stringify({ message: 'unshare ' + id, sha: f.sha }) }); } catch (e) { if (e.status !== 404) throw e; }
   }
@@ -6291,12 +6305,13 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('hmInfo').textContent = '불러오는 중…';
     HM.loading = (async () => {
       const d = new Date(Date.now() + 9 * 3600e3), ym = d.toISOString().slice(0, 7), pd = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
-      const [items, cur, prev, tasks] = await Promise.all([
+      const [items, cur, prev, tasks, st] = await Promise.all([
         hmRaw('tracker/items.json').then(JSON.parse).catch(() => null),
         hmRaw(`tracker/final/${ym}.csv`).catch(() => ''),
         d.getUTCDate() <= 14 ? hmRaw(`tracker/final/${pd}.csv`).catch(() => '') : Promise.resolve(''),
-        hmRaw('tasks.json').then(JSON.parse).catch(() => null)]);
-      HM.data = { items, rows: hmCsv(prev).concat(hmCsv(cur)), tasks };
+        hmRaw('tasks.json').then(JSON.parse).catch(() => null),
+        hmRaw('usage/storage.json').then(JSON.parse).catch(() => null)]);
+      HM.data = { items, rows: hmCsv(prev).concat(hmCsv(cur)), tasks, st };
       HM.loading = null; hmRender();
     })().catch(e => { HM.loading = null; $('hmInfo').textContent = '불러오지 못했습니다. ' + (e.status ? explain(e) : e.message); });
     return HM.loading;
@@ -6346,10 +6361,41 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         : '<p class="muted">최근 36시간 동안 ±3% 이상 바뀐 가격이 없습니다.</p>';
       $('hmAlert').innerHTML = h;
     }
+    hmStorage(D.st);
     const T = D.tasks && D.tasks.items || [];
     const grp = ['결정', '진행', '대기', '예정', '아이디어'];
     $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s === '결정' ? '결정 대기 (사용자)' : s}</div>${l.map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
       : '<p class="muted">등록된 업무가 없습니다.</p>';
+  }
+  // ---- 저장소 용량 게이지 (12/7 결정): price-data usage/storage.json (storage.yml이 매일 09시 기록) ----
+  // GitHub 저장소는 1GB 권장선, Supabase는 무료 DB 500MB 대비. 추이는 최근 30일 기울기, 도달 예상 = 남은 용량 ÷ 월 증가량.
+  function hmStorage(S) {
+    const el = $('hmStore'); if (!el) return;
+    const card = el.closest('.hm-card');
+    if (!S || !(S.rows || []).length) { if (card) card.hidden = true; return; }
+    if (card) card.hidden = false;
+    const R = S.rows, last = R[R.length - 1], MB = 1048576;
+    const DEF = [['pd', '데이터 저장소', '비공개 · 업로드 원본 · 가격 CSV', 'gh', 1024], ['site', '사이트 저장소', '공개 · 화면 (12/7부터 공유 데이터 분리, 지난 기록은 남아 있음)', 'gh', 1024], ['share', '공유 데이터 저장소', '공개 · 암호화된 공유 링크 · 매월 2일 기록 정리', 'gh', 1024], ['supa', 'Supabase DB', '캘린더 일정 · 가격', 'supa', 1]];
+    const toMB = (k, v) => !v ? null : k === 'supa' ? v / MB : v / 1024;   // GitHub는 새 저장소를 재기 전 0으로 줌 → 없음 처리
+    const fmt = mb => mb >= 1000 ? +(mb / 1024).toFixed(2) + ' GB' : mb >= 10 ? Math.round(mb) + ' MB' : mb.toFixed(1) + ' MB';
+    const ym = d => d.toISOString().slice(0, 7).replace('-', '년 ') + '월';
+    const rows = DEF.map(([k, nm, sub, lk]) => {
+      const cur = toMB(k, last[k]); if (cur == null) return k === 'share' ? `<div class="st-r"><div class="st-h"><b>${esc(nm)}</b><span class="grow"></span><span class="muted" style="font-size:12px">GitHub가 용량을 재는 중 (하루 이틀)</span></div></div>` : '';
+      const lim = (S.limits && S.limits[lk] ? toMB(k, S.limits[lk]) : (lk === 'gh' ? 1024 : 500)), p = cur / lim;
+      const cut = new Date(Date.parse(last.d) - 30 * 86400e3).toISOString().slice(0, 10), base = R.find(r => r.d >= cut && toMB(k, r[k]) != null);
+      const days = base ? (Date.parse(last.d) - Date.parse(base.d)) / 86400e3 : 0;
+      let trend = '<span class="muted">추이 쌓는 중</span>', eta = '';
+      if (days >= 3) {
+        const perMo = (cur - toMB(k, base[k])) / days * 30;
+        trend = (perMo >= 0 ? '+' : '−') + fmt(Math.abs(perMo)) + '/월';
+        if (perMo > 0.05) { const mo = (lim - cur) / perMo; eta = mo > 36 ? '3년 이상 여유' : '한도 도달 예상 ' + ym(new Date(Date.parse(last.d) + mo * 30 * 86400e3)); } else eta = '늘지 않음';
+      }
+      const lv = p >= 0.8 ? 'r' : p >= 0.5 ? 'o' : 'g';
+      return `<div class="st-r"><div class="st-h"><b>${esc(nm)}</b><span class="grow"></span><span class="st-v">${fmt(cur)} <small class="muted">/ ${fmt(lim)}</small></span></div>` +
+        `<div class="st-bar ${lv}" role="img" aria-label="${esc(nm)} ${Math.round(p * 100)}% 사용"><i style="width:${Math.max(1, Math.min(100, p * 100)).toFixed(1)}%"></i></div>` +
+        `<div class="st-s muted"><span>${esc(sub)}</span><span class="grow"></span><span>${Math.round(p * 100)}% · ${trend}${eta ? ' · ' + eta : ''}</span></div></div>`;
+    }).join('');
+    el.innerHTML = rows + `<p class="muted" style="font-size:12px;margin:6px 0 0">기준 ${esc(last.d)} · 매일 09시 기록 · GitHub 용량은 하루 이틀 늦게 반영 · 월 1회 보고 정리 판단</p>`;
   }
   $('hmAlert').addEventListener('click', e => { const s = e.target.closest('[data-a]'); if (s) { HM.all = s.dataset.a === '1'; HM.more = false; hmRender(); return; } if (e.target.id === 'hmAllOpen') { HM.openAll = !HM.openAll; for (const x of (hmAlerts() || { list: [] }).list) HM.open[x.grp] = HM.openAll; hmRender(); return; } const g = e.target.closest('[data-hg]'); if (g) { HM.open[g.dataset.hg] = !HM.open[g.dataset.hg]; hmRender(); } });
   $('hmLinks').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) navGo(b.dataset.nav); });
@@ -6392,15 +6438,16 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     CH.busy = false;
   }
   function chSorted() { return [...CH.msgs.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1); }
-  function chRender() {
+  function chRender(force) {
     const L = chSorted(), last = L.length ? L[L.length - 1][0] : '';
+    const el = $('chList'), near = el.scrollHeight - el.scrollTop - el.clientHeight < 60, sig = L.length + '|' + last;
     const lastU = L.filter(([, m]) => m.who === 'u').pop(), lastC = L.filter(([, m]) => m.who === 'c').pop();
     CH.wait = !!lastU && (!lastC || lastC[0] < lastU[0]) && lastU[1].src === 'web';
-    $('chList').innerHTML = L.length ? L.map(([k, m], i) => { const d = k.slice(0, 10), pd = i ? L[i - 1][0].slice(0, 10) : '';
+    if (force || sig !== CH.sig) { CH.sig = sig; const keep = el.scrollTop; el.innerHTML = L.length ? L.map(([k, m], i) => { const d = k.slice(0, 10), pd = i ? L[i - 1][0].slice(0, 10) : '';
       return (d !== pd ? `<div class="ch-day">${d}</div>` : '') + `<div class="ch-m ${m.who === 'u' ? 'me' : 'cl'}"><div class="ch-b">${chFmt(m.text || '')}</div><div class="ch-meta">${m.who === 'u' ? '나' : 'Claude'} · ${esc((m.ts || '').slice(11, 16))}${m.src === 'discord' ? ' · 디스코드' : ''}</div></div>`; }).join('')
-      : '<p class="muted" style="padding:10px">아직 대화가 없습니다. 아래에 입력하면 본체 PC의 Claude에게 전달됩니다.</p>';
+      : '<p class="muted" style="padding:10px">아직 대화가 없습니다. 아래에 입력하면 본체 PC의 Claude에게 전달됩니다.</p>'; if (!force && !near) el.scrollTop = keep; }
     $('chStat').textContent = CH.wait ? '전달됨 · Claude가 확인하는 중… (본체 PC가 켜져 있어야 합니다)' : '';
-    if (CH.open) { $('chList').scrollTop = $('chList').scrollHeight; CH.seen = last; try { localStorage.setItem('data-window-chat-seen', last); } catch (e) {} }
+    if (CH.open) { if (force || near) el.scrollTop = el.scrollHeight; CH.seen = last; try { localStorage.setItem('data-window-chat-seen', last); } catch (e) {} }
     $('chatBtn').classList.toggle('dot', !CH.open && last > CH.seen && L.length && L[L.length - 1][1].who === 'c');
   }
   async function chSend() {
@@ -6410,14 +6457,14 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: typeof NAVCUR === 'undefined' ? '' : NAVCUR } };
     try {
       await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) });
-      CH.msgs.set(day + '/' + name, m); chRender();
+      CH.msgs.set(day + '/' + name, m); chRender(true);
     } catch (e) { $('chIn').value = t; $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
     CH.sending = false; $('chSend').disabled = false; $('chIn').focus();
   }
   function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { await chPoll(); chSchedule(); }, CH.open || CH.wait ? 8000 : 45000); }
   function chToggle(open) {
     CH.open = open == null ? !CH.open : open; $('chatPane').hidden = !CH.open; document.body.classList.toggle('chat-open', CH.open);
-    if (CH.open) { chRender(); chPoll(); $('chIn').focus(); } chSchedule();
+    if (CH.open) { chRender(true); chPoll(); $('chIn').focus(); } chSchedule();
   }
   $('chatBtn').addEventListener('click', () => chToggle());
   $('chClose').addEventListener('click', () => chToggle(false));
@@ -6670,7 +6717,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const f = WS.files[p]; if (!f) throw new ApiError(404, 'Not Found');
     if (WS.cache.has(p)) return WS.cache.get(p);
     const pr = (async () => {
-      const r = await fetch('d/' + WS.id + '/' + f.h + '.json', { cache: 'no-store' });
+      const r = await fetch('/share/d/' + WS.id + '/' + f.h + '.json', { cache: 'no-store' });
       if (!r.ok) throw new ApiError(r.status, '공유 파일을 받지 못했습니다');
       const b = await r.json();
       let raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: wsUnb64(b.iv) }, WS.key, wsUnb64(b.ct)));
@@ -6746,6 +6793,21 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (!PS || PS.dd == null || e.target.closest('#pBar details.pdd')) return;
     PS.dd = null; for (const o of $('pBar').querySelectorAll('details.pdd[open]')) o.open = false;
   });
+
+  // ---------- 사용량 배터리 (12/4): price-data usage/usage.json (본체 PC가 대화 기록 토큰으로 추정, 한도는 /usage로 보정) ----------
+  function battHtml(lbl, used, lim) {
+    if (!lim) return `<span class="bt" title="${lbl}: 한도 보정 전 (아직 /usage 값을 안 받음)"><b>${lbl}</b><i class="bx"><s></s><s></s><s></s><s></s><s></s></i>?</span>`;
+    const left = Math.max(0, 1 - used / lim), n = Math.max(0, Math.min(5, Math.ceil(left * 5 - 1e-9))), c = n >= 3 ? 'g' : n === 2 ? 'o' : 'r';
+    return `<span class="bt ${c}" title="${lbl}: 약 ${Math.round(used / lim * 100)}% 사용 (추정)"><b>${lbl}</b><i class="bx">${[0, 1, 2, 3, 4].map(k => `<s${k < n ? ' class="on"' : ''}></s>`).join('')}</i></span>`;
+  }
+  async function battLoad() {
+    if (!token || token === 'ws') return;
+    try {
+      const u = JSON.parse(await api('/contents/usage/usage.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()));
+      const el = $('batt'); el.innerHTML = battHtml('5시간', u.h5, u.limH5) + battHtml('주간', u.wk, u.limWk); el.title = '사용량 추정 · ' + u.at + ' 기준'; el.hidden = false;
+    } catch (e) {}
+  }
+  setInterval(battLoad, 5 * 60e3); setTimeout(battLoad, 1500);
 
   function startProfitLive(L) {
     document.body.classList.add('live');
