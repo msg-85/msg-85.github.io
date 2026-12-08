@@ -1004,7 +1004,7 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
   <div id="chList"></div>
   <div id="chStat"></div>
   <div id="chCall" class="ch-call" hidden><span id="chCallMsg"></span><button class="btn small" id="chCallBtn" type="button">📣 디스코드로 호출</button></div>
-  <div class="ch-f"><textarea id="chIn" placeholder="메시지 입력 (Enter 보내기 · Shift+Enter 줄바꿈)"></textarea><button class="btn" id="chSend" type="button">보내기</button></div>
+  <div class="ch-f"><textarea id="chIn" placeholder="메시지 입력 (Enter 보내기 · Alt+Enter 줄바꿈)"></textarea><button class="btn" id="chSend" type="button">보내기</button></div>
 </aside>
 <dialog id="trkXDlg" class="shd" aria-labelledby="trkXTitle" style="width:min(460px, calc(100vw - 32px))">
   <div class="shh"><h2 id="trkXTitle">엑셀로 내려받기 · 전체 기록</h2><button type="button" class="btn small" id="trkXClose">닫기</button></div>
@@ -6639,7 +6639,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('chatBtn').addEventListener('click', () => chToggle());
   $('chClose').addEventListener('click', () => chToggle(false));
   $('chSend').addEventListener('click', chSend);
-  $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { if (e.isComposing || e.keyCode === 229) return; e.preventDefault(); chSend(); } });
+  $('chIn').addEventListener('keydown', e => {   // 12/8: 줄바꿈 = Alt+Enter (Shift+Enter도 됨), Enter = 보내기
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    if (e.altKey) { e.preventDefault(); const t = e.target, p = t.selectionStart; t.setRangeText('
+', p, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); return; }
+    if (e.shiftKey) return; e.preventDefault(); chSend();
+  });
 
   // ---------- 호출 (12/8): 본체 감시가 꺼져 있으면 창구 메시지를 못 받음 → 상태 표시 + 디스코드로 부르기 ----------
   // 본체 감시(chat.ts watch)가 10분마다 usage/usage.json 을 갱신 → 그 시각으로 살아 있는지 판단 (15분 넘으면 응답 없음)
