@@ -6641,8 +6641,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('chSend').addEventListener('click', chSend);
   $('chIn').addEventListener('keydown', e => {   // 12/8: 줄바꿈 = Alt+Enter (Shift+Enter도 됨), Enter = 보내기
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-    if (e.altKey) { e.preventDefault(); const t = e.target, p = t.selectionStart; t.setRangeText('
-', p, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); return; }
+    if (e.altKey) { e.preventDefault(); const t = e.target, p = t.selectionStart; t.setRangeText(String.fromCharCode(10), p, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); return; }
     if (e.shiftKey) return; e.preventDefault(); chSend();
   });
 
