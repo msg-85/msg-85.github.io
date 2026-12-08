@@ -825,6 +825,11 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
 /* 12/8 보유 현황: 다른 구분과 같은 값(겹침)은 흐리게 */
 .cov-t td.cv.dup, .cv-k.dup { opacity: .35; }
 .cov-t tr.cv-l0 th { font-weight: 700; } .cov-t tr.cv-l1 th { font-weight: 600; }
+/* 12/8 행사 결과 검증 */
+.vf-lab { font-size: 12px; font-weight: 700; color: #8e8e93; width: 40px; }
+.vf-t td.neg, .vf-t small.neg { color: #d70015; } .vf-t td.pos, .vf-t small.pos { color: #248a3d; }
+.vf-t tr.vf-sel td { background: #eef3ff; }
+.vf-t td { white-space: nowrap; }
 </style>
 <div class="app">
   <header class="top">
@@ -6308,7 +6313,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1], ['libCov', '보유 현황', 1], ['libStore', '저장소 용량', 1],
     ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['perf', '실적표', 1],
     // 12/8 사용자: 가격 추적 · 수익율 분석 · 판매 예측 · 월간 비용 예측을 같은 단계(대분류)로, 수익율 · 예측은 부문(회색 소제목) › 채널, 행사 캘린더는 가격 추적 묶음
-    ['g', '가격 추적'], ['track', '가격 추적', 1], ['cal', '행사 캘린더 ↗', 1],
+    ['g', '가격 추적'], ['track', '가격 추적', 1], ['verify', '행사 결과 검증', 1], ['cal', '행사 캘린더 ↗', 1],
     ['g', '수익율 분석 (POS 기준)'], ['sg2', '03.E커머스'], ['p:coupang', '쿠팡', 1], ['sg2', '02.유통'], ['r:emart', '이마트', 1], ['r:lotte', '롯데마트', 1], ['r:nh', '농협', 1],
     ['g', '판매 예측 (POS 기준)'], ['sg2', '03.E커머스'], ['fc', '쿠팡', 1], ['sg2', '02.유통'], ['fcOff', '이마트 · 롯데마트 · 농협', 1, 1],
     ['g', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 1, 1],
@@ -6337,7 +6342,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
-    if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'fc') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
+    if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'fc' || id === 'verify') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
     tab(id);
   }
   $('side').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(b.dataset.nav); });
@@ -6398,6 +6403,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       } catch (e) { $('libBody').innerHTML = `<p class="err">불러오지 못했습니다. ${esc(e.message)}</p>`; return; }
     }
     if (LIBMODE === 'fc') { await fcRender(); return; }
+    if (LIBMODE === 'verify') { await vfRender(force); return; }
     if (LIBMODE === 'libCov') { await covRender(force); return; }
     if (LIBMODE === 'libStore') {   // 12/8: 저장소 용량은 홈에서 도서관으로 (사용자)
       $('libBody').innerHTML = '<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 저장소 용량</h2><span class="grow muted" style="font-size:13px">1GB 권장선 대비 · 매일 09시 기록 · 월 단위로 보고 정리 판단</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div><div class="hm-card"><div id="libStoreBox"><p class="muted">불러오는 중…</p></div></div>';
@@ -7038,7 +7044,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     document.body.classList.add('ws', 'live');
     document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
     document.title = L.title || '직장인 work space';
-    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills']), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
+    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'verify']), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
     for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
@@ -7192,6 +7198,66 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       } catch (err) { $('shrMsg').textContent = '정하지 못했어요. ' + (err.status ? explain(err) : err.message); e.target.disabled = false; }
     });
   }
+
+  // ---------- 가격 추적 · 행사 결과 검증 (12/8 사용자): price-data verify/<ch>.json ----------
+  // 계획(행사 캘린더) vs 실제(채널 셀아웃 일자별): 실제 ASP = 행사 기간 매출 ÷ 수량(캘린더 입수 단위로 환산), 예상수량 vs 실판매량, 행사 전 2주 대비 일평균.
+  // |ASP ÷ 계획 − 1| > 30% = 입수(단위) 확인 필요 → 요약 계산에서 뺌. 셀아웃이 아직 없는 달(12월 등)은 계획만 보임.
+  const VF = { data: null, m: '', ev: '', sel: '', q: '' };
+  const vfN = v => v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString('ko-KR');
+  const vfBad = r => r.asp != null && Math.abs(r.asp / r.plan - 1) > 0.3;
+  async function vfRender(force) {
+    const B = $('libBody');
+    if (!VF.data || force) {
+      B.innerHTML = '<p class="muted">불러오는 중…</p>';
+      try { VF.data = JSON.parse(await api('/contents/verify/coupang.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); }
+      catch (e) { B.innerHTML = `<p class="err">행사 결과 데이터를 불러오지 못했습니다. ${esc(e.message || '')}</p>`; return; }
+    }
+    const J = VF.data, months = [...new Set(J.rows.map(r => r.m))].sort();
+    if (!months.includes(VF.m)) VF.m = months[0] || '';
+    const evs = [...new Set(J.rows.filter(r => r.m === VF.m).map(r => r.ev + '|' + r.s + '|' + r.e))].sort((a, b) => a.split('|')[1] < b.split('|')[1] ? -1 : 1);
+    if (!evs.includes(VF.ev)) VF.ev = evs[0] || '';
+    const [evT, evS, evE] = VF.ev.split('|');
+    let R = J.rows.filter(r => r.m === VF.m && r.ev === evT && r.s === evS && r.e === evE);
+    if (VF.q) R = R.filter(r => (r.nm + ' ' + r.code + ' ' + r.cat).includes(VF.q));
+    const has = R.some(r => r.u != null), ok = R.filter(r => r.u > 0 && !vfBad(r)), bad = R.filter(vfBad);
+    const t = ok.reduce((a, r) => (a.u += r.u, a.e += r.expQ || 0, a.pg += r.plan * r.u, a.ag += r.asp * r.u, a), { u: 0, e: 0, pg: 0, ag: 0 });
+    const gap = r => r.asp == null ? null : (r.asp - r.plan) / r.plan * 100;
+    const chip = (k, v, lab, on, dis) => `<button type="button" class="btn small" data-vf${k}="${esc(v)}" aria-pressed="${on}"${dis ? ' disabled title="준비 중"' : ''}>${lab}</button>`;
+    const kpi = (a, b, c) => `<div class="fc-kpi"><div class="muted">${a}</div><b>${b}</b><div class="muted" style="font-size:12px">${c || ''}</div></div>`;
+    const rows = R.slice().sort((a, b) => (a.cat > b.cat ? 1 : a.cat < b.cat ? -1 : (b.u || 0) - (a.u || 0))).map(r => {
+      const g = gap(r), ach = r.expQ && r.u != null ? r.u / r.expQ * 100 : null, lift = r.preU > 0 && r.dayU != null ? (r.dayU / r.preU - 1) * 100 : null, b = vfBad(r);
+      const note = r.u == null ? (has && !r.ids ? '쿠팡 SKU 연결 없음 (코드 대응표에 없음)' : '셀아웃 아직 없음') : b ? '⚠ 입수(단위) 확인 필요 — 요약에서 뺌' : g != null && Math.abs(g) >= 5 ? (g < 0 ? '계획보다 싸게 팔림' : '계획보다 비싸게 팔림') : '';
+      return `<tr data-vfrow="${esc(r.code)}"${VF.sel === r.code ? ' class="vf-sel"' : ''} style="cursor:pointer"><td class="l muted">${esc(r.cat.replace(/^\w+\.\s*/, ''))}</td><td class="l">${esc(r.nm)} <small class="muted">${esc(r.code)}</small></td><td>${vfN(r.plan)}</td><td><b>${vfN(r.asp)}</b></td><td class="${g != null && !b && Math.abs(g) >= 5 ? (g < 0 ? 'neg' : 'pos') : ''}">${g == null ? '–' : (g >= 0 ? '+' : '') + g.toFixed(1) + '%'}</td><td>${vfN(r.expQ)}</td><td><b>${vfN(r.u)}</b></td><td>${ach == null ? '–' : ach.toFixed(0) + '%'}</td><td>${r.preU == null ? '–' : vfN(r.preU) + ' → ' + vfN(r.dayU)} ${lift == null ? '' : `<small class="${lift >= 0 ? 'pos' : 'neg'}">${lift >= 0 ? '▲' : '▼'}${Math.abs(lift).toFixed(0)}%</small>`}</td><td class="l muted">${note}</td></tr>`;
+    }).join('');
+    const sel = R.find(r => r.code === VF.sel && r.daily && r.daily.length);
+    let chart = '';
+    if (sel) {
+      const D = sel.daily, W = 1100, H = 200, mx = Math.max(1, ...D.map(d => d[1] || 0)), ps = D.map(d => d[2]).filter(v => v != null);
+      const lo = Math.min(sel.plan, ...ps) * 0.97, hi = Math.max(sel.plan, ...ps) * 1.03, X = i => 50 + i * (W - 110) / Math.max(1, D.length - 1), Y = v => 16 + (hi - v) / (hi - lo || 1) * (H - 50), bw = (W - 110) / D.length * 0.55;
+      const pts = D.map((d, i) => d[2] == null ? null : [X(i), Y(d[2]), d]).filter(Boolean);
+      chart = `<h3 class="pr-sec">일자별 · ${esc(sel.nm)} <small class="muted">선 = 그날 ASP · 점선 = 계획 판매가 · 막대 = 셀아웃 수량</small></h3><div class="tw"><svg width="${W}" height="${H}" style="max-width:100%">
+        ${D.map((d, i) => `<rect x="${X(i) - bw / 2}" y="${H - 30 - (d[1] || 0) / mx * (H - 60)}" width="${bw}" height="${Math.max(0, (d[1] || 0) / mx * (H - 60))}" fill="#c7d7ff"><title>${d[0]} · ${vfN(d[1])}개</title></rect><text x="${X(i)}" y="${H - 12}" font-size="10.5" fill="#8e8e93" text-anchor="middle">${d[0]}</text>`).join('')}
+        <line x1="50" x2="${W - 60}" y1="${Y(sel.plan)}" y2="${Y(sel.plan)}" stroke="#ff9500" stroke-dasharray="5 4" stroke-width="2"/><text x="${W - 56}" y="${Y(sel.plan) + 4}" font-size="11" fill="#ff9500">계획 ${vfN(sel.plan)}</text>
+        <path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ',' + p[1]).join('')}" fill="none" stroke="#3b6cff" stroke-width="2.5"/>${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#3b6cff"><title>${p[2][0]} · ASP ${vfN(p[2][2])}원</title></circle>`).join('')}</svg></div>`;
+    }
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">행사 결과 검증</h2><span class="grow muted" style="font-size:12.5px">계획(행사 캘린더) vs 실제(셀아웃 일자별) · 갱신 ${esc(J.updated || '')}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>
+      <div class="vf-pick"><div class="bar"><span class="vf-lab">채널</span>${chip('ch', 'coupang', '쿠팡', true)}${chip('ch', 'x', '이마트 · 롯데마트 · 농협 (준비 중)', false, true)}</div>
+      <div class="bar"><span class="vf-lab">월</span>${months.map(m => chip('m', m, +m.slice(5) + '월', m === VF.m)).join('')}</div>
+      <div class="bar"><span class="vf-lab">행사</span>${evs.map(k => { const [a, s, e] = k.split('|'); return chip('ev', k, `${esc(a)} <small>${s.slice(5).replace('-', '/')}~${e.slice(5).replace('-', '/')}</small>`, k === VF.ev); }).join('')}</div>
+      <div class="bar"><span class="vf-lab">찾기</span><input id="vfQ" class="in" style="max-width:240px" placeholder="제품명 · 코드" value="${esc(VF.q)}"></div></div>
+      ${has ? `<div class="fc-kpis">${kpi('행사 SKU', R.length + '개', bad.length ? `입수 확인 필요 ${bad.length}개 별도` : '')}${kpi('계획가 대비 실제 ASP', t.pg ? ((t.ag / t.pg - 1) * 100 >= 0 ? '+' : '') + ((t.ag / t.pg - 1) * 100).toFixed(1) + '%' : '–', '수량 가중')}${kpi('예상수량 대비 실판매', t.e ? (t.u / t.e * 100).toFixed(0) + '%' : '–', vfN(t.u) + ' / ' + vfN(t.e) + '개')}${kpi('계획가와 5% 넘게 다른 SKU', ok.filter(r => Math.abs(gap(r)) >= 5).length + '개', '')}</div>`
+        : `<p class="muted" style="margin:10px 0">이 달은 아직 셀아웃이 안 올라와서 계획만 보여요. 셀아웃을 올려 주시면 실제 ASP · 판매량이 채워져요.</p>`}
+      <div class="tw"><table class="at vf-t"><thead><tr><th class="l">소분류</th><th class="l">제품</th><th>계획 판매가</th><th>실제 ASP</th><th>차이</th><th>예상수량</th><th>실판매량</th><th>달성률</th><th>일평균 수량 <small>(행사 전 2주 → 행사 중)</small></th><th class="l">비고</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="muted">행사 없음</td></tr>'}</tbody></table></div>
+      ${chart}<p class="muted" style="font-size:12px">${esc(J.src || '')} · 실제 ASP는 캘린더 입수 단위로 환산 (쿠팡 단위당입수량 ÷ 캘린더 입수)</p>`;
+    slicerFold(B.querySelector('.vf-pick'), 'vf', { label: '필터' });
+  }
+  $('libBody').addEventListener('click', e => {
+    if (LIBMODE !== 'verify') return;
+    const m = e.target.closest('[data-vfm]'); if (m) { VF.m = m.dataset.vfm; VF.ev = ''; VF.sel = ''; vfRender(); return; }
+    const v = e.target.closest('[data-vfev]'); if (v) { VF.ev = v.dataset.vfev; VF.sel = ''; vfRender(); return; }
+    const r = e.target.closest('[data-vfrow]'); if (r) { VF.sel = VF.sel === r.dataset.vfrow ? '' : r.dataset.vfrow; vfRender(); return; }
+  });
+  $('libBody').addEventListener('change', e => { if (LIBMODE === 'verify' && e.target.id === 'vfQ') { VF.q = e.target.value.trim(); vfRender(); } });
 
   function startProfitLive(L) {
     document.body.classList.add('live');
