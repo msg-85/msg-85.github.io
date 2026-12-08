@@ -741,6 +741,19 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 /* 실적표: 자체 접기 버튼 (s.fold) — 접으면 고른 값 요약 */
 .pbar2 .psum { display: none; font-size: 12px; color: #6e6e73; }
 .pbar2.fold .psum { display: inline; }
+/* 데이터 보유현황 체크표 (12/8) */
+.cov-w { overflow: auto; }
+.cov-t th.cvm { font-size: 11px; padding: 4px 2px !important; min-width: 22px; text-align: center; }
+.cov-t td.cv { text-align: center; padding: 4px 2px !important; font-size: 12px; min-width: 22px; }
+.cov-t td.cv.ok { color: #34c759; font-weight: 700; }
+.cov-t td.cv.zero, .cv-k.zero { color: #ff9500; font-weight: 700; }
+.cov-t td.cv.gap, .cv-k.gap { color: #ff3b30; background: rgba(255,59,48,.08) !important; font-weight: 700; }
+.cov-t tr.cv-l0 th { font-weight: 700; }
+.cov-t tr.cv-l2 th { color: #6e6e73; font-weight: 400; }
+.cov-t th.l { white-space: nowrap; position: sticky; left: 0; background: #fff; z-index: 1; }
+.cov-t td.cv:nth-child(12n+2) { border-left: .5px solid rgba(60,60,67,.18) !important; }
+.cov-pend { margin: 4px 0 0 18px; font-size: 13px; }
+.cov-t th.l { text-align: left !important; }
 </style>
 <div class="app">
   <header class="top">
@@ -6221,7 +6234,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   const NAV = [
     ['home', '🏠 홈', 0],
     ['g', '데이터 인아웃'], ['send', '보내기', 1], ['read', '답장 보기', 1],
-    ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1],
+    ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1], ['libCov', '보유 현황', 1],
     ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['perf', '실적표', 1],
     ['g', '업무'], ['track', '가격 추적', 1], ['sg', '수익율 분석'], ['p:coupang', '쿠팡', 2], ['r:emart', '이마트', 2], ['r:lotte', '롯데마트', 2], ['r:nh', '농협', 2],
     ['fc', '판매 예측', 1], ['cal', '행사 캘린더 ↗', 1],
@@ -6238,7 +6251,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
-    if (id === 'libRaw' || id === 'libClean' || id === 'anaLink' || id === 'fc') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
+    if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'anaLink' || id === 'fc') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
     tab(id);
   }
   $('side').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(b.dataset.nav); });
@@ -6247,6 +6260,50 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // ---- 데이터 도서관 (다음 단계에서 채움) ----
   // price-data library/raw.json (원본실: D-번호, inbox 업로드) · library/clean.json (정리실: C-번호, 합친 데이터와 원본 번호)
   const LIB = { raw: null, clean: null, q: '', area: '', open: {} };
+  // ---- 데이터 보유현황 (12/8 사용자): library/coverage.json — 자료원 › 부문 › 팀 × 연도 × 월 체크표 ----
+  // ✓ = 그 달 자료 있음 (마우스 올리면 총매출), ✕ = 앞뒤 달은 있는데 빠진 달, 0 = 행은 있으나 매출 0. 자료원끼리는 더하지 않음.
+  async function covRender(force) {
+    if (!LIB.cov || force) {
+      $('libBody').innerHTML = '<p class="muted">불러오는 중…</p>';
+      try { LIB.cov = JSON.parse(await api('/contents/library/coverage.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); }
+      catch (e) { $('libBody').innerHTML = `<p class="err">보유현황을 불러오지 못했습니다. ${esc(e.message || '')}</p>`; return; }
+      LIB.covOpen = LIB.covOpen || {}; LIB.covSrc = LIB.covSrc || '';
+    }
+    const J = LIB.cov, Y = J.years, srcs = [...new Set(J.rows.map(r => r.src))];
+    const eok = v => (v / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '억';
+    const vis = J.rows.filter(r => (!LIB.covSrc || r.src === LIB.covSrc) && (r.lv === 0 || (r.lv === 1 && LIB.covOpen[r.src]) || (r.lv === 2 && LIB.covOpen[r.src] && LIB.covOpen[r.src + '|' + r.div])));
+    const cellsOf = r => Y.flatMap(y => r.cells[y]);
+    const row = r => {
+      const a = cellsOf(r), first = a.findIndex(v => v != null), last = a.length - 1 - [...a].reverse().findIndex(v => v != null);
+      const key = r.lv === 0 ? r.src : r.src + '|' + r.div, kids = r.lv < 2, open = r.lv === 0 ? LIB.covOpen[r.src] : LIB.covOpen[key];
+      const name = r.lv === 0 ? r.src : r.lv === 1 ? r.div : r.team;
+      const td = a.map((v, i) => {
+        const y = Y[Math.floor(i / 12)], m = i % 12 + 1, rk = J.recon && J.recon[r.src + '|20' + y + '년 ' + String(m).padStart(2, '0') + '월'];
+        if (v == null) return `<td class="cv ${first >= 0 && i > first && i < last ? 'gap' : 'no'}"${first >= 0 && i > first && i < last ? ` title="${y}년 ${m}월 빠짐"` : ''}>${first >= 0 && i > first && i < last ? '✕' : ''}</td>`;
+        return `<td class="cv ${v === 0 ? 'zero' : 'ok'}" title="${esc(name)} · ${y}년 ${m}월 · 총매출 ${eok(v)}${r.lv === 0 && rk != null ? (rk ? ' · 원본 합계와 맞음' : ' · 원본 합계와 차이 있음') : ''}">${v === 0 ? '0' : '✓'}</td>`;
+      }).join('');
+      return `<tr class="cv-l${r.lv}"><th class="l"${kids ? ` data-cov="${esc(key)}" style="cursor:pointer"` : ''}>${'&nbsp;&nbsp;&nbsp;'.repeat(r.lv)}${kids ? (open ? '▾ ' : '▸ ') : '· '}${esc(name)}</th>${td}</tr>`;
+    };
+    const head = `<tr><th class="l" rowspan="2">자료원 › 부문 › 팀</th>${Y.map(y => `<th colspan="12">${y}년</th>`).join('')}</tr><tr>${Y.map(() => Array.from({ length: 12 }, (_, i) => `<th class="cvm">${i + 1}</th>`).join('')).join('')}</tr>`;
+    $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 보유 현황</h2><span class="grow muted" style="font-size:13px">기준: ${esc(J.base)} · 갱신 ${esc(J.updated)}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>
+      <div class="bar cov-pick"><span class="lib-chips">${['', ...srcs].map(s => `<button type="button" class="btn small" data-covsrc="${esc(s)}" aria-pressed="${LIB.covSrc === s}">${esc(s || '전체 자료원')}</button>`).join('')}</span>
+        <button type="button" class="btn small" data-covall>모두 펼치기</button><button type="button" class="btn small" data-covnone>모두 접기</button></div>
+      <p class="muted" style="font-size:12.5px;margin:4px 0">✓ 자료 있음 (마우스 올리면 총매출) · <span class="cv-k gap">✕</span> 앞뒤 달은 있는데 빠진 달 · <span class="cv-k zero">0</span> 행은 있으나 매출 0 · 빈 칸 = 자료 없음 · 자료원 이름을 누르면 부문 → 팀으로 펼쳐집니다. ${esc(J.note || '')}</p>
+      <div class="tw cov-w"><table class="at cov-t"><thead>${head}</thead><tbody>${vis.map(row).join('')}</tbody></table></div>
+      <h3 class="pr-sec">C-005 기간 · 기준 <small class="muted">(정리실 원장에 들어간 자료원)</small></h3>
+      <div class="tw"><table class="at pr-t"><thead><tr><th class="l">자료원</th><th class="l">원본실 번호</th><th class="l">기준</th><th class="l">기간</th></tr></thead><tbody>${(J.sources || []).map(s => `<tr><td class="l">${esc(s.name)}</td><td class="l">${esc(s.d)}</td><td class="l">${esc(s.basis)}</td><td class="l">${esc(s.period)}</td></tr>`).join('')}</tbody></table></div>
+      ${(J.pending || []).length ? `<h3 class="pr-sec">아직 원장에 안 들어간 자료 <small class="muted">(올려두셨지만 위 체크표에는 없음)</small></h3><ul class="cov-pend">${J.pending.map(p => `<li><b>${esc(p.no)}</b>_${esc(p.title)} — <span class="muted">${esc(p.why)}</span></li>`).join('')}</ul>` : ''}`;
+    slicerFold(document.querySelector('#libBody .cov-pick'), 'cov', { label: '자료원 고르기' });
+  }
+  $('libBody').addEventListener('click', e => {
+    if (LIBMODE !== 'libCov') return;
+    const t = e.target.closest('[data-cov],[data-covsrc],[data-covall],[data-covnone]'); if (!t) return;
+    if (t.dataset.cov != null) { LIB.covOpen[t.dataset.cov] = !LIB.covOpen[t.dataset.cov]; }
+    else if (t.dataset.covsrc != null) LIB.covSrc = t.dataset.covsrc;
+    else if (t.hasAttribute('data-covall')) { for (const r of LIB.cov.rows) if (r.lv < 2) LIB.covOpen[r.lv === 0 ? r.src : r.src + '|' + r.div] = true; }
+    else LIB.covOpen = {};
+    covRender();
+  });
   async function libRender(force) {
     const raw = LIBMODE === 'libRaw';
     if (!LIB.raw || force) {
@@ -6257,6 +6314,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       } catch (e) { $('libBody').innerHTML = `<p class="err">불러오지 못했습니다. ${esc(e.message)}</p>`; return; }
     }
     if (LIBMODE === 'fc') { await fcRender(); return; }
+    if (LIBMODE === 'libCov') { await covRender(force); return; }
     if (LIBMODE === 'anaLink') { await linkRender(force); return; }
     const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
     const head = (t, d) => `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · ${t}</h2><span class="grow muted" style="font-size:13px">${d}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>`;
