@@ -771,6 +771,7 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 .qa select { font-size: 13px; max-width: 360px; }
 .qa-warn { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,149,0,.1); font-size: 12.5px; }
 .qa-hit { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(52,199,89,.12); font-size: 12.5px; }
+.hm-ymd { display: inline-flex; gap: 3px; } .hm-ymd select { padding: 2px 4px; }
 .qa-f { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; border-top: .5px solid rgba(60,60,67,.12); padding-top: 8px; }
 .qa-f input { width: 100%; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: .5px solid rgba(60,60,67,.25); }
 .qa-sum { margin: 6px 0 0; font-size: 13px; color: #1c1c1e; }
@@ -6548,10 +6549,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const pct = d => `<span class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${(d * 100).toFixed(1)}%</span>`;
       let h = `<div class="bar" style="margin-bottom:6px"><span class="trk-seg" id="hmSeg"><button type="button" class="btn small" data-a="0" aria-pressed="${!HM.all}">쿠팡 계열</button><button type="button" class="btn small" data-a="1" aria-pressed="${HM.all}">전체 채널</button></span><span class="muted" style="font-size:12px">자사 ${A.list.filter(x => x.own).length} · 경쟁사 ${A.list.filter(x => !x.own).length}건 · 품목군을 누르면 펼쳐집니다</span><span class="grow"></span><button type="button" class="btn small" id="hmAllOpen">${HM.openAll ? '모두 접기' : '모두 펴기'}</button></div>`;
       { const n = {}, cnt = {}; for (const t of A.ats) { const dd = t.slice(0, 10); cnt[t] = (n[dd] = (n[dd] || 0) + 1); }
-        const nm = t => `${t.slice(5, 10).replace('-', '/')} ${t.slice(11)} (${cnt[t]}차)`, opts = sel => [...A.ats].reverse().map(t => `<option value="${esc(t)}"${t === sel ? ' selected' : ''}>${esc(nm(t))}</option>`).join('');
-        const a = A.C ? A.C.a : (A.ats.filter(t => t < A.cut).pop() || A.ats[0]), b = A.C ? A.C.b : A.last;
-        h += `<details class="hm-cmpd"${HM.cmpOpen ? ' open' : ''}><summary class="slc-t"><span class="slc-ar">${HM.cmpOpen ? '▾' : '▸'}</span> 비교 시점 고르기</summary><div class="hm-cmp bar"><label class="muted">기준 시점 <select data-hc="a">${opts(a)}</select></label><span class="muted">→</span><label class="muted">비교 시점 <select data-hc="b">${opts(b)}</select></label><button type="button" class="btn small" data-hcgo>조회</button><button type="button" class="btn small" data-hcdef${A.C ? '' : ' disabled'}>기본으로</button></div></details>`;
-        h += `<p class="hm-cmpl">${A.C ? `📌 <b>${esc(nm(A.C.a))} → ${esc(nm(A.C.b))}</b> 두 시점 가격 비교 · ±3% 이상` : `📌 기본: <b>${esc(nm(a))} 이후 → ${esc(nm(A.last))}</b> (최근 36시간) · 직전 차수 대비 ±3% 이상 바뀐 것`}</p>`; }
+        const nm = t => `${t.slice(5, 10).replace('-', '/')} ${t.slice(11)} (${cnt[t]}차)`;
+        const a0 = A.C ? A.C.a : (A.ats.filter(t => t < A.cut).pop() || A.ats[0]), b0 = A.C ? A.C.b : A.last;
+        HM.ats = A.ats; if (!HM.cmpSel || !A.ats.includes(HM.cmpSel.a) || !A.ats.includes(HM.cmpSel.b)) HM.cmpSel = { a: a0, b: b0 };
+        const uq = l => [...new Set(l)], o = (v, cur, t) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+        const side = (k, t) => { const y = t.slice(0, 4), m = t.slice(5, 7), d = t.slice(8, 10);
+          const ys = uq(A.ats.map(x => x.slice(0, 4))), ms = uq(A.ats.filter(x => x.startsWith(y)).map(x => x.slice(5, 7))), ds = uq(A.ats.filter(x => x.startsWith(y + '-' + m)).map(x => x.slice(8, 10))), ns = A.ats.filter(x => x.startsWith(t.slice(0, 10)));
+          return `<select data-hcp="${k}" data-p="y">${ys.map(v => o(v, y, v + '년')).join('')}</select><select data-hcp="${k}" data-p="m">${ms.map(v => o(v, m, +v + '월')).join('')}</select><select data-hcp="${k}" data-p="d">${ds.map(v => o(v, d, +v + '일')).join('')}</select><select data-hcp="${k}" data-p="n">${ns.map((x, i) => o(x, t, (i + 1) + '차 (' + x.slice(11) + ')')).join('')}</select>`; };
+        h += `<details class="hm-cmpd"${HM.cmpOpen ? ' open' : ''}><summary class="slc-t"><span class="slc-ar">${HM.cmpOpen ? '▾' : '▸'}</span> 비교 시점 고르기</summary><div class="hm-cmp bar"><span class="muted">기준 시점</span><span class="hm-ymd">${side('a', HM.cmpSel.a)}</span><span class="muted">→ 비교 시점</span><span class="hm-ymd">${side('b', HM.cmpSel.b)}</span><button type="button" class="btn small" data-hcgo>조회</button><button type="button" class="btn small" data-hcdef${A.C ? '' : ' disabled'}>기본으로</button></div></details>`;
+        h += `<p class="hm-cmpl">${A.C ? `📌 <b>${esc(nm(A.C.a))} → ${esc(nm(A.C.b))}</b> 두 시점 가격 비교 · ±3% 이상` : `📌 기본: <b>${esc(nm(a0))} 이후 → ${esc(nm(A.last))}</b> (최근 36시간) · 직전 차수 대비 ±3% 이상 바뀐 것`}</p>`; }
       const G = new Map(); for (const x of A.list) { if (!G.has(x.grp)) G.set(x.grp, []); G.get(x.grp).push(x); }
       h += A.list.length ? `<div class="tw"><table class="at pr-t hm-at"><thead><tr><th class="l">품목군 · 제품</th><th>입수</th><th class="l">채널</th><th>현재</th><th>마지막 변동</th><th class="l">메모</th><th>최근 2주</th></tr></thead><tbody>` +
         [...G].map(([g, L]) => { const open = HM.open[g] ?? false, own = L.filter(x => x.own).length, big = L.reduce((m, x) => Math.abs(x.lm.d) > Math.abs(m) ? x.lm.d : m, 0), wg = L.filter(x => x.flips).length;
@@ -6597,7 +6603,10 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     }).join('');
     el.innerHTML = rows + `<p class="muted" style="font-size:12px;margin:6px 0 0">기준 ${esc(last.d)} · 매일 09시 기록 · GitHub 용량은 하루 이틀 늦게 반영 · 월 1회 보고 정리 판단</p>`;
   }
-  $('hmAlert').addEventListener('click', e => { const t = e.target.closest('[data-hcgo],[data-hcdef]'); if (!t) return; if (t.hasAttribute('data-hcdef')) HM.cmp = null; else { const a = $('hmAlert').querySelector('[data-hc=a]').value, b = $('hmAlert').querySelector('[data-hc=b]').value; HM.cmp = a < b ? { a, b } : { a: b, b: a }; } HM.more = false; hmRender(); });   // 12/8 기준 시점 → 비교 시점
+  $('hmAlert').addEventListener('click', e => { const t = e.target.closest('[data-hcgo],[data-hcdef]'); if (!t) return; if (t.hasAttribute('data-hcdef')) HM.cmp = null; else { const a = HM.cmpSel.a, b = HM.cmpSel.b; HM.cmp = a < b ? { a, b } : { a: b, b: a }; } HM.more = false; hmRender(); });   // 12/8 기준 시점 → 비교 시점
+  $('hmAlert').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.hcp; if (!k || !HM.ats) return; const p = e.target.dataset.p, v = e.target.value, cur = HM.cmpSel[k];
+    let pre = p === 'y' ? v : p === 'm' ? cur.slice(0, 4) + '-' + v : p === 'd' ? cur.slice(0, 7) + '-' + v : null;
+    const nt = p === 'n' ? v : (HM.ats.filter(x => x.startsWith(pre)).pop() || cur); HM.cmpSel = { ...HM.cmpSel, [k]: nt }; HM.cmpOpen = true; hmRender(); });   // 연 · 월 · 일을 바꾸면 그날의 마지막 차수로
   $('hmAlert').addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('hm-cmpd')) { HM.cmpOpen = e.target.open; const a = e.target.querySelector('.slc-ar'); if (a) a.textContent = e.target.open ? '▾' : '▸'; } }, true);
   $('hmAlert').addEventListener('click', e => { const s = e.target.closest('[data-a]'); if (s) { HM.all = s.dataset.a === '1'; HM.more = false; hmRender(); return; } if (e.target.id === 'hmAllOpen') { HM.openAll = !HM.openAll; for (const x of (hmAlerts() || { list: [] }).list) HM.open[x.grp] = HM.openAll; hmRender(); return; } const g = e.target.closest('[data-hg]'); if (g) { HM.open[g.dataset.hg] = !HM.open[g.dataset.hg]; hmRender(); } });
   $('hmLinks').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) navGo(b.dataset.nav); });
