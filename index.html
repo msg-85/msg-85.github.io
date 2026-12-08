@@ -795,6 +795,10 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 .sd-fold[hidden], .sd-i[hidden] { display: none; }
 .sd-ar { display: inline-block; width: 10px; font-size: 9px; opacity: .6; }
 .sd-paren { font-size: 10.5px; font-weight: 400; opacity: .7; white-space: nowrap; }
+/* 12/8 정리실 카드: 제목 한 줄, 누르면 세부 */
+.lib-cc { padding: 8px 12px; margin: 4px 0; }
+.lib-ch { cursor: pointer; font-size: 14px; }
+.lib-cd { margin-top: 6px; padding-left: 14px; }
 </style>
 <div class="app">
   <header class="top">
@@ -6338,22 +6342,20 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const key = r.lv === 0 ? r.src : r.src + '|' + r.div, kids = r.lv < 2, open = r.lv === 0 ? LIB.covOpen[r.src] : LIB.covOpen[key];
       const name = r.lv === 0 ? r.src : r.lv === 1 ? r.div : r.team;
       const td = a.map((v, i) => {
-        const y = Y[Math.floor(i / 12)], m = i % 12 + 1, rk = J.recon && J.recon[r.src + '|20' + y + '년 ' + String(m).padStart(2, '0') + '월'];
+        const y = Y[Math.floor(i / 12)], m = i % 12 + 1, rk = r.lv === 2 && J.recon ? J.recon[r.team + '|20' + y + '년 ' + String(m).padStart(2, '0') + '월'] : null;   // 12/8: 부문 › 팀 › 자료원 — 맞춤 표시는 자료원 줄에서
         if (v == null) return `<td class="cv ${first >= 0 && i > first && i < last ? 'gap' : 'no'}"${first >= 0 && i > first && i < last ? ` title="${y}년 ${m}월 빠짐"` : ''}>${first >= 0 && i > first && i < last ? '✕' : ''}</td>`;
-        return `<td class="cv ${v === 0 ? 'zero' : 'ok'}" title="${esc(name)} · ${y}년 ${m}월 · 총매출 ${eok(v)}${r.lv === 0 && rk != null ? (rk ? ' · 원본 합계와 맞음' : ' · 원본 합계와 차이 있음') : ''}">${v === 0 ? '0' : '✓'}</td>`;
+        return `<td class="cv ${v === 0 ? 'zero' : 'ok'}" title="${esc(name)} · ${y}년 ${m}월 · ${r.agg ? `자료가 있는 자료원 ${v}개 (자료원끼리 더하지 않음)` : `총매출 ${eok(v)}${rk != null ? (rk ? ' · 원본 합계와 맞음' : ' · 원본 합계와 차이 있음') : ''}`}">${!r.agg && v === 0 ? '0' : '✓'}</td>`;
       }).join('');
       return `<tr class="cv-l${r.lv}"><th class="l"${kids ? ` data-cov="${esc(key)}" style="cursor:pointer"` : ''}>${'&nbsp;&nbsp;&nbsp;'.repeat(r.lv)}${kids ? (open ? '▾ ' : '▸ ') : '· '}${esc(name)}</th>${td}</tr>`;
     };
-    const head = `<tr><th class="l" rowspan="2">자료원 › 부문 › 팀</th>${Y.map(y => `<th colspan="12">${y}년</th>`).join('')}</tr><tr>${Y.map(() => Array.from({ length: 12 }, (_, i) => `<th class="cvm">${i + 1}</th>`).join('')).join('')}</tr>`;
+    const head = `<tr><th class="l" rowspan="2">부문 › 팀 › 자료원</th>${Y.map(y => `<th colspan="12">${y}년</th>`).join('')}</tr><tr>${Y.map(() => Array.from({ length: 12 }, (_, i) => `<th class="cvm">${i + 1}</th>`).join('')).join('')}</tr>`;
     $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 보유 현황</h2><span class="grow muted" style="font-size:13px">기준: ${esc(J.base)} · 갱신 ${esc(J.updated)}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>
-      <div class="bar cov-pick"><span class="lib-chips">${['', ...srcs].map(s => `<button type="button" class="btn small" data-covsrc="${esc(s)}" aria-pressed="${LIB.covSrc === s}">${esc(s || '전체 자료원')}</button>`).join('')}</span>
+      <div class="bar cov-pick"><span class="lib-chips">${['', ...srcs].map(s => `<button type="button" class="btn small" data-covsrc="${esc(s)}" aria-pressed="${LIB.covSrc === s}">${esc(s || '전체 부문')}</button>`).join('')}</span>
         <button type="button" class="btn small" data-covall>모두 펼치기</button><button type="button" class="btn small" data-covnone>모두 접기</button></div>
-      <p class="muted" style="font-size:12.5px;margin:4px 0">✓ 자료 있음 (마우스 올리면 총매출) · <span class="cv-k gap">✕</span> 앞뒤 달은 있는데 빠진 달 · <span class="cv-k zero">0</span> 행은 있으나 매출 0 · 빈 칸 = 자료 없음 · 자료원 이름을 누르면 부문 → 팀으로 펼쳐집니다. ${esc(J.note || '')}</p>
+      <p class="muted" style="font-size:12.5px;margin:4px 0">✓ 자료 있음 (마우스 올리면 총매출) · <span class="cv-k gap">✕</span> 앞뒤 달은 있는데 빠진 달 · <span class="cv-k zero">0</span> 행은 있으나 매출 0 · 빈 칸 = 자료 없음 · 부문을 누르면 팀 → 자료원으로 펼쳐집니다 (부문 · 팀 줄의 ✓는 그 달 자료가 있는 자료원이 하나라도 있다는 뜻, 금액은 자료원 줄에서). ${esc(J.note || '')}</p>
       <div class="tw cov-w"><table class="at cov-t"><thead>${head}</thead><tbody>${vis.map(row).join('')}</tbody></table></div>
-      <h3 class="pr-sec">C-005 기간 · 기준 <small class="muted">(정리실 원장에 들어간 자료원)</small></h3>
-      <div class="tw"><table class="at pr-t"><thead><tr><th class="l">자료원</th><th class="l">원본실 번호</th><th class="l">기준</th><th class="l">기간</th></tr></thead><tbody>${(J.sources || []).map(s => `<tr><td class="l">${esc(s.name)}</td><td class="l">${esc(s.d)}</td><td class="l">${esc(s.basis)}</td><td class="l">${esc(s.period)}</td></tr>`).join('')}</tbody></table></div>
       ${(J.pending || []).length ? `<h3 class="pr-sec">아직 원장에 안 들어간 자료 <small class="muted">(올려두셨지만 위 체크표에는 없음)</small></h3><ul class="cov-pend">${J.pending.map(p => `<li><b>${esc(p.no)}</b>_${esc(p.title)} — <span class="muted">${esc(p.why)}</span></li>`).join('')}</ul>` : ''}`;
-    slicerFold(document.querySelector('#libBody .cov-pick'), 'cov', { label: '자료원 고르기' });
+    slicerFold(document.querySelector('#libBody .cov-pick'), 'cov', { label: '부문 고르기' });
   }
   $('libBody').addEventListener('click', e => {
     if (LIBMODE !== 'libCov') return;
@@ -6385,11 +6387,13 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
     const head = (t, d) => `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · ${t}</h2><span class="grow muted" style="font-size:13px">${d}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>`;
     if (raw) {
-      const I = (LIB.raw.items || []).filter(x => !x.hidden).slice().reverse(), nHid = (LIB.raw.items || []).filter(x => x.hidden).length, areas = [...new Set(I.map(x => x.area))].sort((a, b) => a.localeCompare(b, 'ko'));
+      const I0 = (LIB.raw.items || []).filter(x => !x.hidden), nMade = I0.filter(x => x.made).length; LIB.rseg = LIB.rseg || 'up';
+      const I = I0.filter(x => LIB.rseg === 'made' ? x.made : !x.made).slice().reverse(), nHid = (LIB.raw.items || []).filter(x => x.hidden).length, areas = [...new Set(I.map(x => x.area))].sort((a, b) => a.localeCompare(b, 'ko'));
       const KINDS = ['기초 데이터', '기준정보', '분석 · 보고'];   // 12/8 사용자: 원데이터 = 기초 데이터 / 기준정보(구분자) 로 나눠 보관
       const q = LIB.q.trim().toLowerCase(), L = I.filter(x => (!LIB.kind || (x.kind || '기초 데이터') === LIB.kind) && (!LIB.area || x.area === LIB.area) && (!q || (x.no + ' ' + x.title + ' ' + x.note + ' ' + (x.cols || []).join(' ')).toLowerCase().includes(q)));
       const used = {}; for (const c of LIB.clean.items || []) for (const d of c.from || []) (used[d] = used[d] || []).push(c.no);
       $('libBody').innerHTML = head('원본실', `분석용 원본 ${I.length}건 · 번호_제목 · 최신순 · 요청 · 예시 ${nHid}건은 목록에서 뺌 · 다시 올린 자료는 최신버전 / 구버전 표시 · 갱신 ${esc(LIB.raw.updated || '')}`) +
+        `<div class="bar"><span class="seg">${[['up', '올린 원본 (D)', I0.length - nMade], ['made', '재구성 (Claude가 합치거나 만든 것)', nMade]].map(([k, t, n]) => `<button type="button" class="btn small" data-rseg="${k}" aria-pressed="${LIB.rseg === k}">${t} <small>${n}</small></button>`).join('')}</span></div>` +
         `<div class="bar lib-kinds"><b style="font-size:13px">종류</b>${['', ...KINDS].map(k => `<button type="button" class="btn small" data-kind="${esc(k)}" aria-pressed="${k === (LIB.kind || '')}">${esc(k || '전체')} <small>${k ? I.filter(x => (x.kind || '기초 데이터') === k).length : I.length}</small></button>`).join('')}<span class="muted" style="font-size:12px">기초 데이터 = 실적 · 로우 · 계획 · 집행 / 기준정보 = 구분자가 되는 마스터 · 분류표 · 거래조건 · 배부기준 / 분석 · 보고 = 결과 · 요청 · 보고서</span></div>` +
         `<div class="bar"><input id="libQ" type="search" placeholder="번호·제목·메모·열 이름 검색" value="${esc(LIB.q)}" style="min-width:240px"><span class="lib-chips">${['', ...areas].map(a => `<button type="button" class="btn small" data-area="${esc(a)}" aria-pressed="${a === LIB.area}">${esc(a || '전체')} <small>${a ? I.filter(x => x.area === a).length : I.length}</small></button>`).join('')}</span></div>` +
         `<div class="tw"><table class="at pr-t lib-t"><thead><tr><th class="l">번호_제목</th><th>종류</th><th>올린 날</th><th>행 × 열</th><th>크기</th><th class="l">관련 업무</th><th class="l">정리실</th></tr></thead><tbody>` +
@@ -6399,7 +6403,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     } else {
       const C = LIB.clean.items || [], R = new Map((LIB.raw.items || []).map(x => [x.no, x]));
       $('libBody').innerHTML = head('정리실', `같은 기준으로 합친 데이터 ${C.length}건 · 어떤 원본(D-번호)으로 만들었는지 함께`) +
-        C.map(c => `<div class="lib-card"><div><b>${esc(c.no)}</b>_${esc(c.title)}</div><div class="muted" style="font-size:13px">${esc(c.basis || '')}</div><div style="font-size:13px"><b>원본</b> ${(c.from || []).map(d => `<span class="pill" title="${esc((R.get(d) || {}).title || '')}">${esc(d)} ${esc(((R.get(d) || {}).title || '').slice(0, 14))}</span>`).join(' ')}</div><div style="font-size:13px"><b>위치</b> <span class="muted">${esc(c.where || '')}</span> · <b>쓰는 곳</b> ${esc(c.used || '')}</div></div>`).join('') +
+        C.map(c => `<div class="lib-card lib-cc"><div class="lib-ch" data-copen="${esc(c.no)}"><span class="sd-ar">${LIB.copen && LIB.copen[c.no] ? '▾' : '▸'}</span> <b>${esc(c.no)}</b>_${esc(c.title)} <small class="muted">원본 ${(c.from || []).length}개</small></div><div class="lib-cd"${LIB.copen && LIB.copen[c.no] ? '' : ' hidden'}><div class="muted" style="font-size:13px">${esc(c.basis || '')}</div><div style="font-size:13px"><b>원본</b> ${(c.from || []).map(d => `<span class="pill" title="${esc((R.get(d) || {}).title || '')}">${esc(d)} ${esc(((R.get(d) || {}).title || '').slice(0, 14))}</span>`).join(' ')}</div><div style="font-size:13px"><b>위치</b> <span class="muted">${esc(c.where || '')}</span> · <b>쓰는 곳</b> ${esc(c.used || '')}</div></div></div>`).join('') +
         `<p class="muted" style="font-size:13px">원본을 골라 합쳐 달라고 대화창에 말씀하시면 (예: "D-047, D-054, D-048 11월분까지 합쳐줘") 같은 기준으로 합쳐 여기 등록합니다. 분석 칸은 이 정리 데이터를 불러와 씁니다.</p>`;
     }
   }
@@ -6492,6 +6496,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   });
   $('libBody').addEventListener('click', e => {
     if (e.target.id === 'libRefresh') { libRender(true); return; }
+    const rs = e.target.closest('[data-rseg]'); if (rs) { LIB.rseg = rs.dataset.rseg; libRender(); return; }
+    const co = e.target.closest('[data-copen]'); if (co) { LIB.copen = LIB.copen || {}; LIB.copen[co.dataset.copen] = !LIB.copen[co.dataset.copen]; libRender(); return; }
     const kd = e.target.closest('[data-kind]'); if (kd) { LIB.kind = kd.dataset.kind; libRender(); return; }
     const a = e.target.closest('[data-area]'); if (a) { LIB.area = a.dataset.area; libRender(); return; }
     const r = e.target.closest('tr[data-id]'); if (r) { LIB.open[r.dataset.id] = !LIB.open[r.dataset.id]; libRender(); }
