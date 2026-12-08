@@ -727,6 +727,20 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 #trkShare, #shareBtn { display: none !important; }
 /* 공유판: 엑셀용 복사 · 인사이트 엑셀 받기도 없음 */
 body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
+/* ===== 슬라이서 접기/펼치기 (12/8, 모든 화면 기본 — slicer-fold.js) ===== */
+.slc-fold { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.slc-fold:has(> [hidden]) { display: none; }
+.slc-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.slc-t { border: 0; background: rgba(118,118,128,.12); color: #1c1c1e; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.slc-t:hover { background: rgba(0,122,255,.12); color: #007aff; }
+.slc-ar { display: inline-block; width: 10px; color: #007aff; }
+.slc-sum { display: none; font-size: 12px; color: #6e6e73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.slc-fold.folded > :not(.slc-h) { display: none !important; }
+.slc-fold.folded .slc-sum { display: block; }
+.pwrap > .slc-fold { order: -1; }
+/* 실적표: 자체 접기 버튼 (s.fold) — 접으면 고른 값 요약 */
+.pbar2 .psum { display: none; font-size: 12px; color: #6e6e73; }
+.pbar2.fold .psum { display: inline; }
 </style>
 <div class="app">
   <header class="top">
@@ -6810,7 +6824,9 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const nSel = s.filt.filter(Boolean).length, moreSel = more.filter(d => s.filt[d]).length;
     $('pBar').className = 'pbar pbar2' + (s.fold ? ' fold' : '');
     $('pDrawerBtn').hidden = true;
+    const sumTxt = M.dims.map((D, d) => s.filt[d] ? D.name + ': ' + psPillText(d) : '').filter(Boolean).join(' · ') || '전체 (고른 값 없음)';
     $('pBar').innerHTML = `<div class="pline">
+      <button type="button" class="slc-t" data-pfold aria-expanded="${!s.fold}"><span class="slc-ar">${s.fold ? '▸' : '▾'}</span> 슬라이서</button><span class="psum">${esc(sumTxt)}</span>
       ${main.map(psPill).join('')}
       ${more.length ? `<details class="pdd pmore2${moreSel ? ' on' : ''}"${PS.dd === 'more' || (typeof PS.dd === 'number' && more.includes(PS.dd)) ? ' open' : ''} data-dd="more"><summary>+ 더 보기${moreSel ? ` · ${moreSel}개 선택` : ''} ▾</summary><div class="pdp pdm">${more.map(psPill).join('')}</div></details>` : ''}
       <span class="sp"></span>
@@ -6849,6 +6865,39 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     } catch (e) {}
   }
   setInterval(battLoad, 5 * 60e3); setTimeout(battLoad, 1500);
+  // ---------- 슬라이서 접기/펼치기 (12/8 사용자: 슬라이서가 많으니 모든 화면에 · 앞으로 만드는 화면도 기본) ----------
+  // slicerFold(칸, 키, {label, sel}) → 칸 위에 「▾ 필터」 손잡이. 접으면 칸은 숨고 고른 값만 한 줄 요약. 접힘 상태는 화면별로 기억.
+  // 새 화면을 만들 때도 슬라이서 묶음에 이걸 붙인다 (design-system 스킬 「선택 칸」).
+  function slcLabel(n) {
+    const f = n.closest('.f, label'); if (n.getAttribute('aria-label')) return n.getAttribute('aria-label');
+    if (!f) return ''; const t = [...f.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join('').trim(); return t;
+  }
+  function slcSum(w) {
+    const body = w.children[1], parts = [], opt = w._o || {};
+    if (!body) return;
+    body.querySelectorAll('details.on > summary').forEach(s => {
+      const d = s.parentElement, lab = slcLabel(d), v = s.textContent.replace(/▾/g, '').replace(/\s+/g, ' ').trim();
+      parts.push(lab && !v.startsWith(lab) ? lab + ': ' + v : v);
+    });
+    if (opt.sel) body.querySelectorAll('select').forEach(s => { if (s.selectedIndex > 0) { const lab = slcLabel(s), v = s.options[s.selectedIndex].text; parts.push(lab ? lab + ': ' + v : v); } });
+    w.querySelector('.slc-sum').textContent = parts.length ? parts.join(' · ') : '전체 (고른 값 없음)';
+  }
+  function slicerFold(host, key, o = {}) {
+    if (!host || (host.parentElement && host.parentElement.classList.contains('slc-fold'))) return;
+    const w = document.createElement('div'); w.className = 'slc-fold'; w._o = o;
+    const h = document.createElement('div'); h.className = 'slc-h';
+    h.innerHTML = `<button type="button" class="slc-t" aria-expanded="true"><span class="slc-ar">▾</span> ${esc(o.label || '필터')}</button><span class="slc-sum"></span>`;
+    host.parentNode.insertBefore(w, host); w.append(h, host);
+    let folded = false; try { folded = localStorage.getItem('slc-fold:' + key) === '1'; } catch (e) {}
+    const set = f => { folded = f; w.classList.toggle('folded', f); h.firstChild.setAttribute('aria-expanded', String(!f)); h.querySelector('.slc-ar').textContent = f ? '▸' : '▾'; slcSum(w); try { localStorage.setItem('slc-fold:' + key, f ? '1' : '0'); } catch (e) {} };
+    h.firstChild.addEventListener('click', () => set(!folded));
+    new MutationObserver(() => slcSum(w)).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    host.addEventListener('change', () => slcSum(w));
+    set(folded);
+  }
+  slicerFold($('aBar'), 'ana', { label: '필터 · 기준' });
+  slicerFold($('prBig').closest('.pr-pick'), 'profit', { label: '분류 선택', sel: true });
+  slicerFold($('rtBig').closest('.pr-pick'), 'retail', { label: '분류 선택', sel: true });
 
   function startProfitLive(L) {
     document.body.classList.add('live');
