@@ -7249,8 +7249,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       <div class="bar"><span class="vf-lab">찾기</span><input id="vfQ" class="in" style="max-width:240px" placeholder="제품명 · 코드" value="${esc(VF.q)}"></div></div>
       ${has ? `<div class="fc-kpis">${kpi('행사 SKU', R.length + '개', bad.length ? `입수 확인 필요 ${bad.length}개 별도` : '')}${kpi('계획가 대비 실제 ASP', t.pg ? ((t.ag / t.pg - 1) * 100 >= 0 ? '+' : '') + ((t.ag / t.pg - 1) * 100).toFixed(1) + '%' : '–', '수량 가중')}${kpi(PD ? '예상수량 대비 실판매 (지난 날수 기준)' : '예상수량 대비 실판매', t.e ? (t.u / t.e * 100).toFixed(0) + '%' : '–', vfN(t.u) + ' / ' + vfN(t.e) + '개' + (R.some(r => r.part) ? ` · 진행 중 (${Math.max(...R.map(r => r.days || 0))}/${Math.round((Date.parse(evE) - Date.parse(evS)) / 864e5) + 1}일)` : ''))}${kpi('계획가와 5% 넘게 다른 SKU', ok.filter(r => Math.abs(gap(r)) >= 5).length + '개', '')}</div>`
         : `<p class="muted" style="margin:10px 0">이 달은 아직 셀아웃이 안 올라와서 계획만 보여요. 셀아웃을 올려 주시면 실제 ASP · 판매량이 채워져요.</p>`}
-      <div class="tw"><table class="at vf-t"><thead><tr><th class="l">소분류</th><th class="l">제품</th><th>계획 판매가</th><th>실제 ASP</th><th>차이</th><th>예상수량</th><th>실판매량</th><th>달성률</th><th>일평균 수량 <small>(행사 전 2주 → 행사 중)</small></th><th class="l">비고</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="muted">행사 없음</td></tr>'}</tbody></table></div>
-      ${chart}<p class="muted" style="font-size:12px">${esc(J.src || '')} · 실제 ASP는 캘린더 입수 단위로 환산 (쿠팡 단위당입수량 ÷ 캘린더 입수)</p>`;
+      <div class="tw"><table class="at vf-t"><thead><tr><th class="l">소분류</th><th class="l">제품</th><th>계획 판매가</th><th title="AMV ÷ 판매 수량">실제 ASP <small>(AMV)</small></th><th>차이</th><th>예상수량</th><th>실판매량</th><th>달성률</th><th>일평균 수량 <small>(행사 전 2주 → 행사 중)</small></th><th class="l">비고</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="muted">행사 없음</td></tr>'}</tbody></table></div>
+      ${chart}<p class="muted" style="font-size:12px">${esc(J.src || '')} · 실제 ASP = AMV ÷ 수량 (실제 행사가), 캘린더 입수 단위로 환산 (쿠팡 단위당입수량 ÷ 캘린더 입수)</p>`;
     slicerFold(B.querySelector('.vf-pick'), 'vf', { label: '필터' });
   }
   $('libBody').addEventListener('click', e => {
