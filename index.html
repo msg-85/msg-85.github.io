@@ -772,6 +772,11 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 .qa-f input { width: 100%; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: .5px solid rgba(60,60,67,.25); }
 .qa-sum { margin: 6px 0 0; font-size: 13px; color: #1c1c1e; }
 .qa .btn:disabled { opacity: .35; cursor: not-allowed; }
+/* 업무 목록 경과일 (12/8) */
+.hm-age { font-size: 11px; padding: 1px 7px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
+.hm-age.g { background: rgba(52,199,89,.12); color: #248a3d; }
+.hm-age.o { background: rgba(255,149,0,.14); color: #c45f00; }
+.hm-age.r { background: rgba(255,59,48,.12); color: #d70015; }
 </style>
 <div class="app">
   <header class="top">
@@ -6507,6 +6512,13 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const pts = v.map((p, i) => `${(i * sx).toFixed(1)},${(H - 2 - (p - lo) * sy).toFixed(1)}`).join(' ');
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${pts}"/></svg>`;
   }
+  // 12/8: 요청일 대비 경과일 (사용자 — 쌓인 업무 정리 판단용). since = 업무 목록에 처음 올라온 날 (KST)
+  function hmAge(t) {
+    if (!t.since) return '';
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), d = Math.round((Date.parse(today) - Date.parse(t.since)) / 86400e3);
+    const c = d >= 7 ? 'r' : d >= 3 ? 'o' : 'g';
+    return ` <span class="hm-age ${c}" title="${esc(t.since)} 요청">${esc(t.since.slice(5).replace('-', '/'))} 요청 · ${d ? d + '일 경과' : '오늘'}</span>`;
+  }
   function hmRender() {
     const D = HM.data; if (!D) return;
     const A = hmAlerts();
@@ -6532,7 +6544,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     }
     const T = D.tasks && D.tasks.items || [];
     const grp = ['결정', '진행', '대기', '예정', '아이디어'];
-    $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s === '결정' ? '결정 대기 (사용자)' : s}</div>${l.map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
+    $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s === '결정' ? '결정 대기 (사용자)' : s}</div>${l.slice().sort((x, y) => (x.since || '9') < (y.since || '9') ? -1 : 1).map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${hmAge(t)}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
       : '<p class="muted">등록된 업무가 없습니다.</p>';
   }
   // ---- 저장소 용량 게이지 (12/7 결정): price-data usage/storage.json (storage.yml이 매일 09시 기록) ----
