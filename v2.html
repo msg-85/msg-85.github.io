@@ -7082,7 +7082,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // price-data shares/** push → ws-reseal.yml → reseal-ws.mjs 가 목록(d/<id>.json) 머리에 wrap 을 넣음 → s/?id= 가 새 비밀번호로 열림 (옛 비밀번호는 안 열림).
   const SHR = { id: 'uNkhn_SYLEO3-nR9Q6_9' };
   if (!window.__LIVE) {
-    const sb = document.createElement('button'); sb.className = 'btn small'; sb.id = 'shareBtn'; sb.type = 'button'; sb.textContent = '🔗 공유하기';
+    const sb = document.createElement('button'); sb.className = 'btn small'; sb.id = 'wsShareBtn'; sb.type = 'button'; sb.textContent = '🔗 공유하기';
     const cb = document.getElementById('chatBtn'); if (cb) cb.parentNode.insertBefore(sb, cb);
     const dlg = document.createElement('div'); dlg.id = 'shrDlg'; dlg.hidden = true; dlg.className = 'shr-dlg';
     document.body.appendChild(dlg);
