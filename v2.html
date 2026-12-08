@@ -778,7 +778,7 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
       <div class="hm-card hm-wide"><h3>가격 변동 알림 <small class="muted">직전 수집 대비 ±3% 이상 · 최근 36시간</small></h3><div id="hmAlert"><p class="muted">불러오는 중…</p></div></div>
       <div class="hm-card"><h3>대기 · 진행 중 업무</h3><div id="hmTask"></div></div>
       <div class="hm-card"><h3>바로가기</h3><div class="hm-links" id="hmLinks"><button type="button" class="btn small" data-nav="track">가격 추적</button><button type="button" class="btn small" data-nav="p:coupang">쿠팡 수익율</button><button type="button" class="btn small" data-nav="r:emart">이마트 수익율</button><button type="button" class="btn small" data-nav="perf">실적표</button><button type="button" class="btn small" data-nav="send">보내기</button><button type="button" class="btn small" data-nav="cal">행사 캘린더 ↗</button></div></div>
-      <div class="hm-card" hidden><h3>저장소 용량 <small class="muted">1GB 권장선 대비 · 월 단위 점검</small></h3><div id="hmStore"></div></div>
+
     </div>
   </section>
 
@@ -6234,7 +6234,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   const NAV = [
     ['home', '🏠 홈', 0],
     ['g', '데이터 인아웃'], ['send', '보내기', 1], ['read', '답장 보기', 1],
-    ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1], ['libCov', '보유 현황', 1],
+    ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1], ['libCov', '보유 현황', 1], ['libStore', '저장소 용량', 1],
     ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['perf', '실적표', 1],
     ['g', '업무'], ['track', '가격 추적', 1], ['sg', '수익율 분석'], ['p:coupang', '쿠팡', 2], ['r:emart', '이마트', 2], ['r:lotte', '롯데마트', 2], ['r:nh', '농협', 2],
     ['fc', '판매 예측', 1], ['cal', '행사 캘린더 ↗', 1],
@@ -6251,7 +6251,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
-    if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'anaLink' || id === 'fc') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
+    if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'fc') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
     tab(id);
   }
   $('side').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b && !b.disabled) navGo(b.dataset.nav); });
@@ -6315,6 +6315,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     }
     if (LIBMODE === 'fc') { await fcRender(); return; }
     if (LIBMODE === 'libCov') { await covRender(force); return; }
+    if (LIBMODE === 'libStore') {   // 12/8: 저장소 용량은 홈에서 도서관으로 (사용자)
+      $('libBody').innerHTML = '<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 저장소 용량</h2><span class="grow muted" style="font-size:13px">1GB 권장선 대비 · 매일 09시 기록 · 월 단위로 보고 정리 판단</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div><div class="hm-card"><div id="libStoreBox"><p class="muted">불러오는 중…</p></div></div>';
+      try { const st = JSON.parse(await api('/contents/usage/storage.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); hmStorage(st, 'libStoreBox'); }
+      catch (e) { $('libStoreBox').innerHTML = '<p class="err">불러오지 못했습니다.</p>'; }
+      return;
+    }
     if (LIBMODE === 'anaLink') { await linkRender(force); return; }
     const kb = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
     const head = (t, d) => `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · ${t}</h2><span class="grow muted" style="font-size:13px">${d}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>`;
@@ -6442,7 +6448,6 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         : '<p class="muted">최근 36시간 동안 ±3% 이상 바뀐 가격이 없습니다.</p>';
       $('hmAlert').innerHTML = h;
     }
-    hmStorage(D.st);
     const T = D.tasks && D.tasks.items || [];
     const grp = ['결정', '진행', '대기', '예정', '아이디어'];
     $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s === '결정' ? '결정 대기 (사용자)' : s}</div>${l.map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
@@ -6450,8 +6455,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   }
   // ---- 저장소 용량 게이지 (12/7 결정): price-data usage/storage.json (storage.yml이 매일 09시 기록) ----
   // GitHub 저장소는 1GB 권장선, Supabase는 무료 DB 500MB 대비. 추이는 최근 30일 기울기, 도달 예상 = 남은 용량 ÷ 월 증가량.
-  function hmStorage(S) {
-    const el = $('hmStore'); if (!el) return;
+  function hmStorage(S, box = 'hmStore') {
+    const el = $(box); if (!el) return;
     const card = el.closest('.hm-card');
     if (!S || !(S.rows || []).length) { if (card) card.hidden = true; return; }
     if (card) card.hidden = false;
