@@ -94,6 +94,10 @@ body.nav #tabs { display: none !important; }
 .ch-meta { font-size: 11px; color: var(--muted); margin-top: 2px; } .me .ch-meta { text-align: right; }
 .ch-day { align-self: center; font-size: 11px; color: var(--muted); }
 #chStat { font-size: 12px; color: var(--muted); padding: 0 10px; }
+.hb { font-size: 10px; } .hb.on { color: #34c759; } .hb.off { color: #ff3b30; }
+.ch-call { margin: 4px 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,59,48,.08); font-size: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ch-call span { flex: 1; min-width: 160px; }
+#chCallBtn { background: #007aff !important; color: #fff !important; border: 0 !important; border-radius: 999px; }
 .ch-f { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
 #chIn { flex: 1; resize: none; height: 58px; font: inherit; font-size: 14px; padding: 6px; border: 1px solid var(--line); background: var(--sheet); color: var(--fg); }
 @media (max-width: 700px) { #chatPane:not([hidden]) { inset: 0; width: auto; } }
@@ -951,9 +955,10 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 </div>
 
 <aside id="chatPane" hidden aria-label="대화">
-  <div class="ch-h"><b>대화</b> <small class="muted">Claude (본체 PC) · 디스코드와 같은 기록</small><span class="grow"></span><button class="btn small" id="chClose" type="button">닫기</button></div>
+  <div class="ch-h"><b>대화</b> <small class="muted" id="chHb">Claude (본체 PC)</small><span class="grow"></span><button class="btn small" id="chClose" type="button">닫기</button></div>
   <div id="chList"></div>
   <div id="chStat"></div>
+  <div id="chCall" class="ch-call" hidden><span id="chCallMsg"></span><button class="btn small" id="chCallBtn" type="button">📣 디스코드로 호출</button></div>
   <div class="ch-f"><textarea id="chIn" placeholder="메시지 입력 (Enter 보내기 · Shift+Enter 줄바꿈)"></textarea><button class="btn" id="chSend" type="button">보내기</button></div>
 </aside>
 <dialog id="trkXDlg" class="shd" aria-labelledby="trkXTitle" style="width:min(460px, calc(100vw - 32px))">
@@ -6437,7 +6442,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         const fresh = list.filter(f => f.type === 'file' && /\.json$/.test(f.name) && !CH.msgs.has(day + '/' + f.name));
         await Promise.all(fresh.map(async f => { try { const m = JSON.parse(await api('/contents/chat/' + day + '/' + f.name, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); CH.msgs.set(day + '/' + f.name, m); } catch (e) {} }));
       }
-      chRender();
+      chRender(); chHeartbeat();
     } catch (e) { $('chStat').textContent = '대화를 불러오지 못했습니다. ' + (e.status ? explain(e) : e.message); }
     CH.busy = false;
   }
@@ -6461,7 +6466,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const m = { ts: now, who: 'u', src: 'web', text: t, ctx: { nav: typeof NAVCUR === 'undefined' ? '' : NAVCUR } };
     try {
       await api(`/contents/chat/${day}/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(m)) }) });
-      CH.msgs.set(day + '/' + name, m); chRender(true);
+      CH.msgs.set(day + '/' + name, m); CH.sentAt = Date.now(); chRender(true);
     } catch (e) { $('chIn').value = t; $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
     CH.sending = false; $('chSend').disabled = false; $('chIn').focus();
   }
@@ -6474,6 +6479,31 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('chClose').addEventListener('click', () => chToggle(false));
   $('chSend').addEventListener('click', chSend);
   $('chIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { if (e.isComposing || e.keyCode === 229) return; e.preventDefault(); chSend(); } });
+
+  // ---------- 호출 (12/8): 본체 감시가 꺼져 있으면 창구 메시지를 못 받음 → 상태 표시 + 디스코드로 부르기 ----------
+  // 본체 감시(chat.ts watch)가 10분마다 usage/usage.json 을 갱신 → 그 시각으로 살아 있는지 판단 (15분 넘으면 응답 없음)
+  const CALL_URL = 'https://discord.com/app';   // 사용자 디스코드 채널 링크로 교체 예정
+  CH.hb = null; CH.sentAt = 0;
+  async function chHeartbeat() {
+    try {
+      const j = JSON.parse(await api('/contents/usage/usage.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()));
+      const t = Date.parse(String(j.at || '').replace(' ', 'T') + ':00+09:00'); CH.hb = isFinite(t) ? t : null;
+    } catch (e) { CH.hb = null; }
+    chCallUi();
+  }
+  function chCallUi() {
+    const ago = CH.hb ? Math.round((Date.now() - CH.hb) / 60000) : null, alive = ago != null && ago <= 15;
+    $('chHb').innerHTML = alive ? '<span class="hb on">●</span> 본체 연결됨' : `<span class="hb off">●</span> 본체 응답 없음${ago != null ? ` (${ago}분 전 마지막 확인)` : ''}`;
+    const late = CH.wait && CH.sentAt && Date.now() - CH.sentAt > 90e3;
+    $('chCall').hidden = alive && !late;
+    $('chCallMsg').textContent = !alive ? '본체 PC의 대화 감시가 꺼져 있어서 여기 메시지를 못 받고 있어요. 디스코드로 부르면 바로 다시 켜요.' : '보낸 지 1분 넘게 답이 없어요. 디스코드로 불러 주세요.';
+  }
+  $('chCallBtn').addEventListener('click', async () => {
+    const lastU = chSorted().filter(([, m]) => m.who === 'u' && m.src === 'web').pop();
+    const t = '📣 창구 호출: 대화 감시 다시 켜고 창구 메시지 확인해줘' + (lastU ? '\n(마지막 메시지: ' + String(lastU[1].text).slice(0, 120) + ')' : '');
+    try { await navigator.clipboard.writeText(t); $('chCallMsg').textContent = '호출 문구를 복사했어요. 열리는 디스코드 채널에 붙여넣고 보내 주세요.'; } catch (e) { $('chCallMsg').textContent = '열리는 디스코드 채널에 「창구 호출」이라고 보내 주세요.'; }
+    window.open(CALL_URL, '_blank', 'noopener');
+  });
 
   // ---------- 기타 · 스킬 트리: price-data skills/<id>/SKILL.md (frontmatter name/description/area/status) ----------
   // 사용자가 보고·고치고·추가하면 저장소에 저장되고 대화로 알림 → 본체 PC Claude가 받아서 작업 규칙으로 씀
