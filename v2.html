@@ -754,6 +754,11 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 .cov-t td.cv:nth-child(12n+2) { border-left: .5px solid rgba(60,60,67,.18) !important; }
 .cov-pend { margin: 4px 0 0 18px; font-size: 13px; }
 .cov-t th.l { text-align: left !important; }
+/* 홈 가격 변동: 기준 시점 → 비교 시점 (12/8) */
+.hm-cmp { flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; font-size: 12px; }
+.hm-cmp select { font-size: 12px; border: 0; border-radius: 8px; background: rgba(118,118,128,.12); padding: 3px 6px; }
+.hm-cmpl { margin: 0 0 6px; font-size: 12.5px; color: #3a3a3c; }
+.hm-cmpd > summary { list-style: none; display: inline-block; margin: 2px 0; } .hm-cmpd > summary::-webkit-details-marker { display: none; }
 </style>
 <div class="app">
   <header class="top">
@@ -6378,7 +6383,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('libBody').addEventListener('input', e => { if (e.target.id === 'libQ') { LIB.q = e.target.value; const p = e.target.selectionStart; libRender().then(() => { const i = $('libQ'); if (i) { i.focus(); i.setSelectionRange(p, p); } }); } });
 
   // ---- 홈: 가격 변동 알림 · 대기/진행 업무 · 바로가기 ----
-  const HM = { data: null, loading: null, all: false, more: false, open: {}, openAll: false };
+  const HM = { data: null, loading: null, all: false, more: false, open: {}, openAll: false, cmp: null };   // cmp: {a, b} 수집 시각 (12/8 기준 시점 → 비교 시점)
   function hmCsv(text) {
     const L = text.replace(/^﻿/, '').split(/\r?\n/), out = [];
     for (let i = 1; i < L.length; i++) { const l = L[i]; if (!l) continue; const o = []; let c = '', q = false;
@@ -6411,10 +6416,19 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       if (!HM.all && !/^로켓/.test(ch)) continue;
       const k = g + '|' + qty + '|' + (/^로켓/.test(ch) ? '쿠팡 계열' : ch), s = ser[k] || (ser[k] = new Map()), p = +price; if (!(p > 0)) continue;
       if (!s.has(at) || p < s.get(at)) s.set(at, p); if (at > last) last = at; }
+    const ats = [...new Set(rows.map(r => r[0]))].filter(Boolean).sort();
     const t0 = new Date(last.replace(' ', 'T') + ':00Z').getTime() - 36 * 3600e3, cut = new Date(t0).toISOString().slice(0, 16).replace('T', ' ');
+    const C = HM.cmp && ats.includes(HM.cmp.a) && ats.includes(HM.cmp.b) ? HM.cmp : null;
     const day14 = new Date(t0 - 12 * 86400e3).toISOString().slice(0, 10), out = [];
     for (const [k, s] of Object.entries(ser)) {
-      const pts = [...s.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1), i0 = Math.max(0, pts.findIndex(p => p[0] >= cut) - 1); if (pts.findIndex(p => p[0] >= cut) < 0) continue;
+      const pts = [...s.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1);
+      if (C) {   // 고른 두 시점: 각 시점까지의 마지막 가격끼리 비교 (±3% 이상)
+        const at = t => { let v = null; for (const p of pts) { if (p[0] > t) break; v = p; } return v; }, pa = at(C.a), pb = at(C.b);
+        if (!pa || !pb || pa[1] === pb[1]) continue; const d = (pb[1] - pa[1]) / pa[1]; if (Math.abs(d) < 0.03) continue;
+        const [g, qty, ch] = k.split('|'), m = meta[g], dm = new Map(); for (const [at2, p] of pts) { const dd = at2.slice(0, 10); if (dd >= day14 && (!dm.has(dd) || p < dm.get(dd))) dm.set(dd, p); }
+        out.push({ ...m, qty, ch, a: pa[1], b: pb[1], lm: { at: pb[0], a: pa[1], b: pb[1], d }, flips: 0, spark: [...dm.values()] }); continue;
+      }
+      const i0 = Math.max(0, pts.findIndex(p => p[0] >= cut) - 1); if (pts.findIndex(p => p[0] >= cut) < 0) continue;
       const w = pts.slice(i0), mv = []; for (let i = 1; i < w.length; i++) { const d = (w[i][1] - w[i - 1][1]) / w[i - 1][1]; if (Math.abs(d) >= 0.03) mv.push({ at: w[i][0], a: w[i - 1][1], b: w[i][1], d }); }
       if (!mv.length) continue;
       const [g, qty, ch] = k.split('|'), m = meta[g], lm = mv[mv.length - 1], flips = mv.slice(1).filter((x, i) => Math.sign(x.d) !== Math.sign(mv[i].d)).length;
@@ -6422,7 +6436,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       out.push({ ...m, qty, ch, a: w[0][1], b: w[w.length - 1][1], lm, flips, spark: [...dm.values()] });
     }
     out.sort((x, y) => (y.own - x.own) || Math.abs(y.lm.d) - Math.abs(x.lm.d));
-    return { list: out, last };
+    return { list: out, last, ats, cut, C };
   }
   function hmSpark(v) {
     if (v.length < 2) return '';
@@ -6438,6 +6452,11 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     else {
       const pct = d => `<span class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${(d * 100).toFixed(1)}%</span>`;
       let h = `<div class="bar" style="margin-bottom:6px"><span class="trk-seg" id="hmSeg"><button type="button" class="btn small" data-a="0" aria-pressed="${!HM.all}">쿠팡 계열</button><button type="button" class="btn small" data-a="1" aria-pressed="${HM.all}">전체 채널</button></span><span class="muted" style="font-size:12px">자사 ${A.list.filter(x => x.own).length} · 경쟁사 ${A.list.filter(x => !x.own).length}건 · 품목군을 누르면 펼쳐집니다</span><span class="grow"></span><button type="button" class="btn small" id="hmAllOpen">${HM.openAll ? '모두 접기' : '모두 펴기'}</button></div>`;
+      { const n = {}, cnt = {}; for (const t of A.ats) { const dd = t.slice(0, 10); cnt[t] = (n[dd] = (n[dd] || 0) + 1); }
+        const nm = t => `${t.slice(5, 10).replace('-', '/')} ${t.slice(11)} (${cnt[t]}차)`, opts = sel => [...A.ats].reverse().map(t => `<option value="${esc(t)}"${t === sel ? ' selected' : ''}>${esc(nm(t))}</option>`).join('');
+        const a = A.C ? A.C.a : (A.ats.filter(t => t < A.cut).pop() || A.ats[0]), b = A.C ? A.C.b : A.last;
+        h += `<details class="hm-cmpd"${HM.cmpOpen ? ' open' : ''}><summary class="slc-t"><span class="slc-ar">${HM.cmpOpen ? '▾' : '▸'}</span> 비교 시점 고르기</summary><div class="hm-cmp bar"><label class="muted">기준 시점 <select data-hc="a">${opts(a)}</select></label><span class="muted">→</span><label class="muted">비교 시점 <select data-hc="b">${opts(b)}</select></label><button type="button" class="btn small" data-hcgo>조회</button><button type="button" class="btn small" data-hcdef${A.C ? '' : ' disabled'}>기본으로</button></div></details>`;
+        h += `<p class="hm-cmpl">${A.C ? `📌 <b>${esc(nm(A.C.a))} → ${esc(nm(A.C.b))}</b> 두 시점 가격 비교 · ±3% 이상` : `📌 기본: <b>${esc(nm(a))} 이후 → ${esc(nm(A.last))}</b> (최근 36시간) · 직전 차수 대비 ±3% 이상 바뀐 것`}</p>`; }
       const G = new Map(); for (const x of A.list) { if (!G.has(x.grp)) G.set(x.grp, []); G.get(x.grp).push(x); }
       h += A.list.length ? `<div class="tw"><table class="at pr-t hm-at"><thead><tr><th class="l">품목군 · 제품</th><th>입수</th><th class="l">채널</th><th>현재</th><th>마지막 변동</th><th class="l">메모</th><th>최근 2주</th></tr></thead><tbody>` +
         [...G].map(([g, L]) => { const open = HM.open[g] ?? false, own = L.filter(x => x.own).length, big = L.reduce((m, x) => Math.abs(x.lm.d) > Math.abs(m) ? x.lm.d : m, 0), wg = L.filter(x => x.flips).length;
@@ -6483,6 +6502,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     }).join('');
     el.innerHTML = rows + `<p class="muted" style="font-size:12px;margin:6px 0 0">기준 ${esc(last.d)} · 매일 09시 기록 · GitHub 용량은 하루 이틀 늦게 반영 · 월 1회 보고 정리 판단</p>`;
   }
+  $('hmAlert').addEventListener('click', e => { const t = e.target.closest('[data-hcgo],[data-hcdef]'); if (!t) return; if (t.hasAttribute('data-hcdef')) HM.cmp = null; else { const a = $('hmAlert').querySelector('[data-hc=a]').value, b = $('hmAlert').querySelector('[data-hc=b]').value; HM.cmp = a < b ? { a, b } : { a: b, b: a }; } HM.more = false; hmRender(); });   // 12/8 기준 시점 → 비교 시점
+  $('hmAlert').addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('hm-cmpd')) { HM.cmpOpen = e.target.open; const a = e.target.querySelector('.slc-ar'); if (a) a.textContent = e.target.open ? '▾' : '▸'; } }, true);
   $('hmAlert').addEventListener('click', e => { const s = e.target.closest('[data-a]'); if (s) { HM.all = s.dataset.a === '1'; HM.more = false; hmRender(); return; } if (e.target.id === 'hmAllOpen') { HM.openAll = !HM.openAll; for (const x of (hmAlerts() || { list: [] }).list) HM.open[x.grp] = HM.openAll; hmRender(); return; } const g = e.target.closest('[data-hg]'); if (g) { HM.open[g.dataset.hg] = !HM.open[g.dataset.hg]; hmRender(); } });
   $('hmLinks').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) navGo(b.dataset.nav); });
   $('hmRefresh').addEventListener('click', () => { HM.data = null; hmLoad(true); });
