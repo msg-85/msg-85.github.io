@@ -719,6 +719,10 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .batt .bx::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 5px; background: #8e8e93; border-radius: 0 1px 1px 0; }
 .batt .bx s { width: 4px; height: 8px; border-radius: 1px; background: #e5e5ea; text-decoration: none; }
 .batt .g .bx s.on { background: #34c759; } .batt .o .bx s.on { background: #ff9500; } .batt .r .bx s.on { background: #ff3b30; }
+/* 12/8 공유 정리: 공유는 팀 공유판(워크스페이스) 하나만 — 기존 공유하기(HTML·비밀번호 링크) 버튼 숨김 (코드는 백업으로 둠) */
+#trkShare, #shareBtn { display: none !important; }
+/* 공유판: 엑셀용 복사 · 인사이트 엑셀 받기도 없음 */
+body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 </style>
 <div class="app">
   <header class="top">
@@ -6710,7 +6714,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
 
   // ---------- 팀 공유판 (보기 전용 work space, 12/4) ----------
   // s/?id=… 가 비밀번호로 목록을 풀어 window.__LIVE = { view:'ws', id, files:{경로:{h,z,n}}, k(열쇠) } 로 넘김.
-  // 저장소 대신 s/d/<id>/<h>.json 봉인 파일을 필요할 때마다 받아 풀어서 씀. 쓰기 · 원본 받기 · 보내기 · 대화 · 도서관 · 스킬은 없음.
+  // 저장소 대신 /share/d/<id>/<h>.json (12/8 share 저장소) 봉인 파일을 필요할 때마다 받아 풀어서 씀. 쓰기 · 원본 받기 · 보내기 · 대화 · 도서관 · 스킬은 없음.
   let WS = null;
   const wsUnb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   async function wsFile(p) {
@@ -6748,8 +6752,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     navBuild();
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
     document.body.classList.add('nav'); $('side').hidden = false;
-    tab('home');
+    // 12/8: 파일 내려받기 전부 막음 (엑셀·pptx·html) — 사용자 「분석표 엑셀 내려받기 없앤 기준으로 공유」
+    const aClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) { toastWs('보기 전용 공유판이라 내려받기는 안 됩니다'); return; } return aClick.call(this); };
+    document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[download]'); if (a) { e.preventDefault(); e.stopPropagation(); toastWs('보기 전용 공유판이라 내려받기는 안 됩니다'); } }, true);
+    // 12/8: 캘린더 메뉴 링크가 바로 그 화면으로 열리게 (?tab=track · p:coupang · r:emart …)
+    const want = new URLSearchParams(location.search).get('tab');
+    if (want && NAV.some(n => n[0] === want)) navGo(want); else tab('home');
   }
+  function toastWs(t) { let d = document.getElementById('wsToast'); if (!d) { d = document.createElement('div'); d.id = 'wsToast'; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(28,28,30,.9);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:9999'; document.body.appendChild(d); } d.textContent = t; d.hidden = false; clearTimeout(d._t); d._t = setTimeout(() => { d.hidden = true; }, 2200); }
 
   // ---------- 실적표 슬라이서: 가격 추적처럼 위쪽 접히는 선택 칸 (12/4) ----------
   // 오른쪽 330px 기둥 대신 위에 「자료원: SAP 원장 ▾」 같은 알약 한 줄. 누르면 그 슬라이서만 펼쳐짐 (안의 버튼 · 찾기 · 끌어 고르기는 그대로).
