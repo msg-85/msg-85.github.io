@@ -104,6 +104,7 @@ body.nav #tabs { display: none !important; }
 #skPane { overflow: auto; }
 .lib-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .lib-t tr.lib-det td { background: var(--sheet); font-size: 13px; white-space: normal; line-height: 1.6; }
+.lib-t tr.lib-old td { opacity: .55; } .pill.lib-new { background: rgba(10,132,255,.14); color: #0a84ff; } .pill.lib-oldp { background: rgba(142,142,147,.16); color: #8e8e93; }
 .fc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .fc-kpi { border: 1px solid var(--line); background: var(--sheet); padding: 8px 12px; }
 .fc-kpi b { font-size: 20px; }
@@ -6351,11 +6352,11 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const I = (LIB.raw.items || []).filter(x => !x.hidden).slice().reverse(), nHid = (LIB.raw.items || []).filter(x => x.hidden).length, areas = [...new Set(I.map(x => x.area))].sort((a, b) => a.localeCompare(b, 'ko'));
       const q = LIB.q.trim().toLowerCase(), L = I.filter(x => (!LIB.area || x.area === LIB.area) && (!q || (x.no + ' ' + x.title + ' ' + x.note + ' ' + (x.cols || []).join(' ')).toLowerCase().includes(q)));
       const used = {}; for (const c of LIB.clean.items || []) for (const d of c.from || []) (used[d] = used[d] || []).push(c.no);
-      $('libBody').innerHTML = head('원본실', `분석용 원본 ${I.length}건 · 번호_제목 · 최신순 · 요청 · 예시 · 이전판 ${nHid}건은 목록에서 뺌 · 갱신 ${esc(LIB.raw.updated || '')}`) +
+      $('libBody').innerHTML = head('원본실', `분석용 원본 ${I.length}건 · 번호_제목 · 최신순 · 요청 · 예시 ${nHid}건은 목록에서 뺌 · 다시 올린 자료는 최신버전 / 구버전 표시 · 갱신 ${esc(LIB.raw.updated || '')}`) +
         `<div class="bar"><input id="libQ" type="search" placeholder="번호·제목·메모·열 이름 검색" value="${esc(LIB.q)}" style="min-width:240px"><span class="lib-chips">${['', ...areas].map(a => `<button type="button" class="btn small" data-area="${esc(a)}" aria-pressed="${a === LIB.area}">${esc(a || '전체')} <small>${a ? I.filter(x => x.area === a).length : I.length}</small></button>`).join('')}</span></div>` +
         `<div class="tw"><table class="at pr-t lib-t"><thead><tr><th class="l">번호_제목</th><th>올린 날</th><th>행 × 열</th><th>크기</th><th class="l">관련 업무</th><th class="l">정리실</th></tr></thead><tbody>` +
-        L.map(x => `<tr class="dr" data-id="${esc(x.id)}"><td class="l"><b>${esc(x.no)}</b>_${esc(x.title)}</td><td class="n">${esc(x.date.slice(2, 10))}</td><td class="n">${x.rows == null ? '–' : prW(x.rows)} × ${x.ncols || '–'}</td><td class="n">${kb(x.size || 0)}</td><td class="l">${esc(x.area)}</td><td class="l">${(used[x.no] || []).map(c => `<span class="pill">${c}</span>`).join(' ')}</td></tr>` +
-          (LIB.open[x.id] ? `<tr class="lib-det"><td colspan="6">${x.note ? `<div><b>요청 메모</b> ${esc(x.note)}</div>` : ''}<div><b>파일</b> ${(x.files || []).map(f => esc(f.name) + ' (' + kb(f.size || 0) + ')').join(', ')} · <span class="muted">inbox/${esc(x.id)}</span></div>${(x.cols || []).length ? `<div><b>열 ${x.ncols}개</b> <span class="muted">${esc(x.cols.join(' · '))}</span></div>` : ''}</td></tr>` : '')).join('') +
+        L.map(x => `<tr class="dr${x.ver === '구버전' ? ' lib-old' : ''}" data-id="${esc(x.id)}"><td class="l"><b>${esc(x.no)}</b>_${esc(x.title)}${x.ver === '최신버전' ? ` <span class="pill lib-new" title="${esc((x.of || []).join(', '))}를 대체">최신버전</span>` : ''}${x.ver === '구버전' ? ` <span class="pill lib-oldp">구버전 · ${esc(x.by || '')}로 대체됨</span>` : ''}${x.set ? ` <span class="pill">${esc(x.set)}</span>` : ''}</td><td class="n">${esc(x.date.slice(2, 10))}</td><td class="n">${x.rows == null ? '–' : prW(x.rows)} × ${x.ncols || '–'}</td><td class="n">${kb(x.size || 0)}</td><td class="l">${esc(x.area)}</td><td class="l">${(used[x.no] || []).map(c => `<span class="pill">${c}</span>`).join(' ')}</td></tr>` +
+          (LIB.open[x.id] ? `<tr class="lib-det"><td colspan="6">${x.ver ? `<div><b>버전</b> ${x.ver === '구버전' ? `구버전 → <b>${esc(x.by || '')}</b>로 대체됨` : `최신버전 (대체한 자료: ${esc((x.of || []).join(', '))})`}${x.vnote ? ' · ' + esc(x.vnote) : ''}</div>` : ''}${x.note ? `<div><b>요청 메모</b> ${esc(x.note)}</div>` : ''}<div><b>파일</b> ${(x.files || []).map(f => esc(f.name) + ' (' + kb(f.size || 0) + ')').join(', ')} · <span class="muted">inbox/${esc(x.id)}</span></div>${(x.cols || []).length ? `<div><b>열 ${x.ncols}개</b> <span class="muted">${esc(x.cols.join(' · '))}</span></div>` : ''}</td></tr>` : '')).join('') +
         `</tbody></table></div>${L.length ? '' : '<p class="muted">맞는 항목이 없습니다.</p>'}<p class="muted" style="font-size:13px">행을 누르면 요청 메모·파일·열 목록이 펼쳐집니다. 새로 올리시면 다음 번호로 자동 등록됩니다 (분류 기준표는 쌓인 뒤 다시 정리).</p>`;
     } else {
       const C = LIB.clean.items || [], R = new Map((LIB.raw.items || []).map(x => [x.no, x]));
@@ -6543,7 +6544,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       $('hmAlert').innerHTML = h;
     }
     const T = D.tasks && D.tasks.items || [];
-    const grp = ['결정', '진행', '대기', '예정', '아이디어'];
+    const grp = ['결정', '진행', '대기', '예정', '보류', '아이디어'];
     $('hmTask').innerHTML = T.length ? grp.map(s => { const l = T.filter(t => t.status === s); return l.length ? `<div class="hm-ts"><div class="sd-g" style="margin:6px 0 2px">${s === '결정' ? '결정 대기 (사용자)' : s}</div>${l.slice().sort((x, y) => (x.since || '9') < (y.since || '9') ? -1 : 1).map(t => `<div class="hm-t"><b>${esc(t.title)}</b>${t.who ? ` <span class="pill">${esc(t.who)}</span>` : ''}${hmAge(t)}${t.note ? `<div class="muted" style="font-size:13px">${esc(t.note)}</div>` : ''}</div>`).join('')}</div>` : ''; }).join('') + (D.tasks.updated ? `<p class="muted" style="font-size:12px;margin-top:6px">갱신 ${esc(D.tasks.updated)}</p>` : '')
       : '<p class="muted">등록된 업무가 없습니다.</p>';
   }
