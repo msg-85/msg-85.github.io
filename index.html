@@ -769,6 +769,7 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 .qa .btn[aria-pressed="true"] { background: #007aff !important; color: #fff !important; border-color: transparent !important; }
 .qa select { font-size: 13px; max-width: 360px; }
 .qa-warn { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,149,0,.1); font-size: 12.5px; }
+.qa-hit { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(52,199,89,.12); font-size: 12.5px; }
 .qa-f { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; border-top: .5px solid rgba(60,60,67,.12); padding-top: 8px; }
 .qa-f input { width: 100%; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: .5px solid rgba(60,60,67,.25); }
 .qa-sum { margin: 6px 0 0; font-size: 13px; color: #1c1c1e; }
@@ -6369,6 +6370,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // ---- 문답형 분석표 만들기 (12/8 사용자): 재료(레고) 고르기 → 범위 → 틀 → 기준 → 요청. library/materials.json ----
   // 요청은 대화([분석 연결 요청 · 문답])와 requests/anaLink/<stamp>.json 으로 감 → Claude가 분석표/실적표로 등록. 공유판에서는 숨김(분석 연결 메뉴 자체가 없음).
   const QA = { a: '', b: '', divs: [], m0: 1, m1: 12, agg: 'sum', frame: 'ana', fr: '제외', div: 'eok', note: '', title: '' };
+  const FRL = f => f === '포함' ? '운송비 차감 후' : '운송비 차감 전';   // 12/8 사용자: 포함/제외 → 차감 후/차감 전 (오해 방지)
+  // 이미 만든 결과 찾기 (12/8 사용자): 고른 재료의 원본 번호가 결과(links.json R-번호)의 데이터에 들어 있고 틀이 같으면 새로 만들지 말고 그 결과를 띄움
+  const qaSrc = x => (String(x.from || '').match(/[CD]-\d{3}/g) || []);
+  function qaMatch(A, B) { if (!A || !LIB.links) return []; const fr = QA.frame === 'ana' ? 'F-01' : 'F-02';
+    const CF = new Map(((LIB.clean && LIB.clean.items) || []).map(c => [c.no, c.from || []])), ex = r => { const s = new Set(r.data || []); for (const d of r.data || []) for (const f of CF.get(d) || []) s.add(f); return s; };   // 결과 데이터가 정리실(C-)이면 그 원본(D-)까지 포함
+    return (LIB.links.items || []).filter(r => { if (!r.open || r.frame !== fr) return false; const S = ex(r); return [A, B].filter(Boolean).every(x => qaSrc(x).some(d => S.has(d))); }); }
   function qaHtml(M) {
     const I = M.items || [], by = id => I.find(x => x.id === id), A = by(QA.a), B = by(QA.b);
     const opt = (v, none) => (none ? `<option value="">${none}</option>` : '') + I.map(x => `<option value="${x.id}"${x.id === v ? ' selected' : ''}>${esc(x.id)} ${esc(x.name)} (${esc(x.period)})</option>`).join('');
@@ -6378,7 +6385,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (A && B && !['포함', '제외'].some(frOk)) warn.push('⚠️ 두 재료의 운송비 기준이 달라서 공헌이익을 같은 기준으로 비교할 수 없어요');
     const pill = (k, v, t, on) => `<button type="button" class="btn small" data-qa="${k}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`;
     const ms = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"`);
-    const sum = A ? `${A.name}${B ? ' → ' + B.name : ''} · ${QA.divs.length ? QA.divs.join(', ') : '전 부문'} · ${QA.m0}~${QA.m1}월 ${QA.agg === 'sum' ? '누계' : '월평균'} · ${QA.frame === 'ana' ? '분석표' : '실적표'} · 공헌이익 운송비 ${QA.fr}` : '';
+    const sum = A ? `${A.name}${B ? ' → ' + B.name : ''} · ${QA.divs.length ? QA.divs.join(', ') : '전 부문'} · ${QA.m0}~${QA.m1}월 ${QA.agg === 'sum' ? '누계' : '월평균'} · ${QA.frame === 'ana' ? '분석표' : '실적표'} · 공헌이익 ${FRL(QA.fr)}` : '';
+    const hit = qaMatch(A, B);
     if (!QA.titleTouched) QA.title = A ? `${A.name.split(' · ')[0]}${B ? ' 대비 ' + B.name.split(' · ')[0] : ''}${QA.divs.length ? ' · ' + QA.divs.join(', ') : ''}` : '';
     return `<div class="lib-card qa"><div class="qa-h"><b>💬 문답으로 분석표 만들기</b> <span class="muted" style="font-size:12px">재료를 고르고 4가지만 답하면 기존 분석표 양식 그대로 만들어 드려요</span></div>
       <div class="qa-q"><span class="qa-n">1</span><div><b>무엇과 무엇을 비교할까요?</b><div class="bar"><label class="muted">기준 <select data-qs="a">${opt(QA.a, '— 재료 고르기 —')}</select></label><label class="muted">비교 <select data-qs="b">${opt(QA.b, '없음 (하나만 보기)')}</select></label></div></div></div>
@@ -6386,11 +6394,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         <label class="muted">기간 <select data-qs="m0">${ms.map((o, i) => o + (i + 1 === QA.m0 ? ' selected' : '') + `>${i + 1}월</option>`).join('')}</select> ~ <select data-qs="m1">${ms.map((o, i) => o + (i + 1 === QA.m1 ? ' selected' : '') + `>${i + 1}월</option>`).join('')}</select></label>
         ${pill('agg', 'sum', '누계', QA.agg === 'sum')}${pill('agg', 'avg', '월평균', QA.agg === 'avg')}</div></div></div>
       <div class="qa-q"><span class="qa-n">3</span><div><b>어떤 틀로 볼까요?</b><div class="bar">${pill('frame', 'ana', '분석표 (요약표 · 판정표 · INSIGHT · 브릿지)', QA.frame === 'ana')}${pill('frame', 'perf', '실적표 (슬라이서 · 월별 차트 · 자유 피벗)', QA.frame === 'perf')}</div></div></div>
-      <div class="qa-q"><span class="qa-n">4</span><div><b>기준은?</b><div class="bar"><span class="muted">공헌이익</span>${['제외', '포함'].map(f => `<button type="button" class="btn small" data-qa="fr" data-v="${f}" aria-pressed="${QA.fr === f}"${frOk(f) ? '' : ' disabled title="고른 재료에 이 기준 자료가 없어요"'}>운송비 ${f}</button>`).join('')}
+      <div class="qa-q"><span class="qa-n">4</span><div><b>기준은?</b><div class="bar"><span class="muted">공헌이익</span>${['제외', '포함'].map(f => `<button type="button" class="btn small" data-qa="fr" data-v="${f}" aria-pressed="${QA.fr === f}"${frOk(f) ? '' : ' disabled title="고른 재료에 이 기준 자료가 없어요"'}>${FRL(f)}</button>`).join('')}
         <span class="muted">금액</span>${pill('dv', 'eok', '억원', QA.div === 'eok')}${pill('dv', 'mil', '백만원', QA.div === 'mil')}</div></div></div>
       ${warn.length ? `<div class="qa-warn">${warn.join('<br>')}</div>` : ''}
       <div class="qa-f"><label class="muted" style="flex:1">제목 <input type="text" id="qaTitle" value="${esc(QA.title)}" placeholder="재료를 고르면 자동으로 채워져요"></label><label class="muted" style="flex:1">추가 요청 <input type="text" id="qaNote" value="${esc(QA.note)}" placeholder="예) 커피믹스만 따로, 채널은 쿠팡·이마트"></label>
-        <button type="button" class="btn primary" id="qaGo"${A ? '' : ' disabled'}>만들어 주세요</button></div>
+        ${hit.length ? '' : `<button type="button" class="btn primary" id="qaGo"${A ? '' : ' disabled'}>만들어 주세요</button>`}</div>
+      ${hit.length ? `<div class="qa-hit">✅ 이미 만든 결과가 있어요 — 새로 만들지 않고 여기서 보시면 돼요 (기간 · 부문은 결과 화면의 선택 칸으로 좁혀 보기)<div class="bar" style="margin-top:6px">${hit.map(r => `<button type="button" class="btn primary small" data-open="${esc(r.id)}">${esc(r.id)} ${esc(r.title)} 결과 보기</button>`).join('')}<button type="button" class="btn small" id="qaGo">조건이 달라서 그래도 새로 요청</button></div></div>` : ''}
       ${sum ? `<p class="qa-sum">📋 ${esc(sum)}</p>` : ''}<p class="muted" id="qaMsg" style="font-size:12.5px;margin:4px 0 0"></p></div>`;
   }
   function qaDraw() { const box = $('qaBox'); if (box && LIB.mat) box.innerHTML = qaHtml(LIB.mat); }
@@ -6406,7 +6415,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const I = LIB.mat.items || [], A = I.find(x => x.id === QA.a), B = I.find(x => x.id === QA.b); if (!A) return;
       const stamp = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
       const spec = { stamp, title: QA.title, a: A.id, b: B ? B.id : null, divs: QA.divs, months: [QA.m0, QA.m1], agg: QA.agg, frame: QA.frame, freight: QA.fr, unit: QA.div, note: QA.note };
-      const t = `[분석 연결 요청 · 문답] ${QA.title}\n· 기준: ${A.id} ${A.name}${B ? `\n· 비교: ${B.id} ${B.name}` : ''}\n· 범위: ${QA.divs.length ? QA.divs.join(', ') : '전 부문'} · ${QA.m0}~${QA.m1}월 ${QA.agg === 'sum' ? '누계' : '월평균'}\n· 틀: ${QA.frame === 'ana' ? '분석표' : '실적표'} · 공헌이익 운송비 ${QA.fr} · ${QA.div === 'eok' ? '억원' : '백만원'}${QA.note ? '\n· 추가: ' + QA.note : ''}\n(requests/anaLink/${stamp}.json)`;
+      const t = `[분석 연결 요청 · 문답] ${QA.title}\n· 기준: ${A.id} ${A.name}${B ? `\n· 비교: ${B.id} ${B.name}` : ''}\n· 범위: ${QA.divs.length ? QA.divs.join(', ') : '전 부문'} · ${QA.m0}~${QA.m1}월 ${QA.agg === 'sum' ? '누계' : '월평균'}\n· 틀: ${QA.frame === 'ana' ? '분석표' : '실적표'} · 공헌이익 ${FRL(QA.fr)} · ${QA.div === 'eok' ? '억원' : '백만원'}${QA.note ? '\n· 추가: ' + QA.note : ''}\n(requests/anaLink/${stamp}.json)`;
       e.target.disabled = true; $('qaMsg').textContent = '보내는 중…';
       try {
         await api(`/contents/requests/anaLink/${stamp}.json`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(spec, null, 1)) }) });
