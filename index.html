@@ -822,6 +822,9 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   #side .sd-i, #side .sd-i.l0 { width: auto; margin: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
   #side .sd-sg2 { display: none !important; }
 }
+/* 12/8 보유 현황: 다른 구분과 같은 값(겹침)은 흐리게 */
+.cov-t td.cv.dup, .cv-k.dup { opacity: .35; }
+.cov-t tr.cv-l0 th { font-weight: 700; } .cov-t tr.cv-l1 th { font-weight: 600; }
 </style>
 <div class="app">
   <header class="top">
@@ -6352,36 +6355,36 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       catch (e) { $('libBody').innerHTML = `<p class="err">보유현황을 불러오지 못했습니다. ${esc(e.message || '')}</p>`; return; }
       LIB.covOpen = LIB.covOpen || {}; LIB.covSrc = LIB.covSrc || '';
     }
-    const J = LIB.cov, Y = J.years, srcs = [...new Set(J.rows.map(r => r.src))];
+    // 12/8 사용자: 자료원 구분(SAP 실적 · 계획(롤링 + 계획) · 셀아웃) › 부문 › 팀 › 자료원. 겹치는 칸(26년 1~9월 = SAP 실적)은 흐리게, 설명은 한 줄로.
+    const J = LIB.cov, Y = J.years, grps = J.rows.filter(r => r.lv === 0).map(r => r.path[0]), K = r => r.path.join('|');
     const eok = v => (v / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '억';
-    const vis = J.rows.filter(r => (!LIB.covSrc || r.src === LIB.covSrc) && (r.lv === 0 || (r.lv === 1 && LIB.covOpen[r.src]) || (r.lv === 2 && LIB.covOpen[r.src] && LIB.covOpen[r.src + '|' + r.div])));
-    const cellsOf = r => Y.flatMap(y => r.cells[y]);
+    const vis = J.rows.filter(r => (!LIB.covSrc || r.path[0] === LIB.covSrc) && r.path.slice(0, -1).every((_, i) => LIB.covOpen[r.path.slice(0, i + 1).join('|')]));
     const row = r => {
-      const a = cellsOf(r), first = a.findIndex(v => v != null), last = a.length - 1 - [...a].reverse().findIndex(v => v != null);
-      const key = r.lv === 0 ? r.src : r.src + '|' + r.div, kids = r.lv < 2, open = r.lv === 0 ? LIB.covOpen[r.src] : LIB.covOpen[key];
-      const name = r.lv === 0 ? r.src : r.lv === 1 ? r.div : r.team;
+      const a = Y.flatMap(y => r.cells[y]), first = a.findIndex(v => v != null), last = a.length - 1 - [...a].reverse().findIndex(v => v != null);
+      const key = K(r), kids = !r.leaf, open = LIB.covOpen[key], name = r.path[r.path.length - 1], srcName = r.lv === 3 ? name : r.only;
       const td = a.map((v, i) => {
-        const y = Y[Math.floor(i / 12)], m = i % 12 + 1, rk = r.lv === 2 && J.recon ? J.recon[r.team + '|20' + y + '년 ' + String(m).padStart(2, '0') + '월'] : null;   // 12/8: 부문 › 팀 › 자료원 — 맞춤 표시는 자료원 줄에서
-        if (v == null) return `<td class="cv ${first >= 0 && i > first && i < last ? 'gap' : 'no'}"${first >= 0 && i > first && i < last ? ` title="${y}년 ${m}월 빠짐"` : ''}>${first >= 0 && i > first && i < last ? '✕' : ''}</td>`;
-        return `<td class="cv ${v === 0 ? 'zero' : 'ok'}" title="${esc(name)} · ${y}년 ${m}월 · ${r.agg ? `자료가 있는 자료원 ${v}개 (자료원끼리 더하지 않음)` : `총매출 ${eok(v)}${rk != null ? (rk ? ' · 원본 합계와 맞음' : ' · 원본 합계와 차이 있음') : ''}`}">${!r.agg && v === 0 ? '0' : '✓'}</td>`;
+        const y = Y[Math.floor(i / 12)], m = i % 12 + 1, inner = first >= 0 && i > first && i < last;
+        if (v == null) return `<td class="cv ${inner ? 'gap' : 'no'}"${inner ? ` title="${y}년 ${m}월 빠짐"` : ''}>${inner ? '✕' : ''}</td>`;
+        const rk = r.leaf && J.recon ? J.recon[srcName + '|20' + y + '년 ' + String(m).padStart(2, '0') + '월'] : null, dup = r.dup && (r.dup[y] || []).includes(m);
+        return `<td class="cv ${v === 0 && !r.agg ? 'zero' : 'ok'}${dup ? ' dup' : ''}" title="${esc(name)} · ${y}년 ${m}월 · ${r.agg ? `자료 있는 자료원 ${v}개` : `총매출 ${eok(v)}${rk != null ? (rk ? ' · 원본 합계와 맞음' : ' · 원본 합계와 차이') : ''}`}${dup ? ' · ' + esc(r.dupNote || '') : ''}">${!r.agg && v === 0 ? '0' : '✓'}</td>`;
       }).join('');
-      return `<tr class="cv-l${r.lv}"><th class="l"${kids ? ` data-cov="${esc(key)}" style="cursor:pointer"` : ''}>${'&nbsp;&nbsp;&nbsp;'.repeat(r.lv)}${kids ? (open ? '▾ ' : '▸ ') : '· '}${esc(name)}</th>${td}</tr>`;
+      return `<tr class="cv-l${r.lv}"><th class="l"${kids ? ` data-cov="${esc(key)}" style="cursor:pointer"` : ''}>${'&nbsp;&nbsp;&nbsp;'.repeat(r.lv)}${kids ? (open ? '▾ ' : '▸ ') : '· '}${esc(name)}${r.lv === 0 && r.only ? ` <small class="sd-paren">(${esc(r.only)})</small>` : ''}</th>${td}</tr>`;
     };
-    const head = `<tr><th class="l" rowspan="2">부문 › 팀 › 자료원</th>${Y.map(y => `<th colspan="12">${y}년</th>`).join('')}</tr><tr>${Y.map(() => Array.from({ length: 12 }, (_, i) => `<th class="cvm">${i + 1}</th>`).join('')).join('')}</tr>`;
-    $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 보유 현황</h2><span class="grow muted" style="font-size:13px">기준: ${esc(J.base)} · 갱신 ${esc(J.updated)}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>
-      <div class="bar cov-pick"><span class="lib-chips">${['', ...srcs].map(s => `<button type="button" class="btn small" data-covsrc="${esc(s)}" aria-pressed="${LIB.covSrc === s}">${esc(s || '전체 부문')}</button>`).join('')}</span>
+    const head = `<tr><th class="l" rowspan="2">구분 › 부문 › 팀 › 자료원</th>${Y.map(y => `<th colspan="12">${y}년</th>`).join('')}</tr><tr>${Y.map(() => Array.from({ length: 12 }, (_, i) => `<th class="cvm">${i + 1}</th>`).join('')).join('')}</tr>`;
+    $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 보유 현황</h2><span class="grow muted" style="font-size:12.5px">갱신 ${esc(J.updated)}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>
+      <div class="bar cov-pick"><span class="lib-chips">${['', ...grps].map(s => `<button type="button" class="btn small" data-covsrc="${esc(s)}" aria-pressed="${LIB.covSrc === s}">${esc(s ? s.replace(/^\d\.\s*/, '') : '전체')}</button>`).join('')}</span>
         <button type="button" class="btn small" data-covall>모두 펼치기</button><button type="button" class="btn small" data-covnone>모두 접기</button></div>
-      <p class="muted" style="font-size:12.5px;margin:4px 0">✓ 자료 있음 (마우스 올리면 총매출) · <span class="cv-k gap">✕</span> 앞뒤 달은 있는데 빠진 달 · <span class="cv-k zero">0</span> 행은 있으나 매출 0 · 빈 칸 = 자료 없음 · 부문을 누르면 팀 → 자료원으로 펼쳐집니다 (부문 · 팀 줄의 ✓는 그 달 자료가 있는 자료원이 하나라도 있다는 뜻, 금액은 자료원 줄에서). ${esc(J.note || '')}</p>
+      <p class="muted" style="font-size:12px;margin:4px 0">✓ 있음 · <span class="cv-k gap">✕</span> 빠진 달 · <span class="cv-k zero">0</span> 매출 0 · <span class="cv-k dup">✓</span> 다른 구분과 같은 값 · 금액은 마우스를 올리면 보여요</p>
       <div class="tw cov-w"><table class="at cov-t"><thead>${head}</thead><tbody>${vis.map(row).join('')}</tbody></table></div>
-      ${(J.pending || []).length ? `<h3 class="pr-sec">아직 원장에 안 들어간 자료 <small class="muted">(올려두셨지만 위 체크표에는 없음)</small></h3><ul class="cov-pend">${J.pending.map(p => `<li><b>${esc(p.no)}</b>_${esc(p.title)} — <span class="muted">${esc(p.why)}</span></li>`).join('')}</ul>` : ''}`;
-    slicerFold(document.querySelector('#libBody .cov-pick'), 'cov', { label: '부문 고르기' });
+      ${(J.pending || []).length ? `<h3 class="pr-sec">아직 안 들어간 자료</h3><ul class="cov-pend">${J.pending.map(p => `<li><b>${esc(p.no)}</b>_${esc(p.title)} — <span class="muted">${esc(p.why)}</span></li>`).join('')}</ul>` : ''}`;
+    slicerFold(document.querySelector('#libBody .cov-pick'), 'cov', { label: '구분 고르기' });
   }
   $('libBody').addEventListener('click', e => {
     if (LIBMODE !== 'libCov') return;
     const t = e.target.closest('[data-cov],[data-covsrc],[data-covall],[data-covnone]'); if (!t) return;
     if (t.dataset.cov != null) { LIB.covOpen[t.dataset.cov] = !LIB.covOpen[t.dataset.cov]; }
     else if (t.dataset.covsrc != null) LIB.covSrc = t.dataset.covsrc;
-    else if (t.hasAttribute('data-covall')) { for (const r of LIB.cov.rows) if (r.lv < 2) LIB.covOpen[r.lv === 0 ? r.src : r.src + '|' + r.div] = true; }
+    else if (t.hasAttribute('data-covall')) { for (const r of LIB.cov.rows) if (!r.leaf) LIB.covOpen[r.path.join('|')] = true; }
     else LIB.covOpen = {};
     covRender();
   });
