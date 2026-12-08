@@ -799,6 +799,29 @@ body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
 .lib-cc { padding: 8px 12px; margin: 4px 0; }
 .lib-ch { cursor: pointer; font-size: 14px; }
 .lib-cd { margin-top: 6px; padding-left: 14px; }
+/* 12/8 사용자 견본(20261208-153800) 구조 + 기존 색상 톤 유지: 대분류 큰 줄 + 오른쪽 ⌄ 접기, 부문 = 작은 회색 소제목, 항목 = 들여쓴 글씨, 큰 글씨로 시인성 */
+body.nav .app { grid-template-columns: 212px minmax(0, 1fr); }
+body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
+#side .sd-g.sd-fold { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 12px); margin: 0 6px; padding: 12px 12px; font-size: 15px; font-weight: 700; letter-spacing: 0; color: #1c1c1e; border: 1px solid transparent; border-bottom-color: rgba(60,60,67,.12); border-radius: 0; background: none; text-align: left; }
+#side .sd-g.sd-fold:hover { background: rgba(120,120,128,.08); }
+#side .sd-g.sd-fold.cur { border: 1.5px solid #3b6cff; border-radius: 8px; color: #2a4fd6; }
+#side .sd-g[aria-expanded="true"] { border-bottom-color: transparent; }
+#side .sd-ch { flex: none; width: 7px; height: 7px; margin: 0 4px 3px 8px; border-right: 1.5px solid #8e8e93; border-bottom: 1.5px solid #8e8e93; transform: rotate(45deg); transition: transform .15s; }
+#side .sd-g[aria-expanded="true"] .sd-ch { transform: rotate(-135deg); margin-bottom: -3px; }
+#side .sd-gt { min-width: 0; }
+#side .sd-paren { font-size: 11px; font-weight: 500; color: #8e8e93; opacity: 1; }
+#side .sd-sg2 { font-size: 12px; font-weight: 700; color: #8e8e93; margin: 10px 18px 2px; }
+#side .sd-i { display: block; width: calc(100% - 12px); margin: 1px 6px; color: #1c1c1e; font-size: 14px; padding: 8px 12px 8px 28px; border-radius: 8px; }
+#side .sd-i.l0 { font-size: 15px; font-weight: 700; padding: 12px 12px; border-bottom: 1px solid rgba(60,60,67,.12); border-radius: 0; }
+#side .sd-i:hover:not(:disabled) { background: rgba(120,120,128,.1); }
+#side .sd-i[aria-current="true"] { color: #fff; font-weight: 700; }
+#side .sd-i:disabled { color: #aeaeb2; opacity: 1; }
+#side .sd-i[hidden], #side .sd-sg2[hidden] { display: none; }
+@media (max-width: 700px) {
+  body.nav #side:not([hidden]) { padding: 4px; gap: 4px; }
+  #side .sd-i, #side .sd-i.l0 { width: auto; margin: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  #side .sd-sg2 { display: none !important; }
+}
 </style>
 <div class="app">
   <header class="top">
@@ -6277,40 +6300,36 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
 
   // ---------- 좌측 메뉴 (대·중·소) + 홈 대시보드 + 데이터 도서관 자리 ----------
   const NAV = [
-    ['home', '🏠 홈', 0],
+    ['home', '홈', 0],
     ['g', '데이터 인아웃'], ['send', '보내기', 1], ['read', '답장 보기', 1],
     ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1], ['libCov', '보유 현황', 1], ['libStore', '저장소 용량', 1],
     ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['perf', '실적표', 1],
-    // 12/8 사용자: 가격 추적 · 수익율 분석 · 판매 예측 · 월간 비용 예측을 같은 단계로, 수익율 · 예측은 부문 › 채널 (나중에 부문 합계), 행사 캘린더는 가격 추적 묶음
-    ['g', '업무'], ['track', '가격 추적', 1], ['cal', '행사 캘린더 ↗', 2],
-    ['sg', '수익율 분석 (POS 기준)'], ['sg2', '03.E커머스'], ['p:coupang', '쿠팡', 3], ['sg2', '02.유통'], ['r:emart', '이마트', 3], ['r:lotte', '롯데마트', 3], ['r:nh', '농협', 3],
-    ['sg', '판매 예측 (POS 기준)'], ['sg2', '03.E커머스'], ['fc', '쿠팡', 3], ['sg2', '02.유통'], ['fcOff', '이마트 · 롯데마트 · 농협', 3, 1],
-    ['sg', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 2, 1],
+    // 12/8 사용자: 가격 추적 · 수익율 분석 · 판매 예측 · 월간 비용 예측을 같은 단계(대분류)로, 수익율 · 예측은 부문(회색 소제목) › 채널, 행사 캘린더는 가격 추적 묶음
+    ['g', '가격 추적'], ['track', '가격 추적', 1], ['cal', '행사 캘린더 ↗', 1],
+    ['g', '수익율 분석 (POS 기준)'], ['sg2', '03.E커머스'], ['p:coupang', '쿠팡', 1], ['sg2', '02.유통'], ['r:emart', '이마트', 1], ['r:lotte', '롯데마트', 1], ['r:nh', '농협', 1],
+    ['g', '판매 예측 (POS 기준)'], ['sg2', '03.E커머스'], ['fc', '쿠팡', 1], ['sg2', '02.유통'], ['fcOff', '이마트 · 롯데마트 · 농협', 1, 1],
+    ['g', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 1, 1],
     ['g', '기타'], ['skills', '스킬 트리', 1],
   ];
   let NAVCUR = 'home', LIBMODE = 'libRaw';
-  // 12/8 사용자 톤앤매너: 단계(대 › 중 › 소) 메뉴는 접기/펴기, 괄호 ( ) 꼬리말은 작은 글씨로 한 줄에. 접힘 상태는 이 브라우저에 기억.
-  // 기본: 대분류(g)는 펼침, 중분류(sg)는 지금 보는 화면이 들어 있는 것만 펼침. 사용자가 누르면 그 상태를 기억.
-  const NAVC_KEY = 'dw-nav-fold'; let NAVC = {}; try { NAVC = JSON.parse(localStorage.getItem(NAVC_KEY) || '{}'); } catch (e) {}
+  // 12/8 사용자 견본(20261208-153800) 톤앤매너: 어두운 왼쪽 메뉴 · 대분류는 큰 줄 + 오른쪽 ⌄/⌃ 로 접기 · 그 안의 부문은 작은 회색 소제목 · 괄호 ( ) 꼬리말은 작게 한 줄.
+  // 기본: 지금 보는 화면이 든 대분류만 펼침. 사용자가 누른 상태는 이 브라우저에 기억.
+  const NAVC_KEY = 'dw-nav-fold2'; let NAVC = {}; try { NAVC = JSON.parse(localStorage.getItem(NAVC_KEY) || '{}'); } catch (e) {}
   const navT = t => esc(t).replace(/\s*\(([^)]*)\)\s*$/, ' <small class="sd-paren">($1)</small>');
+  const navGroupOf = id => { let g = ''; for (const n of NAV) { if (n[0] === 'g') g = n[1]; else if (n[0] === id) return g; } return ''; };
   function navBuild() {
-    let g = '', sg = '', sg2 = ''; const rows = [];
-    const has = (from, stop) => { for (let i = from + 1; i < NAV.length && !stop(NAV[i][0]); i++) if (NAV[i][0] === NAVCUR) return true; return false; };
-    NAV.forEach(([id, t, lv, dis], i) => {
-      if (id === 'g') { g = 'g:' + t; sg = sg2 = ''; rows.push({ k: g, h: 'g', t, open: NAVC[g] !== undefined ? NAVC[g] : true, par: [] }); return; }
-      if (id === 'sg') { sg = 'sg:' + g + '/' + t; sg2 = ''; rows.push({ k: sg, h: 'sg', t, open: NAVC[sg] !== undefined ? NAVC[sg] : has(i, x => x === 'g' || x === 'sg'), par: [g] }); return; }
-      if (id === 'sg2') { sg2 = 'sg2:' + sg + '/' + t; rows.push({ k: sg2, h: 'sg2', t, open: NAVC[sg2] !== undefined ? NAVC[sg2] : true, par: [g, sg].filter(Boolean) }); return; }
-      if (lv <= 1 && !dis) sg = sg2 = '';   // 중분류 밖의 일반 항목 (가격 추적 등)
-      rows.push({ id, t, lv, dis, par: [g, sg, lv >= 3 ? sg2 : ''].filter(Boolean) });
-    });
-    const open = {}; for (const r of rows) if (r.k) open[r.k] = r.open;
-    $('side').innerHTML = rows.map(r => { const hid = r.par.some(p => open[p] === false) ? ' hidden' : '';
-      if (r.h) return `<button type="button" class="sd-${r.h} sd-fold" data-fold="${esc(r.k)}" aria-expanded="${r.open}"${hid}><span class="sd-ar">${r.open ? '▾' : '▸'}</span> ${navT(r.t)}</button>`;
-      return `<button type="button" class="sd-i l${r.lv || 0}" data-nav="${r.id}"${r.dis ? ' disabled title="준비 중"' : ''}${hid}>${navT(r.t)}</button>`; }).join('');
+    const cg = navGroupOf(NAVCUR); let g = '', open = true; const out = [];
+    for (const [id, t, lv, dis] of NAV) {
+      if (id === 'g') { g = t; open = NAVC[g] !== undefined ? NAVC[g] : g === cg; out.push(`<button type="button" class="sd-g sd-fold${g === cg ? ' cur' : ''}" data-fold="${esc(g)}" aria-expanded="${open}"><span class="sd-gt">${navT(t)}</span><span class="sd-ch"></span></button>`); continue; }
+      const hid = g && !open ? ' hidden' : '';
+      if (id === 'sg2') { out.push(`<div class="sd-sg2"${hid}>${esc(t)}</div>`); continue; }
+      out.push(`<button type="button" class="sd-i ${g ? 'l1' : 'l0'}" data-nav="${id}"${dis ? ' disabled title="준비 중"' : ''}${hid}>${navT(t)}</button>`);
+    }
+    $('side').innerHTML = out.join('');
     navMark();
   }
   $('side').addEventListener('click', e => { const f = e.target.closest('[data-fold]'); if (!f) return; const k = f.dataset.fold; NAVC[k] = f.getAttribute('aria-expanded') !== 'true'; try { localStorage.setItem(NAVC_KEY, JSON.stringify(NAVC)); } catch (x) {} navBuild(); });
-  function navMark() { for (const b of $('side').querySelectorAll('[data-nav]')) b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); }
+  function navMark() { const cg = navGroupOf(NAVCUR); if (cg && NAVC[cg] === false) { NAVC[cg] = true; return navBuild(); } let hid = false; for (const b of $('side').querySelectorAll('[data-nav]')) { b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); if (b.dataset.nav === NAVCUR && b.hidden) hid = true; } for (const f of $('side').querySelectorAll('.sd-g')) f.classList.toggle('cur', f.dataset.fold === cg); if (hid) navBuild(); }
   function navGo(id) {
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
