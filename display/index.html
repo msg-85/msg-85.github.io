@@ -250,7 +250,7 @@ function foldBox(host, key, summary) {
 //  · 점포는 채널(홈플러스 · 이마트 · GS슈퍼 …) 단위로 합치고 점포명은 하위로. 여러 점포에 겹치는 품목은 1개로 셈
 //  · 겹친 품목의 금액 = 진열 줄수가 가장 많은 점포 기준 (줄수가 없으면 가장 많이 나온 가격)
 const GROUP_MIN = 12;
-const V = Object.assign({ mode: 'cmp', ch: '', stores: [], date: '', cat1: [], maker: [], on: [], loc: [], q: '', cols: 'ch' }, LS.get('v3', {}));
+const V = Object.assign({ mode: 'cmp', round: '', base: '', ch: '', stores: [], date: '', cat1: [], maker: [], on: [], loc: [], q: '', cols: 'ch' }, LS.get('v3', {}));
 const saveV = () => LS.set('v3', V);
 const openG = new Set(LS.get('openG', []));
 const sortKo = m => [...m].sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'ko'));
@@ -298,7 +298,7 @@ const rateH = (a, b) => b ? `<b>${a}</b><span class="muted">/${b}</span> <span c
 const MISSING = P => ({ p: P.id, P, missing: true, on: '', locs: [], lines: null, n: null, e: null, ev: '', src: [], rep: null });
 async function renderView() {
   const main = $('#main');
-  const RS = roundsAll(); if (!RS.includes(V.round)) V.round = RS[0] || ''; if (V.base === V.round || (V.base && !RS.includes(V.base))) V.base = '';
+  const RS = roundsAll(); if (!RS.includes(V.round)) V.round = RS[0] || ''; if (!V.base || V.base === V.round || !RS.includes(V.base)) V.base = '';
   const chs = chList(); if (!chs.length) { main.innerHTML = '<div class="card empty">아직 조사 데이터가 없어요.</div>'; return; }
   if (!['cmp', 'maker', 'store'].includes(V.mode)) V.mode = 'cmp';
   if (!chs.includes(V.ch)) V.ch = chs[0];
