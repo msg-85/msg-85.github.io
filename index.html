@@ -160,6 +160,15 @@ body.nav #tabs { display: none !important; }
 .pr-t tr.prsub td { color: var(--muted); font-size: 13px; }
 .pr-inbar { flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .pr-pick select { max-width: 100%; }
+.pr-skuw { position: relative; display: inline-block; max-width: 100%; }
+.pr-skub { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 0.5px solid rgba(60,60,67,.18); background: rgba(118,118,128,.12); color: inherit; cursor: pointer; }
+.pr-skub.sel { background: #007aff; color: #fff; }
+.pr-skub:focus-visible { outline: 2px solid #007aff; outline-offset: 2px; }
+.pr-skupop { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: min(440px, 90vw); background: #fff; color: #1c1c1e; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.18); border: 0.5px solid rgba(60,60,67,.18); padding: 8px; }
+.pr-skupop input[type=search] { width: 100%; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; border: 0.5px solid rgba(60,60,67,.25); font: inherit; font-size: 13px; }
+.pr-skupop .act { display: flex; gap: 12px; align-items: center; font-size: 12px; margin: 6px 2px; } .pr-skupop .act a { color: #007aff; cursor: pointer; }
+.pr-skupop .lst { max-height: 320px; overflow: auto; } .pr-skupop label { display: block; padding: 5px 6px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.pr-skupop label:hover, .pr-skupop label:focus-within { background: rgba(0,122,255,.10); }
 #prSeg button[aria-pressed="true"] { background: var(--s4); border-color: var(--s4); color: #fff; }
 @media (max-width: 900px) { .pr-det { grid-template-columns: 1fr; } }
 .trk-t td { text-align: right; font-family: var(--mono); vertical-align: top; }
@@ -1028,7 +1037,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       <button class="btn" id="prRefresh" type="button">새로고침</button>
     </div>
     <p class="err" id="prErr" hidden></p>
-    <div class="bar pr-pick"><select id="prBig" aria-label="대분류"></select><select id="prSub" aria-label="소분류"></select><select id="prPgSel" aria-label="가격구분"></select><select id="prSku" aria-label="SKU" style="max-width:420px"></select></div>
+    <div class="bar pr-pick"><select id="prBig" aria-label="대분류"></select><select id="prSub" aria-label="소분류"></select><select id="prPgSel" aria-label="가격구분"></select><span id="prSkuW" class="pr-skuw"><button type="button" id="prSku" class="pr-skub" aria-label="SKU (여러 개 고르기)">SKU 전체 ▾</button></span></div>
       <div class="muted pr-now" id="prNow"></div>
     </div>
     <h3 class="pr-sec">기존 수익 현황 <small class="muted">셀아웃 기준 · 판 만큼 납품했다면</small></h3>
@@ -6035,10 +6044,10 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // ---------- 수익율 점검 (채널별 셀아웃 수익 구조 · 의사결정용 시뮬레이션) ----------
   // data: price-data profit/<key>.json { channel, key, rates{ct:[DA,xd,PD,기준PPM,기준NGM]}, g2{rate,pool,get}, skus[], months[{ym,label,days,full,g2perS,rows{sku:[q,gmv,add,post]}}] }
   // 단위 = SAP 1개 (캔·개). 위 = 기존 수익 현황 (최근 1개월 | 최근 6개월 월평균), 아래 = 계약 구조로 ASP·수량을 바꿔 본 결과
-  const PR = { list: null, key: null, data: null, loading: null, big: '', sub: '', pg: '', sku: '', base: '1', inp: { p: '', q: '', c: '', e: '', d: '' } };
+  const PR = { list: null, key: null, data: null, loading: null, big: '', sub: '', pg: '', sku: '', skus: [], base: '1', inp: { p: '', q: '', c: '', e: '', d: '' } };
   const PR_KEY = 'data-window-profit';
-  try { const o = JSON.parse(localStorage.getItem(PR_KEY) || '{}'); for (const k of ['key', 'big', 'sub', 'pg', 'sku', 'base']) if (o[k] != null) PR[k] = o[k]; } catch (e) {}
-  const prSave = () => { try { localStorage.setItem(PR_KEY, JSON.stringify({ key: PR.key, big: PR.big, sub: PR.sub, pg: PR.pg, sku: PR.sku, base: PR.base })); } catch (e) {} };
+  try { const o = JSON.parse(localStorage.getItem(PR_KEY) || '{}'); for (const k of ['key', 'big', 'sub', 'pg', 'skus', 'base']) if (o[k] != null) PR[k] = o[k]; if (!Array.isArray(PR.skus)) PR.skus = []; if (o.sku && !PR.skus.length) PR.skus = [o.sku]; } catch (e) {}
+  const prSave = () => { try { localStorage.setItem(PR_KEY, JSON.stringify({ key: PR.key, big: PR.big, sub: PR.sub, pg: PR.pg, skus: PR.skus, base: PR.base })); } catch (e) {} };
   const prW = v => v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString();
   const prM = v => v == null || !isFinite(v) ? '–' : (Math.round(v / 1e5) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const prP = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v * 100).toFixed(d) + '%';
@@ -6075,7 +6084,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   }
   const prPkN = s => { const m = s.match(/(\d+)(?:\*(\d+))?\uC785$/); return m ? +m[1] * (+(m[2] || 1)) + (m[2] ? 0.5 : 0) : 0; };
   const prPgSort = (a, b) => (parseFloat(a.replace(/^\d\uB2E8\uACC4\s*/, '')) || 0) - (parseFloat(b.replace(/^\d\uB2E8\uACC4\s*/, '')) || 0) || a.replace(/\s*[\d*]+\uC785$/, '').localeCompare(b.replace(/\s*[\d*]+\uC785$/, '')) || prPkN(a) - prPkN(b);
-  function prScope() { return PR.data.skus.filter(s => (!PR.big || s.big === PR.big) && (!PR.sub || s.sub === PR.sub) && (!PR.pg || prPg(s) === PR.pg) && (!PR.sku || s.sku === PR.sku)); }
+  function prScope() { return PR.data.skus.filter(s => (!PR.big || s.big === PR.big) && (!PR.sub || s.sub === PR.sub) && (!PR.pg || prPg(s) === PR.pg) && (!PR.skus.length || PR.skus.includes(s.sku))); }
   // monthly average per SKU over the last n months → [{ s, q, gmv, add, post }]
   function prAgg(n) {
     const ms = prMonths(n), k = ms.length || 1, out = [];
@@ -6119,19 +6128,42 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const pgs = [...new Set(pool.filter(s => (!PR.big || s.big === PR.big) && (!PR.sub || s.sub === PR.sub)).map(prPg))].sort(prPgSort);
     if (PR.pg && !pgs.includes(PR.pg)) PR.pg = '';
     const skus = pool.filter(s => (!PR.big || s.big === PR.big) && (!PR.sub || s.sub === PR.sub) && (!PR.pg || prPg(s) === PR.pg)).sort((a, b) => a.nm.localeCompare(b.nm, 'ko'));
-    if (PR.sku && !skus.some(s => s.sku === PR.sku)) PR.sku = '';
+    PR.skus = PR.skus.filter(k => skus.some(s => s.sku === k));
     const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
     $('prBig').innerHTML = opt('', '대분류 전체', PR.big) + bigs.map(b => opt(b, b, PR.big)).join('');
     $('prSub').innerHTML = opt('', '소분류 전체', PR.sub) + subs.map(b => opt(b, b, PR.sub)).join('');
     $('prPgSel').innerHTML = opt('', '가격구분 전체', PR.pg) + pgs.map(g => opt(g, g, PR.pg)).join('');
-    $('prSku').innerHTML = opt('', `SKU 전체 (${skus.length}개)`, PR.sku) + skus.map(s => opt(s.sku, `${s.nm}${s.ct !== s.cat ? ' · ' + s.ct : ''}`, PR.sku)).join('');
+    PR.skuOpts = skus; prSkuBtn();
     $('prSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.b === PR.base)));
     $('prSeg').querySelector('[data-b="1"]').textContent = `최근 1개월 (${m1[0] ? m1[0].label : '-'})`;
     $('prSeg').querySelector('[data-b="6"]').textContent = `최근 6개월 평균 (${m6.length}개월)`;
-    if ($('prNow')) $('prNow').textContent = '선택: ' + prName() + (PR.sku ? '' : ` (SKU ${prScope().filter(s => sold.has(s.sku)).length}개 합산)`);
+    if ($('prNow')) $('prNow').textContent = '선택: ' + prName() + (PR.skus.length === 1 ? '' : ` (SKU ${prScope().filter(s => sold.has(s.sku)).length}개 합산)`);
     prTop(); prSim();
   }
-  const prName = () => PR.sku ? PR.idx.get(PR.sku).nm : [PR.sub || PR.big || '전체', PR.pg].filter(Boolean).join(' · ');
+  const prName = () => PR.skus.length === 1 ? PR.idx.get(PR.skus[0]).nm : PR.skus.length > 1 ? PR.idx.get(PR.skus[0]).nm + ' 외 ' + (PR.skus.length - 1) + '개' : [PR.sub || PR.big || '전체', PR.pg].filter(Boolean).join(' · ');
+  // SKU 여러 개 고르기 (12/9 사용자) — 체크박스 목록 · 찾기 · 키보드(↑↓ · Enter/Space · Esc)
+  function prSkuBtn() { const b = $('prSku'); if (!b) return; const n = PR.skus.length, all = (PR.skuOpts || []).length;
+    b.textContent = n ? (n === 1 ? PR.idx.get(PR.skus[0]).nm : `SKU ${n}개 선택 (${PR.idx.get(PR.skus[0]).nm} 외)`) + ' ▾' : `SKU 전체 (${all}개) ▾`; b.classList.toggle('sel', n > 0); }
+  function prSkuPop() {
+    const w = $('prSkuW'); let pop = w.querySelector('.pr-skupop'); if (pop) { pop.remove(); return; }
+    pop = document.createElement('div'); pop.className = 'pr-skupop'; pop.onclick = e => e.stopPropagation(); w.appendChild(pop);
+    const draw = q => { const L = (PR.skuOpts || []).filter(s => !q || (s.nm + ' ' + (s.ct || '')).toLowerCase().includes(q.toLowerCase()));
+      pop.innerHTML = `<input type="search" placeholder="SKU 찾기" value="${esc(q)}"><div class="act"><a data-a="vis">보이는 것 모두 고르기</a><a data-a="clr">모두 해제</a><span class="muted">${PR.skus.length}개 선택</span></div><div class="lst">` +
+        L.map(s => `<label><input type="checkbox" value="${esc(s.sku)}"${PR.skus.includes(s.sku) ? ' checked' : ''}> ${esc(s.nm)}${s.ct !== s.cat ? ` <span class="muted">${esc(s.ct)}</span>` : ''}</label>`).join('') + (L.length ? '' : '<p class="muted">없어요</p>') + '</div>';
+      const si = pop.querySelector('input[type=search]'); si.oninput = () => { draw(si.value); const s2 = pop.querySelector('input[type=search]'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); };
+      const apply = () => { PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); const keep = pop; prRender(); const sv = keep.querySelector('input[type=search]').value; draw(sv); };
+      pop.querySelectorAll('.lst input').forEach(i => i.onchange = () => { const cur = new Set(PR.skus); i.checked ? cur.add(i.value) : cur.delete(i.value); PR.skus = [...cur]; const v = i.value; apply(); pop.querySelector(`.lst input[value="${CSS.escape(v)}"]`)?.focus(); });
+      pop.querySelector('[data-a=vis]').onclick = () => { PR.skus = [...new Set([...PR.skus, ...L.map(s => s.sku)])]; apply(); };
+      pop.querySelector('[data-a=clr]').onclick = () => { PR.skus = []; apply(); };
+    };
+    draw('');
+    pop.addEventListener('keydown', e => { const L = [...pop.querySelectorAll('input[type=search], .lst input')], i = L.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = Math.max(0, Math.min(L.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); L[n]?.focus(); L[n]?.closest('label')?.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter' && document.activeElement?.type === 'checkbox') { e.preventDefault(); document.activeElement.click(); }
+      else if (e.key === 'Enter' && document.activeElement?.type === 'search') { e.preventDefault(); const f = pop.querySelector('.lst input'); if (f) { f.focus(); f.click(); } }
+      else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); $('prSku').focus(); } });
+    setTimeout(() => pop.querySelector('input[type=search]')?.focus(), 0);
+  }
   // metric rows for a summed result T (monthly amounts) — per-EA and rates
   function prLines(T) {
     const ea = T.ea || 0, S = T.S || 0, r = v => S ? v / S : null, pe = v => ea ? v / ea : null;
@@ -6175,10 +6207,11 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     h += `<p class="muted" style="font-size:13px">ASP는 보정 AMV 기준이고 (= AMV + 쿠팡이 붙여 주는 쿠폰 할인·즉시 할인, 우리 비용이 아니라 되돌린 값 → GMV에서 쿠팡 추가 쿠폰(PMC)만 빠진 값). 사후DC 쿠폰비(펀딩)는 마감월 = 그달 (1~9월, 10·11월 미반영) (휴대폰 화면에서는 '연결표 납품가(정상)' 열을 숨깁니다), 쿠팡 계약 계산(rev)은 GMV ÷ 과세로 합니다 (시뮬레이션은 입력한 판매가 = GMV, 쿠폰·즉시할인 없음 — 팀 산출 양식과 같은 기준. 쿠폰을 넣어 보려면 쿠폰 칸에 입력하면 GMV = 판매가 + 쿠폰. 기준 열은 실제 쿠폰·할인이 들어간 실적). G2는 최근 6개월 평균 G2율 ${prP(g2r, 2)} (총매출 대비, 조제분유·음료만). 기준(실제)은 그 기간 쿠팡 실제 매입단가(원데이터 COGS ÷ 수량), 기준(정상)과 시뮬레이션 기본값은 연결표 납품가입니다. 그달 납품가를 낮춰 주는 경우 납품가 칸에 넣어 보세요.</p>`;
     $('prSim').innerHTML = T0.ea ? h : `<p class="muted">기준 기간에 판매가 없습니다.</p>`;
   }
-  $('prBig').addEventListener('change', e => { PR.big = e.target.value; PR.sub = ''; PR.pg = ''; PR.sku = ''; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
-  $('prPgSel').addEventListener('change', e => { PR.pg = e.target.value; PR.sku = ''; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
-  $('prSub').addEventListener('change', e => { PR.sub = e.target.value; PR.pg = ''; PR.sku = ''; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
-  $('prSku').addEventListener('change', e => { PR.sku = e.target.value; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
+  $('prBig').addEventListener('change', e => { PR.big = e.target.value; PR.sub = ''; PR.pg = ''; PR.skus = []; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
+  $('prPgSel').addEventListener('change', e => { PR.pg = e.target.value; PR.skus = []; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
+  $('prSub').addEventListener('change', e => { PR.sub = e.target.value; PR.pg = ''; PR.skus = []; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
+  $('prSku').addEventListener('click', e => { e.stopPropagation(); prSkuPop(); });
+  document.addEventListener('click', () => $('prSkuW')?.querySelector('.pr-skupop')?.remove());
   $('prSeg').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; PR.base = b.dataset.b; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
   $('prSimIn').addEventListener('change', e => { const t = e.target; if (!t.dataset.k) return; PR.inp[t.dataset.k] = t.value; prSim(); });
   $('prSimIn').addEventListener('click', e => { if (e.target.id === 'prReset') { PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSim(); } });
