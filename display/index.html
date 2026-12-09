@@ -38,6 +38,8 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
 .pill{position:relative}
 .pill>button{border:0;background:var(--gbg);color:#1d1d1f;font-size:12.5px;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .pill.sel>button{background:var(--blue);color:#fff}
+.pill>button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.pop label:focus-within{background:rgba(0,122,255,.12)}
 .pop{position:absolute;top:34px;left:0;z-index:30;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);padding:8px;min-width:220px;max-height:340px;overflow:auto;font-size:13px}
 .pop input[type=search]{width:100%;border:0;background:var(--gbg);border-radius:8px;padding:6px 9px;font-size:13px;margin-bottom:6px;font-family:inherit}
 .pop label{display:flex;gap:7px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer}
@@ -228,15 +230,41 @@ function pill(host, { key, label, options, sel, multi = true, onChange }) {
     const draw = q => { const v = sel(); pop.innerHTML = (options.length > 8 ? `<input type="search" placeholder="찾기" value="${esc(q)}">` : '') + (multi ? '<div class="act"><a data-a="all">모두 해제</a></div>' : '') +
       options.filter(o => !q || String(o.l).toLowerCase().includes(q.toLowerCase())).map(o => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="r${key}" value="${esc(o.v)}" ${multi ? (v.includes(o.v) ? 'checked' : '') : (v === o.v ? 'checked' : '')}> ${esc(o.l)}${o.n != null ? ` <span class="muted">${o.n}</span>` : ''}</label>`).join('');
       const si = pop.querySelector('input[type=search]'); if (si) { si.oninput = () => { draw(si.value); const s2 = pop.querySelector('input[type=search]'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); }; }
-      pop.querySelectorAll('label input').forEach(i => i.onchange = () => { if (multi) window.__openPill = key; if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { onChange(i.value); pop.remove(); } el.firstChild.innerHTML = txt(); });
+      pop.querySelectorAll('label input').forEach((i, n) => i.onchange = () => { if (multi) { window.__openPill = key; window.__openIdx = n; } if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { onChange(i.value); pop.remove(); } el.firstChild.innerHTML = txt(); });
       const a = pop.querySelector('[data-a=all]'); if (a) a.onclick = () => { onChange([]); el.firstChild.innerHTML = txt(); draw(''); };
     };
     draw(''); el.appendChild(pop);
+    // 키보드 (12/9 사용자): ↑↓ 로 칸 이동, Enter · Space 로 고르기, Esc 로 닫기
+    const ins = () => [...pop.querySelectorAll('input[type=search], label input')];
+    pop.addEventListener('keydown', e => {
+      const L = ins(), i = L.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = Math.max(0, Math.min(L.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); L[n]?.focus(); L[n]?.closest('label')?.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter' && document.activeElement?.closest('label')) { e.preventDefault(); document.activeElement.click(); }
+      else if (e.key === 'Enter' && document.activeElement?.type === 'search') { e.preventDefault(); const first = pop.querySelector('label input'); if (first) { first.focus(); first.click(); } }
+      else if (e.key === 'Escape') { e.preventDefault(); window.__openPill = null; pop.remove(); el.firstChild.focus(); }
+    });
+    const L0 = ins(), idx = window.__openPill === key && window.__openIdx != null ? window.__openIdx : -1;
+    const target = idx >= 0 ? pop.querySelectorAll('label input')[idx] : (pop.querySelector('label input:checked') || L0[0]);
+    setTimeout(() => target?.focus(), 0);
   };
+  // 닫힌 알약에서 ↑↓ = 바로 앞/다음 값으로 바꾸기 (여러 개 고른 상태가 아니면)
+  el.firstChild.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (el.querySelector('.pop')) return;
+    const v = sel(); if (multi && v.length > 1) return;
+    e.preventDefault(); const d = e.key === 'ArrowDown' ? 1 : -1;
+    const idx = options.findIndex(o => o.v === (multi ? v[0] : v));
+    let n = idx + d;
+    window.__focusPill = key;
+    if (multi) { if (n < 0) { if (idx >= 0) onChange([]); } else if (n < options.length) onChange([options[n].v]); }
+    else if (n >= 0 && n < options.length) onChange(options[n].v);
+    if (document.body.contains(el)) el.firstChild.innerHTML = txt();
+  });
+  if (window.__focusPill === key) setTimeout(() => { if (document.body.contains(el)) el.firstChild.focus(); }, 0);
   if (multi && window.__openPill === key) setTimeout(() => { if (document.body.contains(el) && !el.querySelector('.pop')) el.firstChild.click(); }, 0);   // 여러 개 고를 때 다시 그려도 펼친 채로
   return el;
 }
-document.addEventListener('click', () => { window.__openPill = null; document.querySelectorAll('.pop').forEach(p => p.remove()); });
+document.addEventListener('click', () => { window.__openPill = null; window.__openIdx = null; window.__focusPill = null; document.querySelectorAll('.pop').forEach(p => p.remove()); });
 function foldBox(host, key, summary) {
   let closed = LS.get('fold-' + key, false);
   const f = document.createElement('div'); f.className = 'fold'; const body = document.createElement('div'); body.className = 'pills';
