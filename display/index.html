@@ -189,6 +189,13 @@ async function loadBase() {
 }
 const storeName = id => { const s = ST.get(id); return s ? s.ch + ' ' + s.name : id; };
 const surveysOf = sid => IDX.surveys.filter(x => x.store === sid).sort((a, b) => b.date.localeCompare(a.date));
+// 12/9 사용자: 조사는 「차수」로 묶음 (한 차수 안에 며칠 나눠 조사 가능) — id = YYYY-MM-N, 이름 = 25년 7월 1차
+const roundOf = x => x.round || (x.date.slice(0, 7) + '-1');
+const rKey = id => { const [y, m, n] = id.split('-'); return y + m + String(n).padStart(3, '0'); };
+const rLabel = id => { if (!id) return ''; const [y, m, n] = id.split('-'); return `${y.slice(2)}년 ${+m}월 ${n}차`; };
+const roundsAll = () => [...new Set(IDX.surveys.map(roundOf))].sort((a, b) => rKey(b).localeCompare(rKey(a)));
+const surveyIn = (sid, rid) => IDX.surveys.filter(x => x.store === sid && roundOf(x) === rid).sort((a, b) => b.date.localeCompare(a.date))[0];
+const nextRound = d => { const ym = d.slice(0, 7), ns = roundsAll().filter(r => r.startsWith(ym)).map(r => +r.split('-')[2]); return ym + '-' + ((ns.length ? Math.max(...ns) : 0) + 1); };
 const cache = new Map();
 async function loadSurvey(sid, date) { const k = sid + '/' + date; if (!cache.has(k)) { const r = await Store.get('surveys/' + k + '.json'); cache.set(k, r.data); } return cache.get(k); }
 
@@ -197,9 +204,10 @@ let TAB = LS.get('tab', 'view');
 function shell() {
   $('#app').innerHTML = `<div class="top"><h1>🪐 진열현황</h1>
     <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
-    <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.role === 'master' ? '<b>마스터</b>' : '일반'} 입장</span>
-    <button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
+    <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.role === 'master' ? '<b>관리</b> (work space)' : '공유'} 입장</span>
+    <button class="btn ghost" id="dl">⬇ 원본 받기</button><button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = () => go(b.dataset.t); });
+  $('#dl').onclick = downloadModal;
   $('#out').onclick = () => { sessionStorage.removeItem('disp-s'); location.reload(); };
 }
 async function go(t) {
@@ -242,12 +250,12 @@ function foldBox(host, key, summary) {
 //  · 점포는 채널(홈플러스 · 이마트 · GS슈퍼 …) 단위로 합치고 점포명은 하위로. 여러 점포에 겹치는 품목은 1개로 셈
 //  · 겹친 품목의 금액 = 진열 줄수가 가장 많은 점포 기준 (줄수가 없으면 가장 많이 나온 가격)
 const GROUP_MIN = 12;
-const V = Object.assign({ mode: 'store', ch: '', stores: [], date: '', cat1: [], maker: [], on: [], loc: [], q: '', cols: 'ch' }, LS.get('v2', {}));
-const saveV = () => LS.set('v2', V);
+const V = Object.assign({ mode: 'cmp', ch: '', stores: [], date: '', cat1: [], maker: [], on: [], loc: [], q: '', cols: 'ch' }, LS.get('v3', {}));
+const saveV = () => LS.set('v3', V);
 const openG = new Set(LS.get('openG', []));
 const sortKo = m => [...m].sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'ko'));
-const chList = () => [...new Set(M.stores.filter(s => surveysOf(s.id).length).map(s => s.ch))];
-const storesOfCh = ch => M.stores.filter(s => s.ch === ch && surveysOf(s.id).length);
+const chList = () => [...new Set(M.stores.filter(s => surveyIn(s.id, V.round)).map(s => s.ch))];
+const storesOfCh = ch => M.stores.filter(s => s.ch === ch && surveyIn(s.id, V.round));
 // 대표 줄: 진열 줄수 최대 → 없으면 같은 가격이 가장 많은 줄 → 가격 있는 줄
 function pickRep(rs) {
   const withL = rs.filter(r => +r.lines > 0); if (withL.length) return withL.reduce((a, b) => (+b.lines > +a.lines ? b : a));
@@ -283,40 +291,46 @@ function priceOf(items) {   // 제품 줄 금액 = 진열 줄수 최대 품목 �
   return `${fmt(rep?.n)}${lo != null && lo !== hi ? `<div class="muted" style="font-size:11px">${lo.toLocaleString()}~${hi.toLocaleString()}</div>` : ''}`;
 }
 function flvCell(rs) { const all = flavorsOf(rs), onF = flavorsOf(rs.filter(r => r.on === 'O')); if (!all.length) return `<span class="muted">${rs.length}규격</span>`; return `<b>${onF.length}</b><span class="muted">/${all.length}</span>`; }
+// 12/9 사용자: 진열율 = 그 채널에 깔린 SKU ÷ 업체별 전체 SKU (전체 = 전 점포 조사에 한 번이라도 나온 SKU, 플레이버 · 규격 단위)
+//              채널 비교를 맨 앞에, 업체별 진열율 보기 추가
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '';
+const rateH = (a, b) => b ? `<b>${a}</b><span class="muted">/${b}</span> <span class="rt" style="color:${a / b >= .7 ? '#1f8a3b' : a / b >= .4 ? '#8a6d00' : '#c9281e'};font-weight:700;font-size:12px">${pct(a, b)}</span>` : '';
+const MISSING = P => ({ p: P.id, P, missing: true, on: '', locs: [], lines: null, n: null, e: null, ev: '', src: [], rep: null });
 async function renderView() {
   const main = $('#main');
+  const RS = roundsAll(); if (!RS.includes(V.round)) V.round = RS[0] || ''; if (V.base === V.round || (V.base && !RS.includes(V.base))) V.base = '';
   const chs = chList(); if (!chs.length) { main.innerHTML = '<div class="card empty">아직 조사 데이터가 없어요.</div>'; return; }
+  if (!['cmp', 'maker', 'store'].includes(V.mode)) V.mode = 'cmp';
   if (!chs.includes(V.ch)) V.ch = chs[0];
-  const chStores = storesOfCh(V.ch); V.stores = V.stores.filter(id => chStores.find(s => s.id === id));
-  const selStores = V.stores.length ? chStores.filter(s => V.stores.includes(s.id)) : chStores;
+  const chStores = storesOfCh(V.ch); V.stores = V.stores.filter(id => M.stores.find(s => s.id === id));
+  const selStores = V.mode === 'store' ? (V.stores.filter(id => chStores.find(s => s.id === id)).length ? chStores.filter(s => V.stores.includes(s.id)) : chStores) : [];
   const single = selStores.length === 1 ? selStores[0] : null;
-  const svs = single ? surveysOf(single.id) : []; if (single && !svs.find(x => x.date === V.date)) V.date = svs[0]?.date || '';
-  main.innerHTML = `<div class="card"><div class="bar" style="margin-bottom:10px"><span class="seg" id="vmode"><button data-m="store">채널별 진열</button><button data-m="cmp">채널 비교</button></span><span class="muted" id="vnote"></span></div><div id="vf"></div><div class="tiles" id="vt"></div></div><div class="card" style="padding:0;overflow:visible"><div id="vtbl"></div></div>`;
+  const svs = single ? surveysOf(single.id).filter(x => roundOf(x) === V.round) : []; if (single && !svs.find(x => x.date === V.date)) V.date = svs[0]?.date || '';
+  main.innerHTML = `<div class="card"><div class="bar" style="margin-bottom:10px"><span class="seg" id="vmode"><button data-m="cmp">채널 비교</button><button data-m="maker">업체별 진열율</button><button data-m="store">채널별 진열</button></span><span class="muted" id="vnote"></span></div><div id="vf"></div><div class="tiles" id="vt"></div></div><div class="card" style="padding:0;overflow:visible"><div id="vtbl"></div></div>`;
   main.querySelectorAll('#vmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === V.mode); b.onclick = () => { V.mode = b.dataset.m; saveV(); renderView(); }; });
-  $('#vnote').textContent = V.mode === 'cmp' ? '각 점포의 가장 최근 조사 · 칸 = 진열 플레이버 수 · 머리줄 「점포 펼치기」로 점포별' : '여러 점포에 있는 품목은 1개로 · 금액은 진열 줄수가 가장 많은 점포 기준 · 제품을 누르면 플레이버별 금액';
-  // 데이터
-  let rows = [], cols = [];
-  const load = async st => { const d = single && st.id === single.id && V.date ? V.date : surveysOf(st.id)[0].date; const sv = await loadSurvey(st.id, d); return (sv?.rows || []).map(r => ({ ...r, s: st.id, d, P: P.get(r.p) || { id: r.p, sku: r.p } })); };
-  if (V.mode === 'store') rows = (await Promise.all(selStores.map(load))).flat();
-  else {
-    const cs = V.stores.length ? M.stores.filter(s => V.stores.includes(s.id)) : M.stores.filter(s => surveysOf(s.id).length);
-    rows = (await Promise.all(cs.map(load))).flat();
-    cols = V.cols === 'st' ? cs.map(s => ({ k: s.id, h: `${esc(s.ch)}<br>${esc(s.name)}`, ids: [s.id] })) : [...new Set(cs.map(s => s.ch))].map(ch => { const ids = cs.filter(s => s.ch === ch).map(s => s.id); return { k: ch, h: `${esc(ch)}<br><span class="muted" style="font-weight:400">${ids.length}개 점포</span>`, ids }; });
-  }
-  const opt = f => { const m = new Map(); rows.forEach(r => { const k = f(r); if (k) m.set(k, (m.get(k) || 0) + 1); }); return sortKo(m).map(([k, n]) => ({ v: k, l: k, n })); };
-  const fb = foldBox($('#vf'), 'view', () => [V.mode === 'store' ? V.ch + (V.stores.length ? ' › ' + selStores.map(s => s.name).join(',') : ' (전체 점포)') : (V.stores.length ? V.stores.length + '개 점포' : '전체'), V.cat1.join(','), V.maker.join(',')].filter(Boolean).join(' · '));
+  $('#vnote').textContent = { cmp: '칸 = 진열 SKU / 전체 SKU · 진열율 (전체 = 전 점포 조사에 나온 SKU · 그 채널에서 조사 안 한 대분류는 「미조사」로 빼고 계산)', maker: '업체별 전체 SKU 중 채널에 깔린 비율 · 업체를 누르면 대분류별', store: '전체 SKU 기준 · 채널에 없는 SKU는 「미취급」 · 금액은 진열 줄수가 가장 많은 점포 기준' }[V.mode];
+  // 데이터: 점포 줄 (각 점포 최근 조사, 단일 점포는 고른 조사일)
+  const load = async (st, rid = V.round) => { const d = rid === V.round && single && st.id === single.id && V.date ? V.date : surveyIn(st.id, rid)?.date; if (!d) return []; const sv = await loadSurvey(st.id, d); return (sv?.rows || []).map(r => ({ ...r, s: st.id, d, P: P.get(r.p) || { id: r.p, sku: r.p } })); };
+  const useStores = V.mode === 'store' ? selStores : (V.stores.length ? M.stores.filter(s => V.stores.includes(s.id)) : M.stores.filter(s => surveyIn(s.id, V.round)));
+  const rows = (await Promise.all(useStores.map(st => load(st)))).flat();
+  const rowsB = V.base ? (await Promise.all(useStores.map(st => load(st, V.base)))).flat() : [];   // 비교 차수 (같은 점포)
+  const cols = V.mode === 'store' ? [] : V.cols === 'st' ? useStores.map(s => ({ k: s.id, h: `${esc(s.ch)}<br>${esc(s.name)}`, ids: [s.id] })) : [...new Set(useStores.map(s => s.ch))].map(ch => { const ids = useStores.filter(s => s.ch === ch).map(s => s.id); return { k: ch, h: `${esc(ch)}<br><span class="muted" style="font-weight:400">${ids.length}개 점포</span>`, ids }; });
+  const optU = f => { const m = new Map(); M.products.forEach(p => { const k = f(p); if (k) m.set(k, (m.get(k) || 0) + 1); }); return sortKo(m).map(([k, n]) => ({ v: k, l: k, n })); };
+  const fb = foldBox($('#vf'), 'view', () => [V.mode === 'store' ? V.ch + (selStores.length < chStores.length ? ' › ' + selStores.map(s => s.name).join(',') : '') : (V.stores.length ? V.stores.length + '개 점포' : '전체 점포'), V.cat1.join(','), V.maker.join(',')].filter(Boolean).join(' · '));
+  pill(fb.body, { key: 'rd', label: '차수', multi: false, options: RS.map(r => ({ v: r, l: rLabel(r) + (r === RS[0] ? ' (최근)' : '') })), sel: () => V.round, onChange: v => { V.round = v; V.date = ''; saveV(); renderView(); } });
+  pill(fb.body, { key: 'rb', label: '비교 차수', multi: false, options: [{ v: '', l: '없음' }, ...RS.filter(r => r !== V.round).map(r => ({ v: r, l: rLabel(r) }))], sel: () => V.base, onChange: v => { V.base = v; saveV(); renderView(); } });
   if (V.mode === 'store') {
     pill(fb.body, { key: 'ch', label: '채널', multi: false, options: chs.map(c => ({ v: c, l: c + ` (${storesOfCh(c).length}개 점포)` })), sel: () => V.ch, onChange: v => { V.ch = v; V.stores = []; V.date = ''; saveV(); renderView(); } });
-    pill(fb.body, { key: 'sts', label: '└ 점포', options: chStores.map(s => ({ v: s.id, l: s.name + ` · ${surveysOf(s.id)[0].date}` })), sel: () => V.stores, onChange: v => { V.stores = v; V.date = ''; saveV(); renderView(); } });
+    pill(fb.body, { key: 'sts', label: '└ 점포', options: chStores.map(s => ({ v: s.id, l: s.name + ` · ${surveyIn(s.id, V.round).date}` })), sel: () => V.stores.filter(id => chStores.find(s => s.id === id)), onChange: v => { V.stores = v; V.date = ''; saveV(); renderView(); } });
     if (single && svs.length > 1) pill(fb.body, { key: 'dt', label: '조사일', multi: false, options: svs.map(x => ({ v: x.date, l: x.date + (x === svs[0] ? ' (최근)' : '') })), sel: () => V.date, onChange: v => { V.date = v; saveV(); renderView(); } });
   } else {
-    pill(fb.body, { key: 'sts2', label: '점포', options: M.stores.filter(s => surveysOf(s.id).length).map(s => ({ v: s.id, l: s.ch + ' › ' + s.name })), sel: () => V.stores, onChange: v => { V.stores = v; saveV(); renderView(); } });
+    pill(fb.body, { key: 'sts2', label: '점포', options: M.stores.filter(s => surveyIn(s.id, V.round)).map(s => ({ v: s.id, l: s.ch + ' › ' + s.name })), sel: () => V.stores, onChange: v => { V.stores = v; saveV(); renderView(); } });
     pill(fb.body, { key: 'cols', label: '열', multi: false, options: [{ v: 'ch', l: '채널 (점포 합침)' }, { v: 'st', l: '점포 펼치기' }], sel: () => V.cols, onChange: v => { V.cols = v; saveV(); renderView(); } });
   }
-  pill(fb.body, { key: 'c1', label: '대분류', options: opt(r => r.P.cat1), sel: () => V.cat1, onChange: v => { V.cat1 = v; saveV(); draw(); } });
-  pill(fb.body, { key: 'mk', label: '제조업체', options: opt(r => r.P.maker), sel: () => V.maker, onChange: v => { V.maker = v; saveV(); draw(); } });
+  pill(fb.body, { key: 'c1', label: '대분류', options: optU(p => p.cat1), sel: () => V.cat1, onChange: v => { V.cat1 = v; saveV(); draw(); } });
+  pill(fb.body, { key: 'mk', label: '제조업체', options: optU(p => p.maker), sel: () => V.maker, onChange: v => { V.maker = v; saveV(); draw(); } });
   if (V.mode === 'store') {
-    pill(fb.body, { key: 'on', label: '진열', options: [{ v: 'O', l: 'O 진열' }, { v: 'X', l: 'X 미진열' }, { v: '', l: '미입력' }], sel: () => V.on, onChange: v => { V.on = v; saveV(); draw(); } });
+    pill(fb.body, { key: 'on', label: '진열', options: [{ v: 'O', l: 'O 진열' }, { v: 'X', l: 'X 미진열' }, { v: 'M', l: '미취급' }], sel: () => V.on, onChange: v => { V.on = v; saveV(); draw(); } });
     pill(fb.body, { key: 'lc', label: '위치', options: [{ v: '평대', l: '평대' }, { v: '엔드', l: '엔드' }, { v: '', l: '미입력' }], sel: () => V.loc, onChange: v => { V.loc = v; saveV(); draw(); } });
   }
   const qi = document.createElement('input'); qi.type = 'search'; qi.placeholder = '제품 찾기'; qi.value = V.q; qi.style.cssText = 'border:0;background:var(--gbg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-family:inherit;width:150px';
@@ -325,66 +339,93 @@ async function renderView() {
   function draw() {
     fb.upd();
     const q = V.q.trim().toLowerCase();
-    const base = rows.filter(r => (!V.cat1.length || V.cat1.includes(r.P.cat1)) && (!V.maker.length || V.maker.includes(r.P.maker)) && (!q || [r.P.sku, r.P.flavor, r.P.maker, r.P.cat2].join(' ').toLowerCase().includes(q)));
+    const okP = p => (!V.cat1.length || V.cat1.includes(p.cat1)) && (!V.maker.length || V.maker.includes(p.maker)) && (!q || [p.sku, p.flavor, p.maker, p.cat2].join(' ').toLowerCase().includes(q));
+    const U = M.products.filter(okP);   // 전체 SKU (분모)
+    const merged = new Map(mergeRows(rows.filter(r => okP(r.P))).map(it => [it.p, it]));
+    const full = U.map(p => merged.get(p.id) || MISSING(p));
+    const catsIn = (ids, rr = rows) => new Set(rr.filter(r => ids.includes(r.s)).map(r => r.P.cat1));
+    cols.forEach(c => { c.cats = catsIn(c.ids); c.catsB = catsIn(c.ids, rowsB); });
+    const mergedB = new Map(mergeRows(rowsB.filter(r => okP(r.P))).map(it => [it.p, it]));
+    const shownB = (it, ids) => { const b = mergedB.get(it.p); return !!b && (ids ? b.src.some(x => ids.includes(x.s) && x.on === 'O') : b.on === 'O'); };
+    const dH = (now, base) => { if (base == null || now == null) return ''; const d = Math.round((now - base) * 100); return `<div style="font-size:11px;font-weight:700;color:${d > 0 ? '#1f8a3b' : d < 0 ? '#c9281e' : '#8e8e93'}">${d > 0 ? '▲' : d < 0 ? '▼' : ''}${Math.abs(d)}%p</div>`; };
+    const deltaCell = (rs0, col) => { if (!V.base) return ''; const rb = rs0.filter(it => col.catsB.has(it.P.cat1)); if (!rb.length) return `<div class="muted" style="font-size:10.5px">비교 미조사</div>`; const rn = rs0.filter(it => col.cats.has(it.P.cat1)); return dH(rn.filter(it => shown(it, col.ids)).length / rn.length, rb.filter(it => shownB(it, col.ids)).length / rb.length); };
+    const chg = it => { if (!V.base) return ''; const b = mergedB.get(it.p), now = it.on === 'O', was = !!b && b.on === 'O'; let h = '';
+      if (now && !was) h += ' <span class="chip" style="background:rgba(52,199,89,.15);color:#1f8a3b">신규</span>'; else if (!now && was) h += ' <span class="chip" style="background:rgba(255,59,48,.12);color:#c9281e">빠짐</span>';
+      if (now && was && typeof it.n === 'number' && typeof b.n === 'number' && it.n !== b.n) h += ` <span class="chip" style="color:${it.n > b.n ? '#c9281e' : '#1f8a3b'}">${it.n > b.n ? '▲' : '▼'}${Math.abs(it.n - b.n).toLocaleString()}</span>`;
+      return h; };
+    const inScope = (rs, col) => rs.filter(it => col.cats.has(it.P.cat1));
+    const NS = '<td class="c"><span class="muted" style="font-size:11.5px">미조사</span></td>';
+    const shown = (it, ids) => ids ? it.src.some(x => ids.includes(x.s) && x.on === 'O') : it.on === 'O';
     let h = '';
     if (V.mode === 'store') {
-      const items = mergeRows(base).filter(it => (!V.on.length || V.on.includes(it.on || '')) && (!V.loc.length || V.loc.some(l => l === '' ? !it.locs.length : it.locs.includes(l))));
-      const prodN = new Set(items.map(r => r.P.maker + '|' + r.P.sku)).size;
-      $('#vt').innerHTML = [['점포', selStores.length], ['제품', prodN], ['품목 (겹침 1개)', items.length], ['진열 O', sumOn(items)], ['미진열 X', items.filter(r => r.on === 'X').length], ['엔드 진열', items.filter(r => r.locs.includes('엔드')).length], ['진열 줄수 합', sumLn(items)]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v.toLocaleString()}</div></div>`).join('') +
-        `<div class="muted" style="align-self:flex-end;margin-left:auto;text-align:right">${esc(V.ch)} › ${selStores.map(s => esc(s.name) + ' ' + esc(single && V.date ? V.date : surveysOf(s.id)[0].date)).join(' · ')}</div>`;
+      const sc = new Set(rows.map(r => r.P.cat1)); const fullS = full.filter(it => sc.has(it.P.cat1));
+      const items = fullS.filter(it => (!V.on.length || V.on.includes(it.missing ? 'M' : it.on === 'O' ? 'O' : 'X')) && (!V.loc.length || V.loc.some(l => l === '' ? !it.locs.length : it.locs.includes(l))));
+      const on = fullS.filter(it => it.on === 'O').length;
+      $('#vt').innerHTML = [['전체 SKU', fullS.length], ['진열 SKU', on], ['진열율', pct(on, fullS.length) + (V.base ? (() => { const sb = new Set(rowsB.map(r => r.P.cat1)), fb2 = full.filter(it => sb.has(it.P.cat1)); if (!fb2.length) return ''; const d = Math.round((on / fullS.length - fb2.filter(it => shownB(it)).length / fb2.length) * 100); return ` <span style="font-size:13px;color:${d > 0 ? '#1f8a3b' : d < 0 ? '#c9281e' : '#8e8e93'}">${d > 0 ? '▲' : d < 0 ? '▼' : ''}${Math.abs(d)}%p</span>`; })() : '')], ...(V.base ? [['신규 진열', fullS.filter(it => it.on === 'O' && !shownB(it)).length], ['빠짐', fullS.filter(it => it.on !== 'O' && shownB(it)).length]] : []), ['미취급', fullS.filter(i => i.missing).length], ['조사 대분류', sc.size], ['진열 줄수 합', sumLn(fullS)]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${typeof v === 'number' ? v.toLocaleString() : v}</div></div>`).join('') +
+        `<div class="muted" style="align-self:flex-end;margin-left:auto;text-align:right">${esc(V.ch)} › ${esc(rLabel(V.round))}${V.base ? ' vs ' + esc(rLabel(V.base)) : ''} · ${selStores.map(s => esc(s.name) + ' ' + esc(single && V.date ? V.date : surveyIn(s.id, V.round).date)).join(' · ')}</div>`;
       if (!items.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
       const G = groupItems(items), one = G.length === 1, multiS = selStores.length > 1;
-      h = `<table class="tbl"><thead><tr><th style="width:36%">구분 · 제품 <span class="paren">(제품 ${GROUP_MIN}개 넘는 대분류는 소분류로 묶음 · 제품 누르면 플레이버별)</span></th><th class="c">진열</th><th class="c">위치</th><th class="r">진열 줄수</th><th class="r">플레이버 <span class="paren">(진열/조사)</span></th><th class="r">판매가</th><th class="r">행사가</th><th>행사</th>${multiS ? '<th class="r">점포</th>' : ''}</tr></thead><tbody>`;
       const ns = r => new Set(r.src.map(x => x.s)).size;
+      h = `<table class="tbl"><thead><tr><th style="width:34%">구분 · 제품 <span class="paren">(제품 ${GROUP_MIN}개 넘는 대분류는 소분류로 묶음 · 제품 누르면 플레이버별)</span></th><th class="r">진열 SKU <span class="paren">(진열/전체 · 진열율)</span></th><th class="c">위치</th><th class="r">진열 줄수</th><th class="r">판매가</th><th class="r">행사가</th><th>행사</th>${multiS ? '<th class="r">점포</th>' : ''}</tr></thead><tbody>`;
+      const ex = multiS ? '<td></td>' : '';
       for (const [a, g] of G) {
         const ka = 'a:' + a, oa = one || openG.has(ka);
-        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods} · ${g.n}품목</span></td><td class="c">${sumOn(g.rows)}/${g.n}</td><td class="c">${locH(g.rows)}</td><td class="r">${sumLn(g.rows) || ''}</td><td class="r">${flavorsOf(g.rows).length || ''}</td><td></td><td></td><td></td>${multiS ? '<td></td>' : ''}</tr>`;
+        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods}</span></td><td class="r">${rateH(sumOn(g.rows), g.n)}</td><td class="c">${locH(g.rows)}</td><td class="r">${sumLn(g.rows) || ''}</td><td></td><td></td><td></td>${ex}</tr>`;
         if (!oa) continue;
         for (const [b, C] of g.groups) {
           let pad = 26, kb = ka;
           if (!g.flat) { const rb = C.flatMap(x => x[1]), ob = openG.has(kb = ka + '|' + b); pad = 46;
-            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length} · ${rb.length}품목</span></td><td class="c">${sumOn(rb)}/${rb.length}</td><td class="c">${locH(rb)}</td><td class="r">${sumLn(rb) || ''}</td><td class="r">${flavorsOf(rb).length || ''}</td><td></td><td></td><td></td>${multiS ? '<td></td>' : ''}</tr>`;
+            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length}</span></td><td class="r">${rateH(sumOn(rb), rb.length)}</td><td class="c">${locH(rb)}</td><td class="r">${sumLn(rb) || ''}</td><td></td><td></td><td></td>${ex}</tr>`;
             if (!ob) continue; }
-          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), kc = kb + '|' + c, oc = openG.has(kc);
-            const allF = flavorsOf(rs), onF = new Set(flavorsOf(rs.filter(r => r.on === 'O')));
-            const fl = allF.length ? `<div class="muted" style="font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px">${allF.slice(0, 8).map(f => onF.has(f) ? esc(f) : `<s>${esc(f)}</s>`).join(' · ')}${allF.length > 8 ? ' 외 ' + (allF.length - 8) : ''}</div>` : '';
-            h += `<tr class="g3 ${oc ? '' : 'closed'}" data-g="${esc(kc)}"><td style="padding-left:${pad}px"><span class="tw">▾</span><b>${esc(sku)}</b> <span class="muted">${esc(mk)}${g.flat && rs[0].P.cat2 ? ' · ' + esc(rs[0].P.cat2) : ''}</span>${rs.some(r => r.P.manual) ? '<span class="manual">직접입력</span>' : ''}${fl}</td><td class="c">${oxH(oxOf(rs))}</td><td class="c">${locH(rs)}</td><td class="r">${sumLn(rs) || ''}</td><td class="r">${flvCell(rs)}</td><td class="r">${priceOf(rs)}</td><td></td><td>${evH(rs)}</td>${multiS ? `<td class="r muted">${new Set(rs.flatMap(r => r.src.map(x => x.s))).size}</td>` : ''}</tr>`;
+          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), kc = kb + '|' + c, oc = openG.has(kc), miss = rs.every(r => r.missing), have = rs.filter(r => !r.missing);
+            h += `<tr class="g3 ${oc ? '' : 'closed'}" data-g="${esc(kc)}"${miss ? ' style="opacity:.55"' : ''}><td style="padding-left:${pad}px"><span class="tw">▾</span><b>${esc(sku)}</b> <span class="muted">${esc(mk)}${g.flat && rs[0].P.cat2 ? ' · ' + esc(rs[0].P.cat2) : ''}</span>${miss ? ' <span class="chip">미취급</span>' : ''}${V.base ? (() => { const nw = rs.filter(it => it.on === 'O' && !shownB(it)).length, gn = rs.filter(it => it.on !== 'O' && shownB(it)).length; return (nw ? ` <span class="chip" style="background:rgba(52,199,89,.15);color:#1f8a3b">신규 ${nw}</span>` : '') + (gn ? ` <span class="chip" style="background:rgba(255,59,48,.12);color:#c9281e">빠짐 ${gn}</span>` : ''); })() : ''}${rs.some(r => r.P.manual) ? '<span class="manual">직접입력</span>' : ''}</td><td class="r">${rateH(sumOn(rs), rs.length)}</td><td class="c">${locH(rs)}</td><td class="r">${sumLn(rs) || ''}</td><td class="r">${have.length ? priceOf(have) : ''}</td><td></td><td>${evH(have)}</td>${multiS ? `<td class="r muted">${new Set(rs.flatMap(r => r.src.map(x => x.s))).size || ''}</td>` : ''}</tr>`;
             if (!oc) continue;
-            for (const it of rs.slice().sort((x, y) => String(x.P.flavor).localeCompare(String(y.P.flavor), 'ko') || specOf(x.P).localeCompare(specOf(y.P), 'ko'))) {
+            for (const it of rs.slice().sort((x, y) => (x.missing - y.missing) || String(x.P.flavor).localeCompare(String(y.P.flavor), 'ko') || specOf(x.P).localeCompare(specOf(y.P), 'ko'))) {
               const kd = kc + '|' + it.p, many = multiS && ns(it) > 1, od = openG.has(kd);
-              h += `<tr ${many ? `class="g3 ${od ? '' : 'closed'}" data-g="${esc(kd)}"` : ''}><td style="padding-left:${pad + 30}px">${many ? '<span class="tw">▾</span>' : ''}${esc(it.P.flavor && it.P.flavor !== '-' ? it.P.flavor : '(기본)')} <span class="muted">${esc(specOf(it.P))}</span>${it.P.manual ? '<span class="manual">직접입력</span>' : ''}</td><td class="c">${oxH(it.on)}</td><td class="c">${locsH(it.locs)}</td><td class="r">${it.lines ?? ''}</td><td></td><td class="r">${fmt(it.n)}</td><td class="r">${fmt(it.e)}</td><td>${esc(it.ev)}</td>${multiS ? `<td class="r muted">${ns(it)}</td>` : ''}</tr>`;
-              if (many && od) for (const x of it.src) h += `<tr><td style="padding-left:${pad + 62}px" class="muted">${esc(ST.get(x.s)?.name || x.s)} <span style="font-size:11px">${esc(x.d)}</span>${x === it.rep ? ' <span class="chip">대표</span>' : ''}</td><td class="c">${oxH(x.on)}</td><td class="c">${locsH(x.loc ? [x.loc] : [])}</td><td class="r">${x.lines ?? ''}</td><td></td><td class="r">${fmt(x.n)}</td><td class="r">${fmt(x.e)}</td><td>${esc(x.ev)}</td><td class="r muted">${esc(x.by || '')}</td></tr>`;
+              h += `<tr ${many ? `class="g3 ${od ? '' : 'closed'}" data-g="${esc(kd)}"` : ''}${it.missing ? ' style="opacity:.5"' : ''}><td style="padding-left:${pad + 30}px">${many ? '<span class="tw">▾</span>' : ''}${esc(it.P.flavor && it.P.flavor !== '-' ? it.P.flavor : '(기본)')} <span class="muted">${esc(specOf(it.P))}</span>${it.missing ? ' <span class="chip">미취급</span>' : ''}${chg(it)}${it.P.manual ? '<span class="manual">직접입력</span>' : ''}</td><td class="r">${it.missing ? '' : oxH(it.on)}</td><td class="c">${locsH(it.locs)}</td><td class="r">${it.lines ?? ''}</td><td class="r">${fmt(it.n)}</td><td class="r">${fmt(it.e)}</td><td>${esc(it.ev)}</td>${multiS ? `<td class="r muted">${ns(it) || ''}</td>` : ''}</tr>`;
+              if (many && od) for (const x of it.src) h += `<tr><td style="padding-left:${pad + 62}px" class="muted">${esc(ST.get(x.s)?.name || x.s)} <span style="font-size:11px">${esc(x.d)}</span>${x === it.rep ? ' <span class="chip">대표</span>' : ''}</td><td class="r">${oxH(x.on)}</td><td class="c">${locsH(x.loc ? [x.loc] : [])}</td><td class="r">${x.lines ?? ''}</td><td class="r">${fmt(x.n)}</td><td class="r">${fmt(x.e)}</td><td>${esc(x.ev)}</td><td class="r muted">${esc(x.by || '')}</td></tr>`;
             }
           }
         }
       }
-    } else {
-      const items = mergeRows(base);   // 비교 표의 묶음은 전체 기준, 칸은 점포 · 채널별
-      const prodN = new Set(items.map(r => r.P.maker + '|' + r.P.sku)).size;
-      $('#vt').innerHTML = [['비교 ' + (V.cols === 'st' ? '점포' : '채널'), cols.length], ['제품', prodN], ['품목 (겹침 1개)', items.length], ['진열 O', sumOn(items)]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v.toLocaleString()}</div></div>`).join('');
-      if (!items.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
-      const G = groupItems(items), one = G.length === 1;
-      const srcIn = (rs, ids) => rs.flatMap(r => r.src.filter(x => ids.includes(x.s)));
-      const cell = (rs, col) => { const xs = srcIn(rs, col.ids); if (!xs.length) return '<td class="c"><span class="muted">·</span></td>';
-        const m = mergeRows(xs), on = m.filter(r => r.on === 'O'), f = flavorsOf(on).length || on.length, rep = pickRep(xs);
-        return `<td class="c">${on.length ? `<span class="ox O">${f}</span>` : '<span class="ox X">X</span>'}${xs.some(r => r.loc === '엔드') ? '<span class="chip end" style="margin-left:3px">엔드</span>' : ''}${rep && rep.n != null ? `<div class="muted" style="font-size:11px">${fmt(rep.n)}</div>` : ''}</td>`; };
-      const sumCells = rs => cols.map(col => { const m = mergeRows(srcIn(rs, col.ids)); return `<td class="c muted">${m.length ? sumOn(m) + '/' + m.length : ''}</td>`; }).join('');
-      h = `<table class="tbl"><thead><tr><th style="min-width:260px">구분 · 제품</th><th class="r">${V.cols === 'st' ? '점포' : '채널'} 수 <span class="paren">(진열)</span></th>${cols.map(c => `<th class="c" style="white-space:normal;min-width:74px;font-size:11.5px">${c.h}</th>`).join('')}</tr></thead><tbody>`;
+    } else if (V.mode === 'cmp') {
+      const on = full.filter(it => shown(it)).length;
+      $('#vt').innerHTML = [['비교 ' + (V.cols === 'st' ? '점포' : '채널'), cols.length], ['전체 SKU', full.length], ['한 곳 이상 진열', on], ['전체 진열율', pct(on, full.length)]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${typeof v === 'number' ? v.toLocaleString() : v}</div></div>`).join('');
+      if (!full.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
+      const G = groupItems(full), one = G.length === 1;
+      const cntCell = (rs0, col) => { const rs = inScope(rs0, col); if (!rs.length) return NS; const a = rs.filter(it => shown(it, col.ids)).length; return `<td class="c">${a ? rateH(a, rs.length) : `<span class="muted">0/${rs.length}</span>`}${deltaCell(rs0, col)}</td>`; };
+      const prodCell = (rs, col) => { if (!inScope(rs, col).length) return NS; const xs = rs.flatMap(it => it.src.filter(x => col.ids.includes(x.s))); const a = rs.filter(it => shown(it, col.ids)).length; const aB = V.base ? rs.filter(it => shownB(it, col.ids)).length : null; const dd = aB == null ? '' : a - aB ? `<div style="font-size:11px;font-weight:700;color:${a > aB ? '#1f8a3b' : '#c9281e'}">${a > aB ? '+' : ''}${a - aB}</div>` : ''; if (!a) return `<td class="c"><span class="muted">·</span>${dd}</td>`; const rep = pickRep(xs);
+        return `<td class="c"><span class="ox O">${a}</span><span class="muted" style="font-size:11px">/${rs.length}</span>${xs.some(r => r.loc === '엔드') ? '<span class="chip end" style="margin-left:3px">엔드</span>' : ''}${rep && rep.n != null ? `<div class="muted" style="font-size:11px">${fmt(rep.n)}</div>` : ''}${dd}</td>`; };
+      h = `<table class="tbl"><thead><tr><th style="min-width:250px">구분 · 제품</th><th class="r">전체 SKU</th>${cols.map(c => `<th class="c" style="white-space:normal;min-width:84px;font-size:11.5px">${c.h}</th>`).join('')}</tr></thead><tbody>`;
       for (const [a, g] of G) {
         const ka = 'c:' + a, oa = one || openG.has(ka);
-        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods}</span></td><td></td>${sumCells(g.rows)}</tr>`;
+        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods}</span></td><td class="r">${g.n}</td>${cols.map(col => cntCell(g.rows, col)).join('')}</tr>`;
         if (!oa) continue;
         for (const [b, C] of g.groups) {
           let pad = 26, kb = ka;
           if (!g.flat) { const rb = C.flatMap(x => x[1]), ob = openG.has(kb = ka + '|' + b); pad = 46;
-            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length}</span></td><td></td>${sumCells(rb)}</tr>`;
+            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length}</span></td><td class="r">${rb.length}</td>${cols.map(col => cntCell(rb, col)).join('')}</tr>`;
             if (!ob) continue; }
-          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), kc = kb + '|' + c, oc = openG.has(kc), nOn = cols.filter(col => srcIn(rs, col.ids).some(x => x.on === 'O')).length;
-            h += `<tr class="g3 ${oc ? '' : 'closed'}" data-g="${esc(kc)}"><td style="padding-left:${pad}px"><span class="tw">▾</span><b>${esc(sku)}</b> <span class="muted">${esc(mk)} · 플레이버 ${flavorsOf(rs).length || rs.length}</span></td><td class="r">${nOn}/${cols.length}</td>${cols.map(col => cell(rs, col)).join('')}</tr>`;
+          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), kc = kb + '|' + c, oc = openG.has(kc);
+            h += `<tr class="g3 ${oc ? '' : 'closed'}" data-g="${esc(kc)}"><td style="padding-left:${pad}px"><span class="tw">▾</span><b>${esc(sku)}</b> <span class="muted">${esc(mk)}</span></td><td class="r">${rs.length}</td>${cols.map(col => prodCell(rs, col)).join('')}</tr>`;
             if (!oc) continue;
-            for (const it of rs) h += `<tr><td style="padding-left:${pad + 30}px">${esc(it.P.flavor && it.P.flavor !== '-' ? it.P.flavor : '(기본)')} <span class="muted">${esc(specOf(it.P))}</span></td><td></td>${cols.map(col => cell([it], col)).join('')}</tr>`;
+            for (const it of rs) h += `<tr><td style="padding-left:${pad + 30}px">${esc(it.P.flavor && it.P.flavor !== '-' ? it.P.flavor : '(기본)')} <span class="muted">${esc(specOf(it.P))}</span></td><td></td>${cols.map(col => { const xs = it.src.filter(x => col.ids.includes(x.s)); if (!xs.length) return '<td class="c"><span class="muted">·</span></td>'; const rep = pickRep(xs); return `<td class="c">${oxH(xs.some(x => x.on === 'O') ? 'O' : 'X')}${rep && rep.n != null ? `<div class="muted" style="font-size:11px">${fmt(rep.n)}</div>` : ''}</td>`; }).join('')}</tr>`;
           }
         }
+      }
+    } else {   // 업체별 진열율
+      const byM = new Map(); full.forEach(it => { const m = it.P.maker || '(업체 없음)'; if (!byM.has(m)) byM.set(m, []); byM.get(m).push(it); });
+      const makers = [...byM].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko'));
+      $('#vt').innerHTML = [['업체', makers.length], ['전체 SKU', full.length], ['비교 ' + (V.cols === 'st' ? '점포' : '채널'), cols.length]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v.toLocaleString()}</div></div>`).join('');
+      if (!full.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
+      const cell = (rs0, col) => { const rs = inScope(rs0, col); if (!rs.length) return NS; const a = rs.filter(it => shown(it, col.ids)).length; return `<td class="c">${a ? rateH(a, rs.length) : `<span class="muted">0/${rs.length}</span>`}${deltaCell(rs0, col)}</td>`; };
+      h = `<table class="tbl"><thead><tr><th style="min-width:200px">업체 <span class="paren">(전체 SKU 많은 순 · 누르면 대분류별)</span></th><th class="r">전체 SKU</th><th class="r">전 채널 진열</th>${cols.map(c => `<th class="c" style="white-space:normal;min-width:84px;font-size:11.5px">${c.h}</th>`).join('')}</tr></thead><tbody>`;
+      for (const [m, rs] of makers) {
+        const km = 'm:' + m, om = openG.has(km), anyOn = rs.filter(it => shown(it)).length;
+        h += `<tr class="g2 ${om ? '' : 'closed'}" data-g="${esc(km)}"><td><span class="tw">▾</span><b>${esc(m)}</b></td><td class="r">${rs.length}</td><td class="r">${rateH(anyOn, rs.length)}</td>${cols.map(col => cell(rs, col)).join('')}</tr>`;
+        if (!om) continue;
+        const byC = new Map(); rs.forEach(it => { const k = it.P.cat1 || '(미분류)'; if (!byC.has(k)) byC.set(k, []); byC.get(k).push(it); });
+        for (const [c1, xs] of sortKo(byC)) h += `<tr><td style="padding-left:34px">${esc(c1)}</td><td class="r">${xs.length}</td><td class="r">${rateH(xs.filter(it => shown(it)).length, xs.length)}</td>${cols.map(col => cell(xs, col)).join('')}</tr>`;
       }
     }
     $('#vtbl').innerHTML = h + '</tbody></table>';
@@ -405,7 +446,7 @@ async function renderEdit() {
     <div class="bar"><select id="es">${M.stores.map(s => `<option value="${s.id}" ${s.id === EDIT.store ? 'selected' : ''}>${esc(s.ch + ' ' + s.name)}${s.manual ? ' (직접입력)' : ''}</option>`).join('')}</select>
     <button class="btn gray" id="addStore">+ 점포 추가</button>
     <span class="muted" style="margin-left:8px">조사일</span>
-    <select id="ed">${svs.map(x => `<option value="${x.date}" ${x.date === EDIT.date && !EDIT.isNew ? 'selected' : ''}>${x.date}${x === svs[0] ? ' (최근)' : ''}${S.role !== 'master' && daysSince(x.date) > CFG.lockDays ? ' 🔒' : ''}</option>`).join('')}${EDIT.isNew ? `<option selected>${EDIT.date} (새 조사)</option>` : ''}</select>
+    <select id="ed">${svs.map(x => `<option value="${x.date}" ${x.date === EDIT.date && !EDIT.isNew ? 'selected' : ''}>${x.date} · ${rLabel(roundOf(x))}${x === svs[0] ? ' (최근)' : ''}${S.role !== 'master' && daysSince(x.date) > CFG.lockDays ? ' 🔒' : ''}</option>`).join('')}${EDIT.isNew ? `<option selected>${EDIT.date} · ${rLabel(EDIT.base.round)} (새 조사)</option>` : ''}</select>
     <button class="btn" id="newSv">+ 새 조사일</button>
     <span class="sp" style="flex:1"></span>
     <button class="btn gray" id="addProd">+ 품목 추가</button>
@@ -425,16 +466,27 @@ async function openSurvey(noRender) {
   EDIT.rows = structuredClone(EDIT.base.rows); EDIT.dirty = new Set(); EDIT.removed = new Set(); EDIT.newProducts = [];
   if (noRender) drawEdit(); else renderEdit();
 }
+function roundModal() {   // 새 조사일 + 차수 고르기 (진행 중 차수에 넣기 / 새 차수)
+  return new Promise(res => {
+    const m = modal('새 조사일', `<div class="form" style="grid-template-columns:1fr 1.4fr"><label>조사일<input type="date" id="rd" value="${today()}"></label><label>차수<select id="rr"></select></label></div>
+      <p class="muted" style="margin:10px 0 0">한 차수 안에서 여러 날 나눠 조사해도 같은 차수로 묶여요. 같은 달 새 차수는 2차 · 3차로 번호가 붙어요.</p>`, `<button class="btn" id="rok">시작</button>`);
+    let done = false; const fin = v => { if (done) return; done = true; m.remove(); res(v); };
+    const fill = () => { const d = m.querySelector('#rd').value || today(), ym = d.slice(0, 7), ex = roundsAll(), same = ex.filter(r => r.startsWith(ym)), nr = nextRound(d);
+      m.querySelector('#rr').innerHTML = [...ex.map(r => `<option value="${r}" ${r === same[0] ? 'selected' : ''}>${rLabel(r)} (진행 중에 넣기)</option>`), `<option value="${nr}" ${same.length ? '' : 'selected'}>${rLabel(nr)} (새 차수)</option>`].join(''); };
+    m.querySelector('#rd').onchange = fill; fill();
+    m.querySelector('#rok').onclick = () => { const d = m.querySelector('#rd').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { alert('조사일을 골라 주세요'); return; } fin({ d, round: m.querySelector('#rr').value }); };
+    const mo = new MutationObserver(() => { if (!document.body.contains(m)) { mo.disconnect(); fin(null); } }); mo.observe(document.body, { childList: true });
+  });
+}
 async function newSurvey() {
   if (EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 새 조사를 시작할까요?')) return;
-  const d = prompt('새 조사일 (YYYY-MM-DD)', today()); if (!d) return;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(Date.parse(d))) { alert('날짜 형식이 맞지 않아요 (예: ' + today() + ')'); return; }
+  const pick = await roundModal(); if (!pick) return; const { d, round } = pick;
   if (surveysOf(EDIT.store).find(x => x.date === d)) { EDIT.date = d; EDIT.isNew = false; await openSurvey(); toast('이미 있는 조사일이라 그 기록을 열었어요'); return; }
   if (S.role !== 'master' && daysSince(d) > CFG.lockDays) { alert(CFG.lockDays + '일 넘게 지난 날짜는 새로 만들 수 없어요 (마스터만 가능)'); return; }
   const last = surveysOf(EDIT.store)[0];   // 가장 최근 조사의 가격 · 진열을 불러와 시작
   const src = last ? await loadSurvey(EDIT.store, last.date) : null;
   EDIT.isNew = true; EDIT.date = d;
-  EDIT.base = { store: EDIT.store, date: d, from: last?.date || '', rows: (src?.rows || []).map(r => ({ ...r })) };
+  EDIT.base = { store: EDIT.store, date: d, round, from: last?.date || '', rows: (src?.rows || []).map(r => ({ ...r })) };
   EDIT.rows = structuredClone(EDIT.base.rows); EDIT.dirty = new Set(EDIT.rows.map(r => r.p)); EDIT.removed = new Set(); EDIT.newProducts = [];
   renderEdit(); toast(last ? `${last.date} 조사 내용을 불러왔어요. 고친 뒤 저장하세요.` : '빈 조사로 시작해요. 품목을 추가하세요.', 3500);
 }
@@ -446,24 +498,23 @@ function drawEdit() {
   const host = $('#ef'); host.innerHTML = '';
   const rowsP = EDIT.rows.map(r => ({ r, P: P.get(r.p) || EDIT.newProducts.find(x => x.id === r.p) || { id: r.p, sku: r.p } }));
   const cnt = f => { const m = new Map(); rowsP.forEach(x => { const k = f(x); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ko')).map(([k, n]) => ({ v: k, l: k, n })); };
-  const fb = foldBox(host, 'edit', () => [EDIT.f.by.join(','), EDIT.f.cat1.join(',')].filter(Boolean).join(' · ') || '전체');
+  const fb = foldBox(host, 'edit', () => [EDIT.f.cat1.join(',')].filter(Boolean).join(' · ') || '전체');
   const sf = () => LS.set('ef', EDIT.f);
-  pill(fb.body, { key: 'eby', label: '담당', options: cnt(x => x.r.by), sel: () => EDIT.f.by, onChange: v => { EDIT.f.by = v; sf(); drawRows(); } });
   pill(fb.body, { key: 'ec1', label: '대분류', options: cnt(x => x.P.cat1), sel: () => EDIT.f.cat1, onChange: v => { EDIT.f.cat1 = v; sf(); drawRows(); } });
   const qi = document.createElement('input'); qi.type = 'search'; qi.placeholder = '제품 찾기'; qi.value = EDIT.f.q; qi.style.cssText = 'border:0;background:var(--gbg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-family:inherit;width:150px';
   qi.oninput = () => { EDIT.f.q = qi.value; sf(); drawRows(); }; fb.body.appendChild(qi);
   function drawRows() {
     fb.upd();
     const q = EDIT.f.q.trim().toLowerCase();
-    const list = rowsP.filter(({ r, P: p }) => (!EDIT.f.by.length || EDIT.f.by.includes(r.by)) && (!EDIT.f.cat1.length || EDIT.f.cat1.includes(p.cat1)) && (!q || [p.sku, p.flavor, p.maker, p.cat2].join(' ').toLowerCase().includes(q)))
+    const list = rowsP.filter(({ r, P: p }) => (!EDIT.f.cat1.length || EDIT.f.cat1.includes(p.cat1)) && (!q || [p.sku, p.flavor, p.maker, p.cat2].join(' ').toLowerCase().includes(q)))
       .sort((a, b) => [a.P.cat1, a.P.cat2, a.P.maker, a.P.sku].join('|').localeCompare([b.P.cat1, b.P.cat2, b.P.maker, b.P.sku].join('|'), 'ko'));
     if (!list.length) { $('#etbl').innerHTML = `<div class="empty">${EDIT.rows.length ? '조건에 맞는 품목이 없어요.' : '품목이 없어요. 「+ 품목 추가」로 넣어 주세요.'}</div>`; return; }
     const dis = lk ? 'disabled' : '';
     const seg = (r, f, vals) => `<span class="seg" data-p="${esc(r.p)}" data-f="${f}">${vals.map(([v, l, cls]) => `<button ${dis} data-v="${v}" class="${r[f] === v ? 'on ' + (cls || '') : ''}">${l}</button>`).join('')}</span>`;
-    $('#etbl').innerHTML = `<table class="tbl ed"><thead><tr><th>대분류 · 소분류</th><th>제조업체</th><th>제품 (SKU)</th><th>Flavor</th><th>용량 · 용기 · 입수</th><th class="r">정상가</th><th class="r">행사가</th><th>행사 내용</th><th class="c">진열</th><th class="c">위치</th><th class="r">진열 줄수</th><th>담당</th><th></th></tr></thead><tbody>` +
+    $('#etbl').innerHTML = `<table class="tbl ed"><thead><tr><th>대분류 · 소분류</th><th>제조업체</th><th>제품 (SKU)</th><th>Flavor</th><th>용량 · 용기 · 입수</th><th class="r">정상가</th><th class="r">행사가</th><th>행사 내용</th><th class="c">진열</th><th class="c">위치</th><th class="r">진열 줄수</th><th></th></tr></thead><tbody>` +
       list.map(({ r, P: p }) => `<tr class="${EDIT.dirty.has(r.p) ? 'dirty' : ''}" data-p="${esc(r.p)}"><td><span class="muted">${esc(p.cat1)}</span><br>${esc(p.cat2)}</td><td>${esc(p.maker)}</td><td><b>${esc(p.sku)}</b>${p.manual ? '<span class="manual">직접입력</span>' : ''}</td><td>${esc(p.flavor)}</td><td class="muted">${esc([p.size, p.pack, p.qty ? p.qty + '입' : ''].filter(Boolean).join(' · '))}</td>
         <td class="r"><input data-f="n" value="${r.n ?? ''}" ${dis} inputmode="numeric"></td><td class="r"><input data-f="e" value="${r.e ?? ''}" ${dis}></td><td><input class="t" data-f="ev" value="${esc(r.ev ?? '')}" ${dis} ${lk ? "" : `placeholder="1+1 등"`}></td>
-        <td class="c">${seg(r, 'on', [['O', 'O', 'O'], ['X', 'X', 'X']])}</td><td class="c">${seg(r, 'loc', [['평대', '평대'], ['엔드', '엔드', 'end']])}</td><td class="r"><input class="ln" data-f="lines" value="${r.lines ?? ''}" ${dis} inputmode="numeric"></td><td class="muted">${esc(r.by)}</td><td>${lk ? '' : `<button class="del" title="이 조사에서 빼기">×</button>`}</td></tr>`).join('') + '</tbody></table>' +
+        <td class="c">${seg(r, 'on', [['O', 'O', 'O'], ['X', 'X', 'X']])}</td><td class="c">${seg(r, 'loc', [['평대', '평대'], ['엔드', '엔드', 'end']])}</td><td class="r"><input class="ln" data-f="lines" value="${r.lines ?? ''}" ${dis} inputmode="numeric"></td><td>${lk ? '' : `<button class="del" title="이 조사에서 빼기">×</button>`}</td></tr>`).join('') + '</tbody></table>' +
       `<div class="muted" style="padding:8px 12px">${list.length.toLocaleString()} / ${EDIT.rows.length.toLocaleString()} 품목 표시 · 수정 ${EDIT.dirty.size}건${EDIT.removed.size ? ' · 뺀 품목 ' + EDIT.removed.size : ''}</div>`;
     const T = $('#etbl');
     const rowOf = p => EDIT.rows.find(x => x.p === p);
@@ -491,13 +542,13 @@ async function save() {
     }
     const mine = new Map(EDIT.rows.filter(r => EDIT.dirty.has(r.p)).map(r => [r.p, r])), gone = new Set(EDIT.removed), who = S.role;
     const saved = await update(path, sv => {   // 내가 고친 줄만 덮어씀 → 다른 담당이 동시에 저장해도 서로 안 지워짐
-      sv.store = sid; sv.date = d; if (EDIT.base.from && !sv.from) sv.from = EDIT.base.from;
+      sv.store = sid; sv.date = d; sv.round = sv.round || EDIT.base.round || roundOf({ date: d }); if (EDIT.base.from && !sv.from) sv.from = EDIT.base.from;
       sv.rows = sv.rows.filter(r => !gone.has(r.p));
       for (const [p, r] of mine) { const i = sv.rows.findIndex(x => x.p === p); if (i >= 0) sv.rows[i] = r; else sv.rows.push(r); }
       sv.savedAt = new Date().toISOString(); sv.savedBy = who; return sv;
     }, { store: sid, date: d, rows: [] });
     cache.set(sid + '/' + d, saved);
-    IDX = await update('index.json', ix => { const i = ix.surveys.findIndex(x => x.store === sid && x.date === d), e = { store: sid, date: d, n: saved.rows.length, savedAt: saved.savedAt }; if (i >= 0) ix.surveys[i] = e; else ix.surveys.push(e); return ix; }, { surveys: [] });
+    IDX = await update('index.json', ix => { const i = ix.surveys.findIndex(x => x.store === sid && x.date === d), e = { store: sid, date: d, round: saved.round, n: saved.rows.length, savedAt: saved.savedAt }; if (i >= 0) ix.surveys[i] = e; else ix.surveys.push(e); return ix; }, { surveys: [] });
     EDIT.isNew = false; EDIT.base = saved; EDIT.rows = structuredClone(saved.rows); EDIT.dirty = new Set(); EDIT.removed = new Set();
     toast(`저장했어요 · ${storeName(sid)} ${d} (${saved.rows.length}품목)`); renderEdit();
   } catch (e) { alert(e.message || String(e)); btn.disabled = false; btn.textContent = '저장'; }
@@ -565,7 +616,7 @@ async function renderAdmin() {
     ${ms.length ? `<table class="tbl ed"><thead><tr><th>채널</th><th>점포명</th><th>추가일</th><th></th></tr></thead><tbody>${ms.map(s => `<tr data-sid="${s.id}"><td><input class="t" data-k="ch" value="${esc(s.ch)}"></td><td><input class="t" data-k="name" value="${esc(s.name)}"></td><td class="muted">${esc(s.addedAt || '')}</td><td><button class="btn gray" data-a="ok">확정</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">직접입력 점포가 없어요.</div>'}
     </div>
     <div class="card"><h2>기록 현황</h2><div class="muted">점포 ${M.stores.length} · 제품 ${M.products.length.toLocaleString()} · 조사 ${IDX.surveys.length}건</div>
-    <table class="tbl" style="margin-top:8px"><thead><tr><th>점포</th><th>조사일</th><th class="r">품목</th><th>저장 시각</th><th>상태</th></tr></thead><tbody>${IDX.surveys.slice().sort((a, b) => b.date.localeCompare(a.date) || storeName(a.store).localeCompare(storeName(b.store), 'ko')).map(x => `<tr><td>${esc(storeName(x.store))}</td><td>${x.date}</td><td class="r">${x.n}</td><td class="muted">${esc((x.savedAt || '').replace('T', ' ').slice(0, 16))}</td><td>${daysSince(x.date) > CFG.lockDays ? '🔒 잠김 (일반)' : '수정 가능'}</td></tr>`).join('')}</tbody></table></div>`;
+    <table class="tbl" style="margin-top:8px"><thead><tr><th>점포</th><th>조사일</th><th>차수</th><th class="r">품목</th><th>저장 시각</th><th>상태</th></tr></thead><tbody>${IDX.surveys.slice().sort((a, b) => b.date.localeCompare(a.date) || storeName(a.store).localeCompare(storeName(b.store), 'ko')).map(x => `<tr><td>${esc(storeName(x.store))}</td><td>${x.date}</td><td>${esc(rLabel(roundOf(x)))}</td><td class="r">${x.n}</td><td class="muted">${esc((x.savedAt || '').replace('T', ' ').slice(0, 16))}</td><td>${daysSince(x.date) > CFG.lockDays ? '🔒 잠김 (일반)' : '수정 가능'}</td></tr>`).join('')}</tbody></table></div>`;
   main.querySelectorAll('[data-a=ok]').forEach(b => b.onclick = async () => {
     const tr = b.closest('tr'), vals = {}; tr.querySelectorAll('[data-k]').forEach(i => vals[i.dataset.k] = i.value.trim()); b.disabled = true;
     try {
@@ -575,6 +626,32 @@ async function renderAdmin() {
   });
 }
 
+// ───────── 원본 받기 (12/9 사용자: 조사 기록은 누구나 월을 골라 원본 형식으로 받기) ─────────
+function downloadModal() {
+  const months = [...new Set(IDX.surveys.map(x => x.date.slice(0, 7)))].sort().reverse();
+  const m = modal('조사 원본 받기', `<p class="muted" style="margin-top:0">받을 조사 월을 고르세요. 처음 올린 원본과 같은 열 순서에 차수 · 진열 · 위치 · 진열 줄수가 붙은 엑셀(CSV) 파일로 받아요.</p>
+    <div class="pills" style="flex-wrap:wrap">${months.map((mo, i) => `<label class="chip" style="padding:6px 12px;font-size:13px;cursor:pointer"><input type="checkbox" value="${mo}" ${i === 0 ? 'checked' : ''}> ${mo.slice(2, 4)}년 ${+mo.slice(5)}월 <span class="muted">(${IDX.surveys.filter(x => x.date.startsWith(mo)).length}건)</span></label>`).join('')}</div>`,
+    `<span class="muted" id="dlst" style="margin-right:auto"></span><button class="btn" id="dlgo">받기</button>`);
+  m.querySelector('#dlgo').onclick = async () => {
+    const sel = [...m.querySelectorAll('input:checked')].map(i => i.value); if (!sel.length) { alert('월을 하나 이상 골라 주세요'); return; }
+    const btn = m.querySelector('#dlgo'); btn.disabled = true; m.querySelector('#dlst').textContent = '모으는 중…';
+    try {
+      const list = IDX.surveys.filter(x => sel.includes(x.date.slice(0, 7))).sort((a, b) => a.date.localeCompare(b.date) || storeName(a.store).localeCompare(storeName(b.store), 'ko'));
+      const H = ['차수', '조사연', '조사월', '조사일', '채널', '점포명', '대분류', '소분류', '세분류', '제조업체', 'SKU', 'Flavor', '용량(ml,g)', '용기', '입수', '정상판매가', '행사판매가', '행사유무', '진열', '진열위치', '진열줄수', '담당명', '직접입력'];
+      const q = v => { const t = v == null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+      const out = [H.map(q).join(',')];
+      for (const x of list) {
+        const sv = await loadSurvey(x.store, x.date); const st = ST.get(x.store) || { ch: '', name: x.store }; const [y, mo, d] = x.date.split('-');
+        for (const r of sv?.rows || []) { const p = P.get(r.p) || {};
+          out.push([rLabel(roundOf(x)), y, +mo, +d, st.ch, st.name, p.cat1, p.cat2, p.cat3, p.maker, p.sku, p.flavor, p.size, p.pack, p.qty, r.n, r.e, r.ev, r.on, r.loc, r.lines, r.by, p.manual ? 'Y' : ''].map(q).join(',')); }
+      }
+      const blob = new Blob(['﻿' + out.join('\r\n')],{ type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `진열조사_원본_${sel.slice().sort().join('_')}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      m.querySelector('#dlst').textContent = `${(out.length - 1).toLocaleString()}줄 받았어요`; btn.disabled = false;
+    } catch (e) { alert(e.message || String(e)); btn.disabled = false; m.querySelector('#dlst').textContent = ''; }
+  };
+}
+
 // ───────── 입장 ─────────
 async function boot() {
   shell(); $('#main').innerHTML = '<div class="card empty">불러오는 중…</div>';
@@ -582,7 +659,7 @@ async function boot() {
   go(TAB === 'admin' && S.role !== 'master' ? 'view' : TAB);
 }
 function loginScreen() {
-  $('#app').innerHTML = `<div class="login"><div class="card"><h2>🪐 진열현황</h2><div class="muted">조회 암호를 입력해 주세요</div>
+  $('#app').innerHTML = `<div class="login"><div class="card"><h2>🪐 진열현황</h2><div class="muted">공유받은 암호를 입력해 주세요</div>
     <input type="password" id="pw" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn" id="go" style="width:100%;padding:10px">들어가기</button>
     ${DEV ? '<div class="muted" style="margin-top:12px">테스트 모드: 아무 암호 · 「master」를 넣으면 마스터</div>' : ''}${!DEV && wsToken() ? '<button class="btn gray" id="wsIn" style="width:100%;padding:10px;margin-top:10px">직장인 work space 열쇠로 들어가기 (마스터)</button>' : ''}</div></div>`;
   const wb = $('#wsIn'); if (wb) wb.onclick = () => { S = { token: wsToken(), role: 'master', repo: 'msg-85/price-data', prefix: 'display/', ws: true }; sessionStorage.setItem('disp-s', JSON.stringify(S)); boot(); };
