@@ -155,7 +155,7 @@ const Store = DEV ? {
   async get(path) {
     if (S.share) {   // 팀 공유판(보기 전용 work space)에서 열면: 공유판 봉인 파일을 풀어 읽기 (12/9 사용자: 암호는 최종 배포 때, 지금은 바로 보이게)
       const f = S.share.files['display/' + path]; if (!f) return { data: null, sha: null };
-      const r = await fetch('/share/d/' + S.share.id + '/' + f.h + '.json', { cache: 'no-store' }); if (!r.ok) throw new Error('불러오기 실패 (' + r.status + ')');
+      const r = await fetch((S.share.base || '/share/d/' + S.share.id + '/') + f.h + '.json', { cache: 'no-store' }); if (!r.ok) throw new Error('불러오기 실패 (' + r.status + ')');
       const b = await r.json(), u = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
       const key = await crypto.subtle.importKey('raw', u(S.share.k), { name: 'AES-GCM' }, false, ['decrypt']);
       let raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u(b.iv) }, key, u(b.ct)));
@@ -216,7 +216,7 @@ let TAB = LS.get('tab', 'view');
 function shell() {
   $('#app').innerHTML = `<div class="top"><h1>🪐 진열현황</h1>
     <div class="tabs"><button data-t="view">진열현황</button>${S.share ? '' : '<button data-t="edit">조사기록</button>'}${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
-    <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.share ? '<b>팀 공유판</b> · 보기 전용' : (S.role === 'master' ? '<b>관리</b> (work space)' : '공유') + ' 입장'}</span>
+    <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.share ? (S.share.base ? '공유 입장 · 보기 전용' : '<b>팀 공유판</b> · 보기 전용') : (S.role === 'master' ? '<b>관리</b> (work space)' : '공유') + ' 입장'}</span>
     <button class="btn ghost" id="dl">⬇ 원본 받기</button><button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = () => go(b.dataset.t); });
   $('#dl').onclick = downloadModal;
@@ -741,6 +741,17 @@ function loginScreen() {
     const pw = $('#pw').value; if (!pw) return; $('#go').disabled = true; $('#err').textContent = '확인 중…';
     try {
       if (DEV) { S = { token: 'dev', role: pw === 'master' ? 'master' : 'view' }; }
+      else if (await (async () => {   // 12/9 진열현황 비밀번호 (워크스페이스 기타 › 공유 비밀번호에서 정함) → 보기 전용 봉인본 /share/dp/
+        const r = await fetch('/share/dp/list.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return false;
+        const box = await r.json(), u = x => Uint8Array.from(atob(x), c => c.charCodeAt(0)), b64 = a => { let t = ''; for (const x of a) t += String.fromCharCode(x); return btoa(t); };
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+        const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: u(box.wrap.salt), iterations: box.wrap.it }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        let kb; try { kb = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u(box.wrap.iv) }, kek, u(box.wrap.ct))); } catch (_) { throw new Error('암호가 맞지 않아요'); }
+        const key = await crypto.subtle.importKey('raw', kb, { name: 'AES-GCM' }, false, ['decrypt']);
+        const raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u(box.iv) }, key, u(box.ct)));
+        const pl = JSON.parse(new TextDecoder().decode(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+        S = { token: 'share', role: 'view', share: { k: b64(kb), files: pl.files, base: '/share/dp/' } }; return true;
+      })()) { }
       else {
         const r = await fetch(CFG.keys + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('열쇠 파일을 찾지 못했어요 (아직 암호가 설정되지 않았을 수 있어요)');
         const K = await r.json(); let got = null;
