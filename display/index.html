@@ -347,14 +347,14 @@ async function renderView() {
   const main = $('#main');
   const RS = roundsAll(); if (!RS.includes(V.round)) V.round = RS[0] || ''; if (!V.base || V.base === V.round || !RS.includes(V.base)) V.base = '';
   const chs = chList(); if (!chs.length) { main.innerHTML = '<div class="card empty">아직 조사 데이터가 없어요.</div>'; return; }
-  if (!['maker', 'store'].includes(V.mode)) V.mode = 'maker';
+  if (V.mode !== 'maker') V.mode = 'maker';   // 12/9 사용자: 채널 내 점포 진열 비교는 매대 번호 정리 후 (준비 중, 코드 보관)
   if (!chs.includes(V.ch)) V.ch = chs[0];
   const chStores = storesOfCh(V.ch); V.stores = V.stores.filter(id => M.stores.find(s => s.id === id));
   const selStores = V.mode === 'store' ? (V.stores.filter(id => chStores.find(s => s.id === id)).length ? chStores.filter(s => V.stores.includes(s.id)) : chStores) : [];
   const single = selStores.length === 1 ? selStores[0] : null;
   const svs = single ? surveysOf(single.id).filter(x => roundOf(x) === V.round) : []; if (single && !svs.find(x => x.date === V.date)) V.date = svs[0]?.date || '';
-  main.innerHTML = `<div class="card"><div class="bar" style="margin-bottom:10px"><span class="seg" id="vmode"><button data-m="maker">업체별 진열율</button><button data-m="store">채널별 진열</button></span><span class="muted" id="vnote"></span></div><div id="vf"></div><div class="tiles" id="vt"></div></div><div class="card" style="padding:0;overflow:visible"><div id="vtbl"></div></div>`;
-  main.querySelectorAll('#vmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === V.mode); b.onclick = () => { V.mode = b.dataset.m; saveV(); renderView(); }; });
+  main.innerHTML = `<div class="card"><div class="bar" style="margin-bottom:10px"><span class="seg" id="vmode"><button data-m="maker">업체별 진열율</button><button data-m="store" disabled title="매대 번호(엔드 · 평대) 정리 후 열어요">채널 내 점포 진열 비교 <span class="paren">(준비 중)</span></button></span><span class="muted" id="vnote"></span></div><div id="vf"></div><div class="tiles" id="vt"></div></div><div class="card" style="padding:0;overflow:visible"><div id="vtbl"></div></div>`;
+  main.querySelectorAll('#vmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === V.mode); b.onclick = () => { if (b.disabled) return; V.mode = b.dataset.m; saveV(); renderView(); }; });
   $('#vnote').textContent = { cmp: '칸 = 진열 SKU / 전체 SKU · 진열율 (전체 = 전 점포 조사에 나온 SKU · 그 채널에 조사 기록이 없는 대분류는 「미조사/미입점」으로 빼고 계산)', maker: '칸 = 진열 SKU / 전체 SKU · 진열율 (전체 = 전 점포 조사에 나온 SKU · 그 채널에 기록 없는 대분류는 「미조사/미입점」으로 빼고 계산) · 업체 › 대분류 › 제품 › 플레이버', store: '전체 SKU 기준 · 채널에 없는 SKU는 「미취급」 · 금액은 진열 줄수가 가장 많은 점포 기준' }[V.mode];
   // 데이터: 점포 줄 (각 점포 최근 조사, 단일 점포는 고른 조사일)
   const load = async (st, rid = V.round) => { const d = rid === V.round && single && st.id === single.id && V.date ? V.date : surveyIn(st.id, rid)?.date; if (!d) return []; const sv = await loadSurvey(st.id, d); return (sv?.rows || []).map(r => ({ ...r, s: st.id, d, P: P.get(r.p) || { id: r.p, sku: r.p } })); };
