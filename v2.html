@@ -6388,7 +6388,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     navMark();
   }
   $('side').addEventListener('click', e => { const f = e.target.closest('[data-fold]'); if (!f) return; const k = f.dataset.fold; NAVC[k] = f.getAttribute('aria-expanded') !== 'true'; try { localStorage.setItem(NAVC_KEY, JSON.stringify(NAVC)); } catch (x) {} navBuild(); });
-  function navMark() { const cg = navGroupOf(NAVCUR); if (cg && NAVC[cg] === false) { NAVC[cg] = true; return navBuild(); } let hid = false; for (const b of $('side').querySelectorAll('[data-nav]')) { b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); if (b.dataset.nav === NAVCUR && b.hidden) hid = true; } for (const f of $('side').querySelectorAll('.sd-g')) f.classList.toggle('cur', f.dataset.fold === cg); if (hid) navBuild(); }
+  let navLastCur = null;   // 12/9 사용자: 지금 화면이 든 대분류도 접히게 — 자동 펼침은 화면을 옮겼을 때만
+  function navMark() { const cg = navGroupOf(NAVCUR), moved = NAVCUR !== navLastCur; navLastCur = NAVCUR; if (moved && cg && NAVC[cg] === false) { NAVC[cg] = true; return navBuild(); } let hid = false; for (const b of $('side').querySelectorAll('[data-nav]')) { b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); if (b.dataset.nav === NAVCUR && b.hidden) hid = true; } for (const f of $('side').querySelectorAll('.sd-g')) f.classList.toggle('cur', f.dataset.fold === cg); if (hid) navBuild(); }
   function navGo(id) {
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id === 'sharePw') { if (window.openPwDlg) window.openPwDlg(); return; }   // 12/9 기타 › 공유 비밀번호
