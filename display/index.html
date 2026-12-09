@@ -329,7 +329,9 @@ const MISSING = P => ({ p: P.id, P, missing: true, on: '', locs: [], lines: null
 function pickBox(host, onPick) {
   const w = document.createElement('div'); w.className = 'pill'; host.appendChild(w);
   const draw0 = () => {
-    if (V.pick) { w.innerHTML = `<button style="background:var(--blue);color:#fff">${V.pick.t === 'cat2' ? '소분류' : '제품'}: ${esc(V.pick.l)} ✕</button>`; w.firstChild.onclick = e => { e.stopPropagation(); V.pick = null; saveV(); draw0(); onPick(); }; return; }
+    if (V.pick) { w.innerHTML = `<button style="background:var(--blue);color:#fff">${V.pick.t === 'cat2' ? '소분류' : '제품'}: ${esc(V.pick.l)} ✕</button>`; w.firstChild.onclick = e => { e.stopPropagation(); V.pick = null; saveV(); draw0(); onPick(); w.firstChild?.focus(); };
+      w.firstChild.onkeydown = e => { if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); V.pick = null; saveV(); draw0(); onPick(); w.firstChild?.focus(); } };   // 12/9 사용자: 백스페이스로 지우면 기본값(전체)
+      return; }
     w.innerHTML = '<input type="search" placeholder="제품 · 소분류 찾기" style="border:0;background:var(--gbg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-family:inherit;width:170px">';
     const inp = w.firstChild; inp.onclick = e => e.stopPropagation();
     inp.oninput = () => { w.querySelectorAll('.pop').forEach(p => p.remove()); const q = inp.value.trim().toLowerCase(); if (!q) return;
