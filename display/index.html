@@ -228,14 +228,15 @@ function pill(host, { key, label, options, sel, multi = true, onChange }) {
     const draw = q => { const v = sel(); pop.innerHTML = (options.length > 8 ? `<input type="search" placeholder="찾기" value="${esc(q)}">` : '') + (multi ? '<div class="act"><a data-a="all">모두 해제</a></div>' : '') +
       options.filter(o => !q || String(o.l).toLowerCase().includes(q.toLowerCase())).map(o => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="r${key}" value="${esc(o.v)}" ${multi ? (v.includes(o.v) ? 'checked' : '') : (v === o.v ? 'checked' : '')}> ${esc(o.l)}${o.n != null ? ` <span class="muted">${o.n}</span>` : ''}</label>`).join('');
       const si = pop.querySelector('input[type=search]'); if (si) { si.oninput = () => { draw(si.value); const s2 = pop.querySelector('input[type=search]'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); }; }
-      pop.querySelectorAll('label input').forEach(i => i.onchange = () => { if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { onChange(i.value); pop.remove(); } el.firstChild.innerHTML = txt(); });
+      pop.querySelectorAll('label input').forEach(i => i.onchange = () => { if (multi) window.__openPill = key; if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { onChange(i.value); pop.remove(); } el.firstChild.innerHTML = txt(); });
       const a = pop.querySelector('[data-a=all]'); if (a) a.onclick = () => { onChange([]); el.firstChild.innerHTML = txt(); draw(''); };
     };
     draw(''); el.appendChild(pop);
   };
+  if (multi && window.__openPill === key) setTimeout(() => { if (document.body.contains(el) && !el.querySelector('.pop')) el.firstChild.click(); }, 0);   // 여러 개 고를 때 다시 그려도 펼친 채로
   return el;
 }
-document.addEventListener('click', () => document.querySelectorAll('.pop').forEach(p => p.remove()));
+document.addEventListener('click', () => { window.__openPill = null; document.querySelectorAll('.pop').forEach(p => p.remove()); });
 function foldBox(host, key, summary) {
   let closed = LS.get('fold-' + key, false);
   const f = document.createElement('div'); f.className = 'fold'; const body = document.createElement('div'); body.className = 'pills';
@@ -329,7 +330,10 @@ async function renderView() {
   $('#vnote').textContent = { cmp: '칸 = 진열 SKU / 전체 SKU · 진열율 (전체 = 전 점포 조사에 나온 SKU · 그 채널에 조사 기록이 없는 대분류는 「미조사/미입점」으로 빼고 계산)', maker: '업체별 전체 SKU 중 채널에 깔린 비율 · 업체를 누르면 대분류별', store: '전체 SKU 기준 · 채널에 없는 SKU는 「미취급」 · 금액은 진열 줄수가 가장 많은 점포 기준' }[V.mode];
   // 데이터: 점포 줄 (각 점포 최근 조사, 단일 점포는 고른 조사일)
   const load = async (st, rid = V.round) => { const d = rid === V.round && single && st.id === single.id && V.date ? V.date : surveyIn(st.id, rid)?.date; if (!d) return []; const sv = await loadSurvey(st.id, d); return (sv?.rows || []).map(r => ({ ...r, s: st.id, d, P: P.get(r.p) || { id: r.p, sku: r.p } })); };
-  const useStores = V.mode === 'store' ? selStores : (V.stores.length ? M.stores.filter(s => V.stores.includes(s.id)) : M.stores.filter(s => surveyIn(s.id, V.round)));
+  if (!Array.isArray(V.chs)) V.chs = [];
+  V.chs = V.chs.filter(c => chs.includes(c));
+  const poolR = M.stores.filter(s => surveyIn(s.id, V.round) && (!V.chs.length || V.chs.includes(s.ch)));
+  const useStores = V.mode === 'store' ? selStores : (V.stores.filter(id => poolR.find(s => s.id === id)).length ? poolR.filter(s => V.stores.includes(s.id)) : poolR);
   const rows = (await Promise.all(useStores.map(st => load(st)))).flat();
   const rowsB = V.base ? (await Promise.all(useStores.map(st => load(st, V.base)))).flat() : [];   // 비교 차수 (같은 점포)
   const cols = V.mode === 'store' ? [] : V.cols === 'st' ? useStores.map(s => ({ k: s.id, h: `${esc(s.ch)}<br>${esc(s.name)}`, ids: [s.id] })) : [...new Set(useStores.map(s => s.ch))].map(ch => { const ids = useStores.filter(s => s.ch === ch).map(s => s.id); return { k: ch, h: `${esc(ch)}<br><span class="muted" style="font-weight:400">${ids.length}개 점포</span>`, ids }; });
@@ -342,7 +346,8 @@ async function renderView() {
     pill(fb.body, { key: 'sts', label: '└ 점포', options: chStores.map(s => ({ v: s.id, l: s.name + ` · ${surveyIn(s.id, V.round).date}` })), sel: () => V.stores.filter(id => chStores.find(s => s.id === id)), onChange: v => { V.stores = v; V.date = ''; saveV(); renderView(); } });
     if (single && svs.length > 1) pill(fb.body, { key: 'dt', label: '조사일', multi: false, options: svs.map(x => ({ v: x.date, l: x.date + (x === svs[0] ? ' (최근)' : '') })), sel: () => V.date, onChange: v => { V.date = v; saveV(); renderView(); } });
   } else {
-    pill(fb.body, { key: 'sts2', label: '점포', options: M.stores.filter(s => surveyIn(s.id, V.round)).map(s => ({ v: s.id, l: s.ch + ' › ' + s.name })), sel: () => V.stores, onChange: v => { V.stores = v; saveV(); renderView(); } });
+    pill(fb.body, { key: 'chs', label: '채널', options: chs.map(c => ({ v: c, l: c, n: storesOfCh(c).length })), sel: () => V.chs, onChange: v => { V.chs = v; saveV(); renderView(); } });
+    pill(fb.body, { key: 'sts2', label: '└ 점포', options: poolR.map(s => ({ v: s.id, l: s.ch + ' › ' + s.name })), sel: () => V.stores.filter(id => poolR.find(s => s.id === id)), onChange: v => { V.stores = v; saveV(); renderView(); } });
     pill(fb.body, { key: 'cols', label: '열', multi: false, options: [{ v: 'ch', l: '채널 (점포 합침)' }, { v: 'st', l: '점포 펼치기' }], sel: () => V.cols, onChange: v => { V.cols = v; saveV(); renderView(); } });
   }
   pill(fb.body, { key: 'c1', label: '대분류', options: optU(p => p.cat1), sel: () => V.cat1, onChange: v => { V.cat1 = v; saveV(); draw(); } });
