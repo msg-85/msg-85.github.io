@@ -153,6 +153,15 @@ const Store = DEV ? {
     return r;
   },
   async get(path) {
+    if (S.share) {   // 팀 공유판(보기 전용 work space)에서 열면: 공유판 봉인 파일을 풀어 읽기 (12/9 사용자: 암호는 최종 배포 때, 지금은 바로 보이게)
+      const f = S.share.files['display/' + path]; if (!f) return { data: null, sha: null };
+      const r = await fetch('/share/d/' + S.share.id + '/' + f.h + '.json', { cache: 'no-store' }); if (!r.ok) throw new Error('불러오기 실패 (' + r.status + ')');
+      const b = await r.json(), u = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+      const key = await crypto.subtle.importKey('raw', u(S.share.k), { name: 'AES-GCM' }, false, ['decrypt']);
+      let raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u(b.iv) }, key, u(b.ct)));
+      if (f.z) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      return { data: JSON.parse(new TextDecoder().decode(raw)), sha: 's' };
+    }
     const r = await this.api(path);
     if (r.status === 404) return { data: null, sha: null };
     if (!r.ok) throw new Error('불러오기 실패 (' + r.status + ')');
@@ -164,6 +173,7 @@ const Store = DEV ? {
     return { data: JSON.parse(text), sha: j.sha };
   },
   async put(path, data, sha) {
+    if (S.share) throw new Error('팀 공유판에서는 보기만 돼요');
     const r = await this.api(path, { method: 'PUT', body: JSON.stringify({ message: 'update', content: enc64(JSON.stringify(data)), ...(sha ? { sha } : {}) }) });
     if (r.status === 409 || r.status === 422) throw new Conflict();
     if (!r.ok) throw new Error('저장 실패 (' + r.status + ')');
@@ -205,8 +215,8 @@ async function loadSurvey(sid, date) { const k = sid + '/' + date; if (!cache.ha
 let TAB = LS.get('tab', 'view');
 function shell() {
   $('#app').innerHTML = `<div class="top"><h1>🪐 진열현황</h1>
-    <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
-    <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.role === 'master' ? '<b>관리</b> (work space)' : '공유'} 입장</span>
+    <div class="tabs"><button data-t="view">진열현황</button>${S.share ? '' : '<button data-t="edit">조사기록</button>'}${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
+    <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.share ? '<b>팀 공유판</b> · 보기 전용' : (S.role === 'master' ? '<b>관리</b> (work space)' : '공유') + ' 입장'}</span>
     <button class="btn ghost" id="dl">⬇ 원본 받기</button><button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = () => go(b.dataset.t); });
   $('#dl').onclick = downloadModal;
@@ -227,11 +237,13 @@ function pill(host, { key, label, options, sel, multi = true, onChange }) {
   el.firstChild.onclick = e => {
     e.stopPropagation(); const open = el.querySelector('.pop'); document.querySelectorAll('.pop').forEach(p => p.remove()); if (open) return;
     const pop = document.createElement('div'); pop.className = 'pop'; pop.onclick = e => e.stopPropagation();
-    const draw = q => { const v = sel(); pop.innerHTML = (options.length > 8 ? `<input type="search" placeholder="찾기" value="${esc(q)}">` : '') + (multi ? '<div class="act"><a data-a="all">모두 해제</a></div>' : '') +
+    // 12/9: 찾기 칸은 한 번만 만들고 목록만 다시 그림 (입력칸을 새로 만들면 한글 조합이 ㅎㅏㄴ 으로 끊김)
+    pop.innerHTML = (options.length > 8 ? '<input type="search" placeholder="찾기">' : '') + '<div class="pl"></div>';
+    const si = pop.querySelector('input[type=search]'); if (si) si.addEventListener('input', () => draw(si.value));
+    const draw = q => { const v = sel(); pop.querySelector('.pl').innerHTML = (multi ? '<div class="act"><a data-a="all">모두 해제</a></div>' : '') +
       options.filter(o => !q || String(o.l).toLowerCase().includes(q.toLowerCase())).map(o => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="r${key}" value="${esc(o.v)}" ${multi ? (v.includes(o.v) ? 'checked' : '') : (v === o.v ? 'checked' : '')}> ${esc(o.l)}${o.n != null ? ` <span class="muted">${o.n}</span>` : ''}</label>`).join('');
-      const si = pop.querySelector('input[type=search]'); if (si) { si.oninput = () => { draw(si.value); const s2 = pop.querySelector('input[type=search]'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); }; }
       pop.querySelectorAll('label input').forEach((i, n) => i.onchange = () => { if (multi) { window.__openPill = key; window.__openIdx = n; } if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { window.__focusPill = key; onChange(i.value); pop.remove(); if (document.body.contains(el)) el.firstChild.focus(); } el.firstChild.innerHTML = txt(); });
-      const a = pop.querySelector('[data-a=all]'); if (a) a.onclick = () => { onChange([]); el.firstChild.innerHTML = txt(); draw(''); };
+      const a = pop.querySelector('[data-a=all]'); if (a) a.onclick = () => { onChange([]); el.firstChild.innerHTML = txt(); if (si) si.value = ''; draw(''); };
     };
     draw(''); el.appendChild(pop);
     // 키보드 (12/9 사용자): ↑↓ 로 칸 이동, Enter · Space 로 고르기, Esc 로 닫기
@@ -240,7 +252,7 @@ function pill(host, { key, label, options, sel, multi = true, onChange }) {
       const L = ins(), i = L.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = Math.max(0, Math.min(L.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); L[n]?.focus(); L[n]?.closest('label')?.scrollIntoView({ block: 'nearest' }); }
       else if (e.key === 'Enter' && document.activeElement?.closest('label')) { e.preventDefault(); const t = document.activeElement; if (t.type === 'radio' && t.checked) { pop.remove(); el.firstChild.focus(); } else t.click(); }
-      else if (e.key === 'Enter' && document.activeElement?.type === 'search') { e.preventDefault(); const first = pop.querySelector('label input'); if (first) { first.focus(); first.click(); } }
+      else if (e.key === 'Enter' && !e.isComposing && document.activeElement?.type === 'search') { e.preventDefault(); const first = pop.querySelector('label input'); if (first) { first.focus(); first.click(); } }
       else if (e.key === 'Escape') { e.preventDefault(); window.__openPill = null; pop.remove(); el.firstChild.focus(); }
     });
     const L0 = ins(), idx = window.__openPill === key && window.__openIdx != null ? window.__openIdx : -1;
@@ -349,7 +361,7 @@ function pickBox(host, onPick) {
         else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); inp.focus(); } }); };
     inp.onkeydown = e => { const pop = w.querySelector('.pop'); if (!pop) return; const first = pop.querySelector('label');
       if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
-      else if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); }
+      else if (e.key === 'Enter' && !e.isComposing && first) { e.preventDefault(); first.click(); }
       else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); } };
   };
   draw0();
@@ -744,7 +756,9 @@ function loginScreen() {
 window.addEventListener('beforeunload', e => { if (EDIT.dirty.size && TAB === 'edit') { e.preventDefault(); e.returnValue = ''; } });
 const QS = new URLSearchParams(location.search); if (QS.get('tab')) TAB = QS.get('tab');
 try { const s = JSON.parse(sessionStorage.getItem('disp-s') || 'null');
-  if (s && s.token) { S = s; boot(); }
+  const sh = QS.has('share') ? JSON.parse(sessionStorage.getItem('disp-share') || 'null') : null;
+  if (sh && sh.id && sh.k) { S = { token: 'share', role: 'view', share: sh }; TAB = 'view'; boot(); }   // 팀 공유판 메뉴에서 열면 암호 없이 보기 전용
+  else if (s && s.token) { S = s; boot(); }
   else if (QS.has('ws') && wsToken()) { S = { token: wsToken(), role: 'master', repo: 'msg-85/price-data', prefix: 'display/', ws: true }; sessionStorage.setItem('disp-s', JSON.stringify(S)); boot(); }   // 워크스페이스 메뉴에서 열면 바로 마스터
   else loginScreen(); } catch (e) { loginScreen(); }
 </script>

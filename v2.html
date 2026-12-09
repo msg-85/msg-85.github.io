@@ -6147,20 +6147,23 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   function prSkuPop() {
     const w = $('prSkuW'); let pop = w.querySelector('.pr-skupop'); if (pop) { pop.remove(); return; }
     pop = document.createElement('div'); pop.className = 'pr-skupop'; pop.onclick = e => e.stopPropagation(); w.appendChild(pop);
-    const draw = q => { const L = (PR.skuOpts || []).filter(s => !q || (s.nm + ' ' + (s.ct || '')).toLowerCase().includes(q.toLowerCase()));
-      pop.innerHTML = `<input type="search" placeholder="SKU 찾기" value="${esc(q)}"><div class="act"><a data-a="vis">보이는 것 모두 고르기</a><a data-a="clr">모두 해제</a><span class="muted">${PR.skus.length}개 선택</span></div><div class="lst">` +
-        L.map(s => `<label><input type="checkbox" value="${esc(s.sku)}"${PR.skus.includes(s.sku) ? ' checked' : ''}> ${esc(s.nm)}${s.ct !== s.cat ? ` <span class="muted">${esc(s.ct)}</span>` : ''}</label>`).join('') + (L.length ? '' : '<p class="muted">없어요</p>') + '</div>';
-      const si = pop.querySelector('input[type=search]'); si.oninput = () => { draw(si.value); const s2 = pop.querySelector('input[type=search]'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); };
-      const apply = () => { PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); const keep = pop; prRender(); const sv = keep.querySelector('input[type=search]').value; draw(sv); };
+    // 12/9: 찾기 칸은 한 번만 만들고 목록만 다시 그림 (입력칸을 새로 만들면 한글 조합이 ㅎㅏㄴ 으로 끊김)
+    pop.innerHTML = '<input type="search" placeholder="SKU 찾기"><div class="act"></div><div class="lst"></div>';
+    const si = pop.querySelector('input[type=search]');
+    const draw = () => { const q = si.value, L = (PR.skuOpts || []).filter(s => !q || (s.nm + ' ' + (s.ct || '')).toLowerCase().includes(q.toLowerCase()));
+      pop.querySelector('.act').innerHTML = `<a data-a="vis">보이는 것 모두 고르기</a><a data-a="clr">모두 해제</a><span class="muted">${PR.skus.length}개 선택</span>`;
+      pop.querySelector('.lst').innerHTML = L.map(s => `<label><input type="checkbox" value="${esc(s.sku)}"${PR.skus.includes(s.sku) ? ' checked' : ''}> ${esc(s.nm)}${s.ct !== s.cat ? ` <span class="muted">${esc(s.ct)}</span>` : ''}</label>`).join('') + (L.length ? '' : '<p class="muted">없어요</p>');
+      const apply = () => { PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); draw(); };
       pop.querySelectorAll('.lst input').forEach(i => i.onchange = () => { const cur = new Set(PR.skus); i.checked ? cur.add(i.value) : cur.delete(i.value); PR.skus = [...cur]; const v = i.value; apply(); pop.querySelector(`.lst input[value="${CSS.escape(v)}"]`)?.focus(); });
       pop.querySelector('[data-a=vis]').onclick = () => { PR.skus = [...new Set([...PR.skus, ...L.map(s => s.sku)])]; apply(); };
       pop.querySelector('[data-a=clr]').onclick = () => { PR.skus = []; apply(); };
     };
-    draw('');
+    si.addEventListener('input', draw);
+    draw();
     pop.addEventListener('keydown', e => { const L = [...pop.querySelectorAll('input[type=search], .lst input')], i = L.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = Math.max(0, Math.min(L.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); L[n]?.focus(); L[n]?.closest('label')?.scrollIntoView({ block: 'nearest' }); }
       else if (e.key === 'Enter' && document.activeElement?.type === 'checkbox') { e.preventDefault(); document.activeElement.click(); }
-      else if (e.key === 'Enter' && document.activeElement?.type === 'search') { e.preventDefault(); const f = pop.querySelector('.lst input'); if (f) { f.focus(); f.click(); } }
+      else if (e.key === 'Enter' && !e.isComposing && document.activeElement?.type === 'search') { e.preventDefault(); const f = pop.querySelector('.lst input'); if (f) { f.focus(); f.click(); } }
       else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); $('prSku').focus(); } });
     setTimeout(() => pop.querySelector('input[type=search]')?.focus(), 0);
   }
@@ -6378,7 +6381,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   function navMark() { const cg = navGroupOf(NAVCUR); if (cg && NAVC[cg] === false) { NAVC[cg] = true; return navBuild(); } let hid = false; for (const b of $('side').querySelectorAll('[data-nav]')) { b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); if (b.dataset.nav === NAVCUR && b.hidden) hid = true; } for (const f of $('side').querySelectorAll('.sd-g')) f.classList.toggle('cur', f.dataset.fold === cg); if (hid) navBuild(); }
   function navGo(id) {
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
-    if (id.startsWith('disp:')) { window.open('/display/?ws&tab=' + id.slice(5), '_blank'); return; }
+    if (id.startsWith('disp:')) { window.open(document.body.classList.contains('ws') ? '/display/?share' : '/display/?ws&tab=' + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
     if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'fc' || id === 'verify') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
@@ -7080,10 +7083,11 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   async function startWsLive(L) {
     WS = { id: L.id, files: L.files || {}, cache: new Map(), key: await crypto.subtle.importKey('raw', wsUnb64(L.k), { name: 'AES-GCM' }, false, ['decrypt']) };
     api = wsApi; token = 'ws'; reqTok = '';
+    try { const df = {}; for (const [p, f] of Object.entries(WS.files)) if (p.startsWith('display/')) df[p] = f; sessionStorage.setItem('disp-share', JSON.stringify({ id: L.id, k: L.k, files: df })); } catch (e) {}   // 12/9 진열현황 ↗ 를 암호 없이 보기 전용으로
     document.body.classList.add('ws', 'live');
     document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
     document.title = L.title || '직장인 work space';
-    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'verify']), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
+    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'verify', 'disp:edit', 'disp:admin']), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
     for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
