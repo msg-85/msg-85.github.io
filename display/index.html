@@ -237,19 +237,35 @@ function foldBox(host, key, summary) {
 }
 
 // ───────── 진열현황 ─────────
-// 묶는 단계 (12/9 사용자: 플레이버까지 줄로 펼치지 않음, 대분류 제품 수 보고 적정 단계):
-//   대분류 › (제품이 GROUP_MIN개 넘으면 소분류 ›) 제품(제조업체+제품명) 한 줄 — 플레이버는 「진열/조사」 수 + 이름 목록으로만
+// 12/9 사용자:
+//  · 묶는 단계: 대분류 › (제품이 GROUP_MIN개 넘으면 소분류 ›) 제품 한 줄 → 펼치면 플레이버(규격)별 금액 → 펼치면 점포별
+//  · 점포는 채널(홈플러스 · 이마트 · GS슈퍼 …) 단위로 합치고 점포명은 하위로. 여러 점포에 겹치는 품목은 1개로 셈
+//  · 겹친 품목의 금액 = 진열 줄수가 가장 많은 점포 기준 (줄수가 없으면 가장 많이 나온 가격)
 const GROUP_MIN = 12;
-const V = Object.assign({ mode: 'store', store: '', date: '', stores: [], cat1: [], maker: [], on: [], loc: [], q: '' }, LS.get('v', {}));
-const saveV = () => LS.set('v', V);
+const V = Object.assign({ mode: 'store', ch: '', stores: [], date: '', cat1: [], maker: [], on: [], loc: [], q: '', cols: 'ch' }, LS.get('v2', {}));
+const saveV = () => LS.set('v2', V);
 const openG = new Set(LS.get('openG', []));
 const sortKo = m => [...m].sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'ko'));
-function groupRows(rows) {   // → [[cat1, {flat:bool, groups:[[cat2|'', [[prodKey, rows]]]]}]]
-  const A = new Map();
-  for (const r of rows) { const a = r.P.cat1 || '(미분류)'; if (!A.has(a)) A.set(a, []); A.get(a).push(r); }
+const chList = () => [...new Set(M.stores.filter(s => surveysOf(s.id).length).map(s => s.ch))];
+const storesOfCh = ch => M.stores.filter(s => s.ch === ch && surveysOf(s.id).length);
+// 대표 줄: 진열 줄수 최대 → 없으면 같은 가격이 가장 많은 줄 → 가격 있는 줄
+function pickRep(rs) {
+  const withL = rs.filter(r => +r.lines > 0); if (withL.length) return withL.reduce((a, b) => (+b.lines > +a.lines ? b : a));
+  const cnt = new Map(); rs.forEach(r => { if (r.n != null && r.n !== '') cnt.set(r.n, (cnt.get(r.n) || 0) + 1); });
+  if (cnt.size) { const best = [...cnt].sort((a, b) => b[1] - a[1])[0][0]; return rs.find(r => r.n === best); }
+  return rs.find(r => r.e != null) || rs[0];
+}
+// 점포 줄들 → 품목(제품 id)당 1개
+function mergeRows(rows) {
+  const g = new Map(); rows.forEach(r => { if (!g.has(r.p)) g.set(r.p, []); g.get(r.p).push(r); });
+  return [...g.values()].map(rs => { const rep = pickRep(rs);
+    return { p: rep.p, P: rep.P, rep, src: rs, n: rep.n, e: rep.e, ev: rep.ev, on: rs.some(r => r.on === 'O') ? 'O' : rs.some(r => r.on === 'X') ? 'X' : '', locs: [...new Set(rs.map(r => r.loc).filter(Boolean))], lines: rs.reduce((a, r) => Math.max(a, +r.lines || 0), 0) || null }; });
+}
+function groupItems(items) {
+  const A = new Map(); for (const r of items) { const a = r.P.cat1 || '(미분류)'; if (!A.has(a)) A.set(a, []); A.get(a).push(r); }
   return sortKo(A).map(([a, rs]) => {
-    const prods = new Set(rs.map(r => (r.P.maker || '') + '|' + (r.P.sku || ''))), flat = prods.size <= GROUP_MIN;
-    const B = new Map(); for (const r of rs) { const b = flat ? '' : (r.P.cat2 || '(미분류)'); if (!B.has(b)) B.set(b, new Map()); const C = B.get(b), c = (r.P.maker || '') + '|' + (r.P.sku || ''); if (!C.has(c)) C.set(c, []); C.get(c).push(r); }
+    const pk = r => (r.P.maker || '') + '|' + (r.P.sku || ''), prods = new Set(rs.map(pk)), flat = prods.size <= GROUP_MIN;
+    const B = new Map(); for (const r of rs) { const b = flat ? '' : (r.P.cat2 || '(미분류)'); if (!B.has(b)) B.set(b, new Map()); const C = B.get(b); if (!C.has(pk(r))) C.set(pk(r), []); C.get(pk(r)).push(r); }
     return [a, { flat, n: rs.length, prods: prods.size, rows: rs, groups: sortKo(B).map(([b, C]) => [b, sortKo(C)]) }];
   });
 }
@@ -257,36 +273,45 @@ const flavorsOf = rs => [...new Set(rs.map(r => r.P.flavor).filter(f => f && f !
 const sumOn = rs => rs.filter(r => r.on === 'O').length, sumLn = rs => rs.reduce((a, r) => a + (+r.lines || 0), 0);
 const oxOf = rs => sumOn(rs) ? 'O' : rs.some(r => r.on === 'X') ? 'X' : '';
 const oxH = v => `<span class="ox ${v || 'n'}">${v || '-'}</span>`;
-const locH = rs => [...new Set(rs.map(r => r.loc).filter(Boolean))].map(l => `<span class="chip ${l === '엔드' ? 'end' : ''}">${l}</span>`).join('');
-const priceH = rs => { const ns = rs.map(r => r.n).filter(v => typeof v === 'number'); if (!ns.length) return ''; const lo = Math.min(...ns), hi = Math.max(...ns); return lo === hi ? lo.toLocaleString() : lo.toLocaleString() + '~' + hi.toLocaleString(); };
-const evH = rs => { const e = rs.filter(r => r.ev || r.e != null); if (!e.length) return ''; const kinds = [...new Set(e.map(r => r.ev || '행사가'))]; return `<span class="chip">${esc(kinds.slice(0, 2).join(', '))}${kinds.length > 2 ? '…' : ''}</span> <span class="muted">${e.length}/${rs.length}</span>`; };
+const locsH = ls => [...new Set(ls)].map(l => `<span class="chip ${l === '엔드' ? 'end' : ''}">${l}</span>`).join('');
+const locH = rs => locsH(rs.flatMap(r => r.locs || (r.loc ? [r.loc] : [])));
+const evH = rs => { const e = rs.filter(r => r.ev || r.e != null); if (!e.length) return ''; const kinds = [...new Set(e.map(r => r.ev || '행사가'))]; return `<span class="chip">${esc(kinds.slice(0, 2).join(', '))}${kinds.length > 2 ? '…' : ''}</span>${rs.length > 1 ? ` <span class="muted">${e.length}/${rs.length}</span>` : ''}`; };
+const specOf = P => [P.size, P.pack, +P.qty > 1 ? P.qty + '입' : ''].filter(x => x && x !== '-').join(' · ');
+function priceOf(items) {   // 제품 줄 금액 = 진열 줄수 최대 품목 기준, 없으면 최빈 가격 (범위는 옆에 작게)
+  const rep = pickRep(items.map(i => i.rep)); const ns = items.map(i => i.n).filter(v => typeof v === 'number');
+  const lo = ns.length ? Math.min(...ns) : null, hi = ns.length ? Math.max(...ns) : null;
+  return `${fmt(rep?.n)}${lo != null && lo !== hi ? `<div class="muted" style="font-size:11px">${lo.toLocaleString()}~${hi.toLocaleString()}</div>` : ''}`;
+}
 function flvCell(rs) { const all = flavorsOf(rs), onF = flavorsOf(rs.filter(r => r.on === 'O')); if (!all.length) return `<span class="muted">${rs.length}규격</span>`; return `<b>${onF.length}</b><span class="muted">/${all.length}</span>`; }
-function flvNames(rs) { const all = flavorsOf(rs); if (!all.length) return ''; const on = new Set(flavorsOf(rs.filter(r => r.on === 'O'))); const s = all.slice(0, 8).map(f => on.has(f) ? esc(f) : `<s>${esc(f)}</s>`).join(' · '); return `<div class="muted" style="font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px">${s}${all.length > 8 ? ' 외 ' + (all.length - 8) : ''}</div>`; }
 async function renderView() {
   const main = $('#main');
-  if (!M.stores.length) { main.innerHTML = '<div class="card empty">아직 점포 데이터가 없어요.</div>'; return; }
-  if (!ST.has(V.store)) V.store = M.stores[0].id;
-  const svs = surveysOf(V.store); if (!svs.find(x => x.date === V.date)) V.date = svs[0]?.date || '';
-  main.innerHTML = `<div class="card"><div class="bar" style="margin-bottom:10px"><span class="seg" id="vmode"><button data-m="store">점포별 진열</button><button data-m="cmp">점포 비교</button></span><span class="muted" id="vnote"></span></div><div id="vf"></div><div class="tiles" id="vt"></div></div><div class="card" style="padding:0;overflow:visible"><div id="vtbl"></div></div>`;
+  const chs = chList(); if (!chs.length) { main.innerHTML = '<div class="card empty">아직 조사 데이터가 없어요.</div>'; return; }
+  if (!chs.includes(V.ch)) V.ch = chs[0];
+  const chStores = storesOfCh(V.ch); V.stores = V.stores.filter(id => chStores.find(s => s.id === id));
+  const selStores = V.stores.length ? chStores.filter(s => V.stores.includes(s.id)) : chStores;
+  const single = selStores.length === 1 ? selStores[0] : null;
+  const svs = single ? surveysOf(single.id) : []; if (single && !svs.find(x => x.date === V.date)) V.date = svs[0]?.date || '';
+  main.innerHTML = `<div class="card"><div class="bar" style="margin-bottom:10px"><span class="seg" id="vmode"><button data-m="store">채널별 진열</button><button data-m="cmp">채널 비교</button></span><span class="muted" id="vnote"></span></div><div id="vf"></div><div class="tiles" id="vt"></div></div><div class="card" style="padding:0;overflow:visible"><div id="vtbl"></div></div>`;
   main.querySelectorAll('#vmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === V.mode); b.onclick = () => { V.mode = b.dataset.m; saveV(); renderView(); }; });
-  $('#vnote').textContent = V.mode === 'cmp' ? '각 점포의 가장 최근 조사 기준 · 칸 = 진열 플레이버 수' : '제품 한 줄 · 플레이버는 수와 이름으로 (취소선 = 미진열)';
+  $('#vnote').textContent = V.mode === 'cmp' ? '각 점포의 가장 최근 조사 · 칸 = 진열 플레이버 수 · 머리줄 「점포 펼치기」로 점포별' : '여러 점포에 있는 품목은 1개로 · 금액은 진열 줄수가 가장 많은 점포 기준 · 제품을 누르면 플레이버별 금액';
   // 데이터
-  let rows = [], cmpStores = [];
-  if (V.mode === 'store') {
-    const sv = V.date ? await loadSurvey(V.store, V.date) : null;
-    rows = (sv?.rows || []).map(r => ({ ...r, s: V.store, P: P.get(r.p) || { id: r.p, sku: r.p } }));
-  } else {
-    cmpStores = M.stores.filter(s => surveysOf(s.id).length && (!V.stores.length || V.stores.includes(s.id)));
-    const svl = await Promise.all(cmpStores.map(s => loadSurvey(s.id, surveysOf(s.id)[0].date)));
-    svl.forEach((sv, i) => (sv?.rows || []).forEach(r => rows.push({ ...r, s: cmpStores[i].id, P: P.get(r.p) || { id: r.p, sku: r.p } })));
+  let rows = [], cols = [];
+  const load = async st => { const d = single && st.id === single.id && V.date ? V.date : surveysOf(st.id)[0].date; const sv = await loadSurvey(st.id, d); return (sv?.rows || []).map(r => ({ ...r, s: st.id, d, P: P.get(r.p) || { id: r.p, sku: r.p } })); };
+  if (V.mode === 'store') rows = (await Promise.all(selStores.map(load))).flat();
+  else {
+    const cs = V.stores.length ? M.stores.filter(s => V.stores.includes(s.id)) : M.stores.filter(s => surveysOf(s.id).length);
+    rows = (await Promise.all(cs.map(load))).flat();
+    cols = V.cols === 'st' ? cs.map(s => ({ k: s.id, h: `${esc(s.ch)}<br>${esc(s.name)}`, ids: [s.id] })) : [...new Set(cs.map(s => s.ch))].map(ch => { const ids = cs.filter(s => s.ch === ch).map(s => s.id); return { k: ch, h: `${esc(ch)}<br><span class="muted" style="font-weight:400">${ids.length}개 점포</span>`, ids }; });
   }
   const opt = f => { const m = new Map(); rows.forEach(r => { const k = f(r); if (k) m.set(k, (m.get(k) || 0) + 1); }); return sortKo(m).map(([k, n]) => ({ v: k, l: k, n })); };
-  const fb = foldBox($('#vf'), 'view', () => [V.mode === 'store' ? storeName(V.store) + ' · ' + V.date : (V.stores.length ? V.stores.length + '개 점포' : '전체 점포'), V.cat1.join(','), V.maker.join(',')].filter(Boolean).join(' · '));
+  const fb = foldBox($('#vf'), 'view', () => [V.mode === 'store' ? V.ch + (V.stores.length ? ' › ' + selStores.map(s => s.name).join(',') : ' (전체 점포)') : (V.stores.length ? V.stores.length + '개 점포' : '전체'), V.cat1.join(','), V.maker.join(',')].filter(Boolean).join(' · '));
   if (V.mode === 'store') {
-    pill(fb.body, { key: 'st', label: '점포', multi: false, options: M.stores.map(s => ({ v: s.id, l: s.ch + ' ' + s.name + (s.manual ? ' (직접입력)' : '') })), sel: () => V.store, onChange: v => { V.store = v; V.date = ''; saveV(); renderView(); } });
-    pill(fb.body, { key: 'dt', label: '조사일', multi: false, options: svs.map(x => ({ v: x.date, l: x.date + (x === svs[0] ? ' (최근)' : '') })), sel: () => V.date, onChange: v => { V.date = v; saveV(); renderView(); } });
+    pill(fb.body, { key: 'ch', label: '채널', multi: false, options: chs.map(c => ({ v: c, l: c + ` (${storesOfCh(c).length}개 점포)` })), sel: () => V.ch, onChange: v => { V.ch = v; V.stores = []; V.date = ''; saveV(); renderView(); } });
+    pill(fb.body, { key: 'sts', label: '└ 점포', options: chStores.map(s => ({ v: s.id, l: s.name + ` · ${surveysOf(s.id)[0].date}` })), sel: () => V.stores, onChange: v => { V.stores = v; V.date = ''; saveV(); renderView(); } });
+    if (single && svs.length > 1) pill(fb.body, { key: 'dt', label: '조사일', multi: false, options: svs.map(x => ({ v: x.date, l: x.date + (x === svs[0] ? ' (최근)' : '') })), sel: () => V.date, onChange: v => { V.date = v; saveV(); renderView(); } });
   } else {
-    pill(fb.body, { key: 'sts', label: '점포', options: M.stores.filter(s => surveysOf(s.id).length).map(s => ({ v: s.id, l: s.ch + ' ' + s.name })), sel: () => V.stores, onChange: v => { V.stores = v; saveV(); renderView(); } });
+    pill(fb.body, { key: 'sts2', label: '점포', options: M.stores.filter(s => surveysOf(s.id).length).map(s => ({ v: s.id, l: s.ch + ' › ' + s.name })), sel: () => V.stores, onChange: v => { V.stores = v; saveV(); renderView(); } });
+    pill(fb.body, { key: 'cols', label: '열', multi: false, options: [{ v: 'ch', l: '채널 (점포 합침)' }, { v: 'st', l: '점포 펼치기' }], sel: () => V.cols, onChange: v => { V.cols = v; saveV(); renderView(); } });
   }
   pill(fb.body, { key: 'c1', label: '대분류', options: opt(r => r.P.cat1), sel: () => V.cat1, onChange: v => { V.cat1 = v; saveV(); draw(); } });
   pill(fb.body, { key: 'mk', label: '제조업체', options: opt(r => r.P.maker), sel: () => V.maker, onChange: v => { V.maker = v; saveV(); draw(); } });
@@ -296,50 +321,69 @@ async function renderView() {
   }
   const qi = document.createElement('input'); qi.type = 'search'; qi.placeholder = '제품 찾기'; qi.value = V.q; qi.style.cssText = 'border:0;background:var(--gbg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-family:inherit;width:150px';
   qi.oninput = () => { V.q = qi.value; saveV(); draw(); }; fb.body.appendChild(qi);
-  const tog = k => { openG.has(k) ? openG.delete(k) : openG.add(k); LS.set('openG', [...openG].slice(-300)); draw(); };
+  const tog = k => { openG.has(k) ? openG.delete(k) : openG.add(k); LS.set('openG', [...openG].slice(-400)); draw(); };
   function draw() {
     fb.upd();
     const q = V.q.trim().toLowerCase();
-    const list = rows.filter(r => (!V.cat1.length || V.cat1.includes(r.P.cat1)) && (!V.maker.length || V.maker.includes(r.P.maker)) && (V.mode !== 'store' || ((!V.on.length || V.on.includes(r.on || '')) && (!V.loc.length || V.loc.includes(r.loc || '')))) && (!q || [r.P.sku, r.P.flavor, r.P.maker, r.P.cat2].join(' ').toLowerCase().includes(q)));
-    const prodN = new Set(list.map(r => r.P.maker + '|' + r.P.sku)).size;
-    const tiles = V.mode === 'store'
-      ? [['제품', prodN], ['조사 품목', list.length], ['진열 O', sumOn(list)], ['미진열 X', list.filter(r => r.on === 'X').length], ['엔드 진열', list.filter(r => r.loc === '엔드').length], ['진열 줄수 합', sumLn(list)]]
-      : [['비교 점포', cmpStores.length], ['제품', prodN], ['조사 품목', list.length], ['진열 O', sumOn(list)]];
-    $('#vt').innerHTML = tiles.map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v.toLocaleString()}</div></div>`).join('') + (V.mode === 'store' ? `<div class="muted" style="align-self:flex-end;margin-left:auto">${esc(storeName(V.store))} · 조사일 ${esc(V.date || '-')}</div>` : '');
-    if (!list.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
-    const G = groupRows(list), single = G.length === 1;
+    const base = rows.filter(r => (!V.cat1.length || V.cat1.includes(r.P.cat1)) && (!V.maker.length || V.maker.includes(r.P.maker)) && (!q || [r.P.sku, r.P.flavor, r.P.maker, r.P.cat2].join(' ').toLowerCase().includes(q)));
     let h = '';
     if (V.mode === 'store') {
-      h = `<table class="tbl"><thead><tr><th style="width:40%">구분 · 제품 <span class="paren">(제품 ${GROUP_MIN}개 넘는 대분류는 소분류로 한 번 더 묶음)</span></th><th class="c">진열</th><th class="c">위치</th><th class="r">진열 줄수</th><th class="r">플레이버 <span class="paren">(진열/조사)</span></th><th class="r">정상가</th><th>행사</th></tr></thead><tbody>`;
+      const items = mergeRows(base).filter(it => (!V.on.length || V.on.includes(it.on || '')) && (!V.loc.length || V.loc.some(l => l === '' ? !it.locs.length : it.locs.includes(l))));
+      const prodN = new Set(items.map(r => r.P.maker + '|' + r.P.sku)).size;
+      $('#vt').innerHTML = [['점포', selStores.length], ['제품', prodN], ['품목 (겹침 1개)', items.length], ['진열 O', sumOn(items)], ['미진열 X', items.filter(r => r.on === 'X').length], ['엔드 진열', items.filter(r => r.locs.includes('엔드')).length], ['진열 줄수 합', sumLn(items)]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v.toLocaleString()}</div></div>`).join('') +
+        `<div class="muted" style="align-self:flex-end;margin-left:auto;text-align:right">${esc(V.ch)} › ${selStores.map(s => esc(s.name) + ' ' + esc(single && V.date ? V.date : surveysOf(s.id)[0].date)).join(' · ')}</div>`;
+      if (!items.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
+      const G = groupItems(items), one = G.length === 1, multiS = selStores.length > 1;
+      h = `<table class="tbl"><thead><tr><th style="width:36%">구분 · 제품 <span class="paren">(제품 ${GROUP_MIN}개 넘는 대분류는 소분류로 묶음 · 제품 누르면 플레이버별)</span></th><th class="c">진열</th><th class="c">위치</th><th class="r">진열 줄수</th><th class="r">플레이버 <span class="paren">(진열/조사)</span></th><th class="r">판매가</th><th class="r">행사가</th><th>행사</th>${multiS ? '<th class="r">점포</th>' : ''}</tr></thead><tbody>`;
+      const ns = r => new Set(r.src.map(x => x.s)).size;
       for (const [a, g] of G) {
-        const ka = 'a:' + a, oa = single || openG.has(ka);
-        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods} · ${g.n}품목</span></td><td class="c">${sumOn(g.rows)}/${g.n}</td><td class="c">${locH(g.rows)}</td><td class="r">${sumLn(g.rows) || ''}</td><td class="r">${flavorsOf(g.rows).length || ''}</td><td></td><td></td></tr>`;
+        const ka = 'a:' + a, oa = one || openG.has(ka);
+        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods} · ${g.n}품목</span></td><td class="c">${sumOn(g.rows)}/${g.n}</td><td class="c">${locH(g.rows)}</td><td class="r">${sumLn(g.rows) || ''}</td><td class="r">${flavorsOf(g.rows).length || ''}</td><td></td><td></td><td></td>${multiS ? '<td></td>' : ''}</tr>`;
         if (!oa) continue;
         for (const [b, C] of g.groups) {
-          let pad = 26;
-          if (!g.flat) { const rb = C.flatMap(x => x[1]), kb = ka + '|' + b, ob = openG.has(kb); pad = 46;
-            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length} · ${rb.length}품목</span></td><td class="c">${sumOn(rb)}/${rb.length}</td><td class="c">${locH(rb)}</td><td class="r">${sumLn(rb) || ''}</td><td class="r">${flavorsOf(rb).length || ''}</td><td></td><td></td></tr>`;
+          let pad = 26, kb = ka;
+          if (!g.flat) { const rb = C.flatMap(x => x[1]), ob = openG.has(kb = ka + '|' + b); pad = 46;
+            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length} · ${rb.length}품목</span></td><td class="c">${sumOn(rb)}/${rb.length}</td><td class="c">${locH(rb)}</td><td class="r">${sumLn(rb) || ''}</td><td class="r">${flavorsOf(rb).length || ''}</td><td></td><td></td><td></td>${multiS ? '<td></td>' : ''}</tr>`;
             if (!ob) continue; }
-          for (const [c, rs] of C) { const [mk, sku] = c.split('|');
-            h += `<tr><td style="padding-left:${pad}px"><b>${esc(sku)}</b> <span class="muted">${esc(mk)}${g.flat && rs[0].P.cat2 ? ' · ' + esc(rs[0].P.cat2) : ''}</span>${rs.some(r => r.P.manual) ? '<span class="manual">직접입력</span>' : ''}${flvNames(rs)}</td><td class="c">${oxH(oxOf(rs))}</td><td class="c">${locH(rs)}</td><td class="r">${sumLn(rs) || ''}</td><td class="r">${flvCell(rs)}</td><td class="r">${priceH(rs)}</td><td>${evH(rs)}</td></tr>`; }
+          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), kc = kb + '|' + c, oc = openG.has(kc);
+            const allF = flavorsOf(rs), onF = new Set(flavorsOf(rs.filter(r => r.on === 'O')));
+            const fl = allF.length ? `<div class="muted" style="font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px">${allF.slice(0, 8).map(f => onF.has(f) ? esc(f) : `<s>${esc(f)}</s>`).join(' · ')}${allF.length > 8 ? ' 외 ' + (allF.length - 8) : ''}</div>` : '';
+            h += `<tr class="g3 ${oc ? '' : 'closed'}" data-g="${esc(kc)}"><td style="padding-left:${pad}px"><span class="tw">▾</span><b>${esc(sku)}</b> <span class="muted">${esc(mk)}${g.flat && rs[0].P.cat2 ? ' · ' + esc(rs[0].P.cat2) : ''}</span>${rs.some(r => r.P.manual) ? '<span class="manual">직접입력</span>' : ''}${fl}</td><td class="c">${oxH(oxOf(rs))}</td><td class="c">${locH(rs)}</td><td class="r">${sumLn(rs) || ''}</td><td class="r">${flvCell(rs)}</td><td class="r">${priceOf(rs)}</td><td></td><td>${evH(rs)}</td>${multiS ? `<td class="r muted">${new Set(rs.flatMap(r => r.src.map(x => x.s))).size}</td>` : ''}</tr>`;
+            if (!oc) continue;
+            for (const it of rs.slice().sort((x, y) => String(x.P.flavor).localeCompare(String(y.P.flavor), 'ko') || specOf(x.P).localeCompare(specOf(y.P), 'ko'))) {
+              const kd = kc + '|' + it.p, many = multiS && ns(it) > 1, od = openG.has(kd);
+              h += `<tr ${many ? `class="g3 ${od ? '' : 'closed'}" data-g="${esc(kd)}"` : ''}><td style="padding-left:${pad + 30}px">${many ? '<span class="tw">▾</span>' : ''}${esc(it.P.flavor && it.P.flavor !== '-' ? it.P.flavor : '(기본)')} <span class="muted">${esc(specOf(it.P))}</span>${it.P.manual ? '<span class="manual">직접입력</span>' : ''}</td><td class="c">${oxH(it.on)}</td><td class="c">${locsH(it.locs)}</td><td class="r">${it.lines ?? ''}</td><td></td><td class="r">${fmt(it.n)}</td><td class="r">${fmt(it.e)}</td><td>${esc(it.ev)}</td>${multiS ? `<td class="r muted">${ns(it)}</td>` : ''}</tr>`;
+              if (many && od) for (const x of it.src) h += `<tr><td style="padding-left:${pad + 62}px" class="muted">${esc(ST.get(x.s)?.name || x.s)} <span style="font-size:11px">${esc(x.d)}</span>${x === it.rep ? ' <span class="chip">대표</span>' : ''}</td><td class="c">${oxH(x.on)}</td><td class="c">${locsH(x.loc ? [x.loc] : [])}</td><td class="r">${x.lines ?? ''}</td><td></td><td class="r">${fmt(x.n)}</td><td class="r">${fmt(x.e)}</td><td>${esc(x.ev)}</td><td class="r muted">${esc(x.by || '')}</td></tr>`;
+            }
+          }
         }
       }
     } else {
-      const byS = rs => { const m = new Map(); rs.forEach(r => { if (!m.has(r.s)) m.set(r.s, []); m.get(r.s).push(r); }); return m; };
-      const cell = rs => { if (!rs || !rs.length) return '<td class="c"><span class="muted">·</span></td>'; const on = rs.filter(r => r.on === 'O'), f = flavorsOf(on).length || on.length; return `<td class="c">${on.length ? `<span class="ox O">${f}</span>` : '<span class="ox X">X</span>'}${rs.some(r => r.loc === '엔드') ? '<span class="chip end" style="margin-left:3px">엔드</span>' : ''}</td>`; };
-      const sumCells = rs => { const m = byS(rs); return cmpStores.map(s => { const x = m.get(s.id) || []; return `<td class="c muted">${x.length ? sumOn(x) + '/' + x.length : ''}</td>`; }).join(''); };
-      h = `<table class="tbl"><thead><tr><th style="min-width:260px">구분 · 제품</th><th class="r">점포 수 <span class="paren">(진열)</span></th>${cmpStores.map(s => `<th class="c" style="white-space:normal;min-width:70px;font-size:11.5px">${esc(s.ch)}<br>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>`;
+      const items = mergeRows(base);   // 비교 표의 묶음은 전체 기준, 칸은 점포 · 채널별
+      const prodN = new Set(items.map(r => r.P.maker + '|' + r.P.sku)).size;
+      $('#vt').innerHTML = [['비교 ' + (V.cols === 'st' ? '점포' : '채널'), cols.length], ['제품', prodN], ['품목 (겹침 1개)', items.length], ['진열 O', sumOn(items)]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v.toLocaleString()}</div></div>`).join('');
+      if (!items.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
+      const G = groupItems(items), one = G.length === 1;
+      const srcIn = (rs, ids) => rs.flatMap(r => r.src.filter(x => ids.includes(x.s)));
+      const cell = (rs, col) => { const xs = srcIn(rs, col.ids); if (!xs.length) return '<td class="c"><span class="muted">·</span></td>';
+        const m = mergeRows(xs), on = m.filter(r => r.on === 'O'), f = flavorsOf(on).length || on.length, rep = pickRep(xs);
+        return `<td class="c">${on.length ? `<span class="ox O">${f}</span>` : '<span class="ox X">X</span>'}${xs.some(r => r.loc === '엔드') ? '<span class="chip end" style="margin-left:3px">엔드</span>' : ''}${rep && rep.n != null ? `<div class="muted" style="font-size:11px">${fmt(rep.n)}</div>` : ''}</td>`; };
+      const sumCells = rs => cols.map(col => { const m = mergeRows(srcIn(rs, col.ids)); return `<td class="c muted">${m.length ? sumOn(m) + '/' + m.length : ''}</td>`; }).join('');
+      h = `<table class="tbl"><thead><tr><th style="min-width:260px">구분 · 제품</th><th class="r">${V.cols === 'st' ? '점포' : '채널'} 수 <span class="paren">(진열)</span></th>${cols.map(c => `<th class="c" style="white-space:normal;min-width:74px;font-size:11.5px">${c.h}</th>`).join('')}</tr></thead><tbody>`;
       for (const [a, g] of G) {
-        const ka = 'c:' + a, oa = single || openG.has(ka);
+        const ka = 'c:' + a, oa = one || openG.has(ka);
         h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods}</span></td><td></td>${sumCells(g.rows)}</tr>`;
         if (!oa) continue;
         for (const [b, C] of g.groups) {
-          let pad = 26;
-          if (!g.flat) { const rb = C.flatMap(x => x[1]), kb = ka + '|' + b, ob = openG.has(kb); pad = 46;
+          let pad = 26, kb = ka;
+          if (!g.flat) { const rb = C.flatMap(x => x[1]), ob = openG.has(kb = ka + '|' + b); pad = 46;
             h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length}</span></td><td></td>${sumCells(rb)}</tr>`;
             if (!ob) continue; }
-          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), m = byS(rs), nOn = [...m.values()].filter(x => sumOn(x)).length;
-            h += `<tr><td style="padding-left:${pad}px"><b>${esc(sku)}</b> <span class="muted">${esc(mk)} · 플레이버 ${flavorsOf(rs).length || rs.length}</span></td><td class="r">${nOn}/${cmpStores.length}</td>${cmpStores.map(s => cell(m.get(s.id))).join('')}</tr>`; }
+          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), kc = kb + '|' + c, oc = openG.has(kc), nOn = cols.filter(col => srcIn(rs, col.ids).some(x => x.on === 'O')).length;
+            h += `<tr class="g3 ${oc ? '' : 'closed'}" data-g="${esc(kc)}"><td style="padding-left:${pad}px"><span class="tw">▾</span><b>${esc(sku)}</b> <span class="muted">${esc(mk)} · 플레이버 ${flavorsOf(rs).length || rs.length}</span></td><td class="r">${nOn}/${cols.length}</td>${cols.map(col => cell(rs, col)).join('')}</tr>`;
+            if (!oc) continue;
+            for (const it of rs) h += `<tr><td style="padding-left:${pad + 30}px">${esc(it.P.flavor && it.P.flavor !== '-' ? it.P.flavor : '(기본)')} <span class="muted">${esc(specOf(it.P))}</span></td><td></td>${cols.map(col => cell([it], col)).join('')}</tr>`;
+          }
         }
       }
     }
