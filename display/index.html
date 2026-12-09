@@ -39,7 +39,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
 .pill>button{border:0;background:var(--gbg);color:#1d1d1f;font-size:12.5px;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .pill.sel>button{background:var(--blue);color:#fff}
 .pill>button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.pop label:focus-within{background:rgba(0,122,255,.12)}
+.pop label:focus-within,.pop label:focus{background:rgba(0,122,255,.12);outline:none}
 .pop{position:absolute;top:34px;left:0;z-index:30;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);padding:8px;min-width:220px;max-height:340px;overflow:auto;font-size:13px}
 .pop input[type=search]{width:100%;border:0;background:var(--gbg);border-radius:8px;padding:6px 9px;font-size:13px;margin-bottom:6px;font-family:inherit}
 .pop label{display:flex;gap:7px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer}
@@ -230,7 +230,7 @@ function pill(host, { key, label, options, sel, multi = true, onChange }) {
     const draw = q => { const v = sel(); pop.innerHTML = (options.length > 8 ? `<input type="search" placeholder="찾기" value="${esc(q)}">` : '') + (multi ? '<div class="act"><a data-a="all">모두 해제</a></div>' : '') +
       options.filter(o => !q || String(o.l).toLowerCase().includes(q.toLowerCase())).map(o => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="r${key}" value="${esc(o.v)}" ${multi ? (v.includes(o.v) ? 'checked' : '') : (v === o.v ? 'checked' : '')}> ${esc(o.l)}${o.n != null ? ` <span class="muted">${o.n}</span>` : ''}</label>`).join('');
       const si = pop.querySelector('input[type=search]'); if (si) { si.oninput = () => { draw(si.value); const s2 = pop.querySelector('input[type=search]'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); }; }
-      pop.querySelectorAll('label input').forEach((i, n) => i.onchange = () => { if (multi) { window.__openPill = key; window.__openIdx = n; } if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { onChange(i.value); pop.remove(); } el.firstChild.innerHTML = txt(); });
+      pop.querySelectorAll('label input').forEach((i, n) => i.onchange = () => { if (multi) { window.__openPill = key; window.__openIdx = n; } if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { window.__focusPill = key; onChange(i.value); pop.remove(); if (document.body.contains(el)) el.firstChild.focus(); } el.firstChild.innerHTML = txt(); });
       const a = pop.querySelector('[data-a=all]'); if (a) a.onclick = () => { onChange([]); el.firstChild.innerHTML = txt(); draw(''); };
     };
     draw(''); el.appendChild(pop);
@@ -239,7 +239,7 @@ function pill(host, { key, label, options, sel, multi = true, onChange }) {
     pop.addEventListener('keydown', e => {
       const L = ins(), i = L.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = Math.max(0, Math.min(L.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); L[n]?.focus(); L[n]?.closest('label')?.scrollIntoView({ block: 'nearest' }); }
-      else if (e.key === 'Enter' && document.activeElement?.closest('label')) { e.preventDefault(); document.activeElement.click(); }
+      else if (e.key === 'Enter' && document.activeElement?.closest('label')) { e.preventDefault(); const t = document.activeElement; if (t.type === 'radio' && t.checked) { pop.remove(); el.firstChild.focus(); } else t.click(); }
       else if (e.key === 'Enter' && document.activeElement?.type === 'search') { e.preventDefault(); const first = pop.querySelector('label input'); if (first) { first.focus(); first.click(); } }
       else if (e.key === 'Escape') { e.preventDefault(); window.__openPill = null; pop.remove(); el.firstChild.focus(); }
     });
@@ -337,11 +337,21 @@ function pickBox(host, onPick) {
       for (const p of M.products) { if (String(p.sku).toLowerCase().includes(q)) { const k = (p.maker || '') + '|' + (p.sku || ''); sk.set(k, (sk.get(k) || 0) + 1); } if (String(p.cat2).toLowerCase().includes(q)) c2.set(p.cat2, (c2.get(p.cat2) || 0) + 1); }
       const items = [...[...c2].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([v, n]) => ({ t: 'cat2', v, l: v, n })), ...[...sk].sort((a, b) => a[0].split('|')[1].localeCompare(b[0].split('|')[1], 'ko')).slice(0, 40).map(([v, n]) => ({ t: 'sku', v, l: v.split('|')[1] + ' (' + v.split('|')[0] + ')', n }))];
       const pop = document.createElement('div'); pop.className = 'pop'; pop.onclick = e => e.stopPropagation();
-      pop.innerHTML = items.length ? items.map((it, i) => `<label data-i="${i}"><span class="chip">${it.t === 'cat2' ? '소분류' : '제품'}</span> ${esc(it.l)} <span class="muted">${it.n} SKU</span></label>`).join('') : '<div class="muted" style="padding:6px">맞는 제품 · 소분류가 없어요</div>';
-      pop.querySelectorAll('label').forEach(l => l.onclick = () => { const it = items[+l.dataset.i]; V.pick = { t: it.t, v: it.v, l: it.l }; saveV(); draw0(); onPick(); });
-      w.appendChild(pop); };
+      pop.innerHTML = items.length ? items.map((it, i) => `<label data-i="${i}" tabindex="0"><span class="chip">${it.t === 'cat2' ? '소분류' : '제품'}</span> ${esc(it.l)} <span class="muted">${it.n} SKU</span></label>`).join('') : '<div class="muted" style="padding:6px">맞는 제품 · 소분류가 없어요</div>';
+      pop.querySelectorAll('label').forEach(l => l.onclick = () => { const it = items[+l.dataset.i]; V.pick = { t: it.t, v: it.v, l: it.l }; saveV(); draw0(); onPick(); w.firstChild?.focus(); });
+      w.appendChild(pop);
+      pop.addEventListener('keydown', e => { const L = [...pop.querySelectorAll('label')], i = L.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); L[Math.min(L.length - 1, i + 1)]?.focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) inp.focus(); else L[i - 1].focus(); }
+        else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); L[i].click(); }
+        else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); inp.focus(); } }); };
+    inp.onkeydown = e => { const pop = w.querySelector('.pop'); if (!pop) return; const first = pop.querySelector('label');
+      if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
+      else if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); }
+      else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); } };
   };
   draw0();
+  if (V.pick && window.__focusPick) { window.__focusPick = false; setTimeout(() => w.firstChild?.focus(), 0); }
 }
 async function renderView() {
   const main = $('#main');
