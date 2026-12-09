@@ -215,7 +215,7 @@ async function loadSurvey(sid, date) { const k = sid + '/' + date; if (!cache.ha
 let TAB = LS.get('tab', 'view');
 function shell() {
   $('#app').innerHTML = `<div class="top"><h1>🪐 진열현황</h1>
-    <div class="tabs"><button data-t="view">진열현황</button>${S.share ? '' : '<button data-t="edit">조사기록</button>'}${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
+    <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
     <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.share ? (S.share.base ? '공유 입장 · 보기 전용' : '<b>팀 공유판</b> · 보기 전용') : (S.role === 'master' ? '<b>관리</b> (work space)' : '공유') + ' 입장'}</span>
     <button class="btn ghost" id="dl">⬇ 원본 받기</button><button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = () => go(b.dataset.t); });
@@ -227,6 +227,10 @@ async function go(t) {
   if (TAB === 'edit' && t !== 'edit' && EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 이동할까요?')) return;
   TAB = t; LS.set('tab', t); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (t === 'view') renderView(); else if (t === 'edit') renderEdit(); else renderAdmin();
+  if (S.share && t !== 'view') {   // 12/9 사용자: 공유본에도 진열현황 메뉴 다 열기 — 지금은 보기 전용 (저장은 최종 운영 배포 때)
+    const m = $('#main'); m.insertAdjacentHTML('afterbegin', '<div class="banner new" style="margin-bottom:10px">🔒 보기 전용 — 조사 기록 저장 · 직접입력 정리는 최종 운영 배포 때 열려요. 지금은 내용 확인만 돼요.</div>');
+    m.querySelectorAll('#save, #newSv, #addProd, #addStore, [data-a], .btn.primary').forEach(b => { b.disabled = true; b.title = '보기 전용'; });
+  }
 }
 
 // ───────── 알약 필터 ─────────
@@ -750,7 +754,7 @@ function loginScreen() {
         const key = await crypto.subtle.importKey('raw', kb, { name: 'AES-GCM' }, false, ['decrypt']);
         const raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u(box.iv) }, key, u(box.ct)));
         const pl = JSON.parse(new TextDecoder().decode(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
-        S = { token: 'share', role: 'view', share: { k: b64(kb), files: pl.files, base: '/share/dp/' } }; return true;
+        S = { token: 'share', role: 'master', share: { k: b64(kb), files: pl.files, base: '/share/dp/' } }; return true;
       })()) { }
       else {
         const r = await fetch(CFG.keys + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('열쇠 파일을 찾지 못했어요 (아직 암호가 설정되지 않았을 수 있어요)');
@@ -768,7 +772,7 @@ window.addEventListener('beforeunload', e => { if (EDIT.dirty.size && TAB === 'e
 const QS = new URLSearchParams(location.search); if (QS.get('tab')) TAB = QS.get('tab');
 try { const s = JSON.parse(sessionStorage.getItem('disp-s') || 'null');
   const sh = QS.has('share') ? JSON.parse(sessionStorage.getItem('disp-share') || 'null') : null;
-  if (sh && sh.id && sh.k) { S = { token: 'share', role: 'view', share: sh }; TAB = 'view'; boot(); }   // 팀 공유판 메뉴에서 열면 암호 없이 보기 전용
+  if (sh && sh.id && sh.k) { S = { token: 'share', role: 'master', share: sh }; TAB = ['edit', 'admin'].includes(QS.get('tab')) ? QS.get('tab') : 'view'; boot(); }   // 팀 공유판 메뉴에서 열면 암호 없이 보기 전용
   else if (s && s.token) { S = s; boot(); }
   else if (QS.has('ws') && wsToken()) { S = { token: wsToken(), role: 'master', repo: 'msg-85/price-data', prefix: 'display/', ws: true }; sessionStorage.setItem('disp-s', JSON.stringify(S)); boot(); }   // 워크스페이스 메뉴에서 열면 바로 마스터
   else loginScreen(); } catch (e) { loginScreen(); }

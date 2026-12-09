@@ -6382,7 +6382,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   function navGo(id) {
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id === 'sharePw') { if (window.openPwDlg) window.openPwDlg(); return; }   // 12/9 기타 › 공유 비밀번호
-    if (id.startsWith('disp:')) { window.open(document.body.classList.contains('ws') ? '/display/?share' : '/display/?ws&tab=' + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
+    if (id.startsWith('disp:')) { window.open((document.body.classList.contains('ws') ? '/display/?share&tab=' : '/display/?ws&tab=') + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
     if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'fc' || id === 'verify') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
@@ -7088,7 +7088,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     document.body.classList.add('ws', 'live');
     document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
     document.title = L.title || '직장인 work space';
-    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'verify', 'disp:edit', 'disp:admin']), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
+    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'verify']), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
     for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
