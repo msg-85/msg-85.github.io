@@ -191,14 +191,29 @@ async function update(path, fn, init) {
 }
 
 // ───────── 데이터 ─────────
-let M = { stores: [], products: [] }, IDX = { surveys: [] }, P = new Map(), ST = new Map();
+let M = { stores: [], products: [] }, IDX = { surveys: [] }, P = new Map(), ST = new Map(), CP = null;   // CP = 쿠팡 셀아웃 연계 (display/coupang.json, 12/9)
 const OWNERS = { '고무석': ['01.', '02.', '03.'], '김영훈': ['04.', '05.', '06.', '09.', '10.'], '김기범': ['E.', 'F.', 'G.', 'H.', 'I.', 'J.'], '강유신': ['A.', 'B.', 'C.', 'D.', '특수'] };
 function guessOwner(cat1) { for (const [n, ps] of Object.entries(OWNERS)) if (ps.some(p => String(cat1).startsWith(p))) return n; return ''; }
 async function loadBase() {
   const [m, i] = await Promise.all([Store.get('master.json'), Store.get('index.json')]);
   M = m.data || { stores: [], products: [] }; IDX = i.data || { surveys: [] };
   P = new Map(M.products.map(p => [p.id, p])); ST = new Map(M.stores.map(s => [s.id, s]));
+  try { CP = (await Store.get('coupang.json')).data; } catch (e) { CP = null; }
 }
+// 12/9 사용자: 쿠팡 = 셀아웃 연계 — 기준일이 든 달 1일~기준일 누계 판매 > 0 → 진열(O), 판매가 = 같은 기간 누계 AMV ÷ 수량 (가장 많이 팔린 쿠팡 SKU)
+//  · 판매가 SKU = 진열 제품과 입수가 같은 쿠팡 SKU 우선 (없으면 많이 팔린 순)
+//  · 매칭된 남양 제품만 대상 (셀아웃은 우리 제품만 있음) — 타사 · 못 맞춘 제품은 쿠팡 칸에서 「미조사/미입점」
+function cpRows(d) {
+  const i1 = CP.days.indexOf(d); if (i1 < 0) return []; const m = d.slice(0, 7); let i0 = i1; while (i0 > 0 && CP.days[i0 - 1].startsWith(m)) i0--;
+  const out = [];
+  for (const [pid, ids] of Object.entries(CP.items)) {
+    let best = null, tot = 0;
+    for (const id of ids) { const k = CP.skus[id]; if (!k) continue; let u = 0, a = 0; for (let i = i0; i <= i1; i++) { u += k.u[i] || 0; a += k.a[i] || 0; } tot += u; if (u > 0 && !best) best = { u, a, n: k.n }; }   // 판매가 = 목록 앞쪽(입수 같은 SKU 우선) 중 팔린 첫 SKU
+    out.push({ p: pid, s: 'cp', d, P: P.get(pid) || { id: pid, sku: pid }, on: tot > 0 ? 'O' : 'X', n: best ? Math.round(best.a * 1000 / best.u) : null, e: null, ev: best ? '쿠팡: ' + best.n : '', by: '쿠팡 셀아웃', loc: '', lines: '' });
+  }
+  return out;
+}
+const cpLabel = d => d ? `${+d.slice(5, 7)}월 1일~${+d.slice(5, 7)}/${+d.slice(8)} 누계` : '';
 const storeName = id => { const s = ST.get(id); return s ? s.ch + ' ' + s.name : id; };
 const surveysOf = sid => IDX.surveys.filter(x => x.store === sid).sort((a, b) => b.date.localeCompare(a.date));
 // 12/9 사용자: 조사는 「차수」로 묶음 (한 차수 안에 며칠 나눠 조사 가능) — id = YYYY-MM-N, 이름 = 25년 7월 1차
@@ -374,7 +389,7 @@ function pickBox(host, onPick) {
 async function renderView() {
   const main = $('#main');
   const RS = roundsAll(); if (!RS.includes(V.round)) V.round = RS[0] || ''; if (!V.base || V.base === V.round || !RS.includes(V.base)) V.base = '';
-  const chs = chList(); if (!chs.length) { main.innerHTML = '<div class="card empty">아직 조사 데이터가 없어요.</div>'; return; }
+  const chs = [...chList(), ...(CP && V.mode !== 'store' ? ['쿠팡'] : [])]; if (!chs.length) { main.innerHTML = '<div class="card empty">아직 조사 데이터가 없어요.</div>'; return; }
   if (!['maker', 'store'].includes(V.mode)) V.mode = 'maker';   // 12/9 사용자: 채널 내 점포 진열 비교 = 준비 중이지만 양식은 보이게 (매대 번호 정리 후 완성)
   if (!chs.includes(V.ch)) V.ch = chs[0];
   const chStores = storesOfCh(V.ch); V.stores = V.stores.filter(id => M.stores.find(s => s.id === id));
@@ -385,14 +400,16 @@ async function renderView() {
   main.querySelectorAll('#vmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === V.mode); b.onclick = () => { if (b.disabled) return; V.mode = b.dataset.m; saveV(); renderView(); }; });
   $('#vnote').textContent = { cmp: '칸 = 진열 SKU / 전체 SKU · 진열율 (전체 = 전 점포 조사에 나온 SKU · 그 채널에 조사 기록이 없는 대분류는 「미조사/미입점」으로 빼고 계산)', maker: '칸 = 진열 SKU / 전체 SKU · 진열율 (전체 = 전 점포 조사에 나온 SKU · 그 채널에 기록 없는 대분류는 「미조사/미입점」으로 빼고 계산) · 업체 › 대분류 › 제품 › 플레이버', store: '전체 SKU 기준 · 채널에 없는 SKU는 「미취급」 · 금액은 진열 줄수가 가장 많은 점포 기준' }[V.mode];
   // 데이터: 점포 줄 (각 점포 최근 조사, 단일 점포는 고른 조사일)
-  const load = async (st, rid = V.round) => { const d = rid === V.round && single && st.id === single.id && V.date ? V.date : surveyIn(st.id, rid)?.date; if (!d) return []; const sv = await loadSurvey(st.id, d); return (sv?.rows || []).map(r => ({ ...r, s: st.id, d, P: P.get(r.p) || { id: r.p, sku: r.p } })); };
+  const load = async (st, rid = V.round) => { if (st.id === 'cp') return rid === V.round ? cpRows(V.cpd) : []; const d = rid === V.round && single && st.id === single.id && V.date ? V.date : surveyIn(st.id, rid)?.date; if (!d) return []; const sv = await loadSurvey(st.id, d); return (sv?.rows || []).map(r => ({ ...r, s: st.id, d, P: P.get(r.p) || { id: r.p, sku: r.p } })); };
   if (!Array.isArray(V.chs)) V.chs = [];
   V.chs = V.chs.filter(c => chs.includes(c));
-  const poolR = M.stores.filter(s => surveyIn(s.id, V.round) && (!V.chs.length || V.chs.includes(s.ch)));
+  if (CP && (!V.cpd || !CP.days.includes(V.cpd))) V.cpd = CP.days[CP.days.length - 1];
+  const CPST = { id: 'cp', ch: '쿠팡', name: '셀아웃 ' + cpLabel(V.cpd) }, cpOn = !!CP && V.mode === 'maker' && (!V.chs.length || V.chs.includes('쿠팡'));
+  const poolR = [...M.stores.filter(s => surveyIn(s.id, V.round) && (!V.chs.length || V.chs.includes(s.ch))), ...(cpOn ? [CPST] : [])];
   const useStores = V.mode === 'store' ? selStores : (V.stores.filter(id => poolR.find(s => s.id === id)).length ? poolR.filter(s => V.stores.includes(s.id)) : poolR);
   const rows = (await Promise.all(useStores.map(st => load(st)))).flat();
   const rowsB = V.base ? (await Promise.all(useStores.map(st => load(st, V.base)))).flat() : [];   // 비교 차수 (같은 점포)
-  const cols = V.mode === 'store' ? [] : V.cols === 'st' ? useStores.map(s => ({ k: s.id, h: `${esc(s.ch)}<br>${esc(s.name)}`, ids: [s.id] })) : [...new Set(useStores.map(s => s.ch))].map(ch => { const ids = useStores.filter(s => s.ch === ch).map(s => s.id); return { k: ch, h: `${esc(ch)}<br><span class="muted" style="font-weight:400">${ids.length}개 점포</span>`, ids }; });
+  const cols = V.mode === 'store' ? [] : V.cols === 'st' ? useStores.map(s => ({ k: s.id, h: `${esc(s.ch)}<br>${esc(s.name)}`, ids: [s.id] })) : [...new Set(useStores.map(s => s.ch))].map(ch => { const ids = useStores.filter(s => s.ch === ch).map(s => s.id); return { k: ch, h: `${esc(ch)}<br><span class="muted" style="font-weight:400">${ch === '쿠팡' ? '셀아웃 ' + cpLabel(V.cpd) : ids.length + '개 점포'}</span>`, ids }; });
   // 12/9 사용자: 필터 후보는 다른 필터(대분류 · 업체 · 찾기 · 고른 채널에 조사된 것)에 걸리는 값만 — 값 없는 건 안 보이게
   const pickOk = p => !V.pick || (V.pick.t === 'cat2' ? p.cat2 === V.pick.v : (p.maker || '') + '|' + (p.sku || '') === V.pick.v);
   const seenCat = new Set(rows.map(r => r.P.cat1));
@@ -407,8 +424,10 @@ async function renderView() {
     pill(fb.body, { key: 'sts', label: '└ 점포', options: chStores.map(s => ({ v: s.id, l: s.name + ` · ${surveyIn(s.id, V.round).date}` })), sel: () => V.stores.filter(id => chStores.find(s => s.id === id)), onChange: v => { V.stores = v; V.date = ''; saveV(); renderView(); } });
     if (single && svs.length > 1) pill(fb.body, { key: 'dt', label: '조사일', multi: false, options: svs.map(x => ({ v: x.date, l: x.date + (x === svs[0] ? ' (최근)' : '') })), sel: () => V.date, onChange: v => { V.date = v; saveV(); renderView(); } });
   } else {
-    pill(fb.body, { key: 'chs', label: '채널', options: chs.map(c => ({ v: c, l: c, n: storesOfCh(c).length })), sel: () => V.chs, onChange: v => { V.chs = v; saveV(); renderView(); } });
+    pill(fb.body, { key: 'chs', label: '채널', options: chs.map(c => ({ v: c, l: c, n: c === '쿠팡' ? '셀아웃' : storesOfCh(c).length })), sel: () => V.chs, onChange: v => { V.chs = v; saveV(); renderView(); } });
     pill(fb.body, { key: 'sts2', label: '└ 점포', options: poolR.map(s => ({ v: s.id, l: s.ch + ' › ' + s.name })), sel: () => V.stores.filter(id => poolR.find(s => s.id === id)), onChange: v => { V.stores = v; saveV(); renderView(); } });
+    if (cpOn) { const ms = [...new Set(CP.days.map(d => d.slice(0, 7)))].reverse(), last = m => CP.days.filter(d => d.startsWith(m)).pop();
+      pill(fb.body, { key: 'cpd', label: '쿠팡 기준일', multi: false, options: ms.map(m => ({ v: last(m), l: `${m.slice(2, 4)}년 ${+m.slice(5)}월 (${+last(m).slice(5, 7)}/${+last(m).slice(8)}까지 누계)` })), sel: () => V.cpd, onChange: v => { V.cpd = v; saveV(); renderView(); } }); }
     pill(fb.body, { key: 'cols', label: '열', multi: false, options: [{ v: 'ch', l: '채널 (점포 합침)' }, { v: 'st', l: '점포 펼치기' }], sel: () => V.cols, onChange: v => { V.cols = v; saveV(); renderView(); } });
   }
   pill(fb.body, { key: 'c1', label: '대분류', options: oC1, sel: () => V.cat1, onChange: v => { V.cat1 = v; saveV(); renderView(); } });
@@ -427,7 +446,7 @@ async function renderView() {
     const merged = new Map(mergeRows(rows.filter(r => okP(r.P))).map(it => [it.p, it]));
     const full = U.map(p => merged.get(p.id) || MISSING(p));
     const catsIn = (ids, rr = rows) => new Set(rr.filter(r => ids.includes(r.s)).map(r => r.P.cat1));
-    cols.forEach(c => { c.cats = catsIn(c.ids); c.catsB = catsIn(c.ids, rowsB); });
+    cols.forEach(c => { c.cats = catsIn(c.ids); c.catsB = catsIn(c.ids, rowsB); if (CP && c.ids.includes('cp')) c.only = new Set(Object.keys(CP.items)); });
     const mergedB = new Map(mergeRows(rowsB.filter(r => okP(r.P))).map(it => [it.p, it]));
     const shownB = (it, ids) => { const b = mergedB.get(it.p); return !!b && (ids ? b.src.some(x => ids.includes(x.s) && x.on === 'O') : b.on === 'O'); };
     const dH = (now, base) => { if (base == null || now == null) return ''; const d = Math.round((now - base) * 100); return `<div style="font-size:11px;font-weight:700;color:${d > 0 ? '#1f8a3b' : d < 0 ? '#c9281e' : '#8e8e93'}">${d > 0 ? '▲' : d < 0 ? '▼' : ''}${Math.abs(d)}%p</div>`; };
@@ -436,7 +455,7 @@ async function renderView() {
       if (now && !was) h += ' <span class="chip" style="background:rgba(52,199,89,.15);color:#1f8a3b">신규</span>'; else if (!now && was) h += ' <span class="chip" style="background:rgba(255,59,48,.12);color:#c9281e">빠짐</span>';
       if (now && was && typeof it.n === 'number' && typeof b.n === 'number' && it.n !== b.n) h += ` <span class="chip" style="color:${it.n > b.n ? '#c9281e' : '#1f8a3b'}">${it.n > b.n ? '▲' : '▼'}${Math.abs(it.n - b.n).toLocaleString()}</span>`;
       return h; };
-    const inScope = (rs, col) => rs.filter(it => col.cats.has(it.P.cat1));
+    const inScope = (rs, col) => rs.filter(it => col.cats.has(it.P.cat1) && (!col.only || col.only.has(it.p)));   // 쿠팡 칸 = 매칭된 남양 제품만
     const NS = '<td class="c"><span class="muted" style="font-size:11px">미조사/미입점</span></td>';
     const shown = (it, ids) => ids ? it.src.some(x => ids.includes(x.s) && x.on === 'O') : it.on === 'O';
     let h = '';
