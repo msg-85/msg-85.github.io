@@ -6320,6 +6320,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['g', '수익율 분석 (POS 기준)'], ['sg2', '03.E커머스'], ['p:coupang', '쿠팡', 1], ['sg2', '02.유통'], ['r:emart', '이마트', 1], ['r:lotte', '롯데마트', 1], ['r:nh', '농협', 1],
     ['g', '판매 예측 (POS 기준)'], ['sg2', '03.E커머스'], ['fc', '쿠팡', 1], ['sg2', '02.유통'], ['fcOff', '이마트 · 롯데마트 · 농협', 1, 1],
     ['g', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 1, 1],
+    // 12/9 사용자: 거래처 진열현황 별도 카테고리 — 독립 페이지 msg-85.github.io/display/ (워크스페이스에서 열면 마스터)
+    ['g', '진열현황'], ['disp:view', '진열현황 ↗', 1], ['disp:edit', '조사기록 ↗', 1], ['disp:admin', '직접입력 정리 ↗', 1],
     ['g', '기타'], ['skills', '스킬 트리', 1],
   ];
   let NAVCUR = 'home', LIBMODE = 'libRaw';
@@ -6343,6 +6345,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   function navMark() { const cg = navGroupOf(NAVCUR); if (cg && NAVC[cg] === false) { NAVC[cg] = true; return navBuild(); } let hid = false; for (const b of $('side').querySelectorAll('[data-nav]')) { b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); if (b.dataset.nav === NAVCUR && b.hidden) hid = true; } for (const f of $('side').querySelectorAll('.sd-g')) f.classList.toggle('cur', f.dataset.fold === cg); if (hid) navBuild(); }
   function navGo(id) {
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
+    if (id.startsWith('disp:')) { window.open('/display/?ws&tab=' + id.slice(5), '_blank'); return; }
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
     if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'fc' || id === 'verify') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }

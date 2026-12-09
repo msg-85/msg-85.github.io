@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1650">
+<meta name="robots" content="noindex">
+<title>진열현황</title>
+<style>
+:root{--blue:#007aff;--green:#34c759;--red:#ff3b30;--g1:#6e6e73;--g2:#8e8e93;--gbg:rgba(118,118,128,.12);--line:rgba(60,60,67,.14)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;color:#1d1d1f;font-size:14px;
+ background:radial-gradient(1200px 700px at 15% -10%,#3b2f8f 0%,transparent 60%),radial-gradient(900px 600px at 110% 10%,#2a4a9a 0%,transparent 55%),linear-gradient(180deg,#1a1650 0%,#0d0b2e 100%);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
+ background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#fff,transparent),radial-gradient(1.5px 1.5px at 220px 160px,#cfd8ff,transparent),radial-gradient(1px 1px at 330px 40px,#fff,transparent),radial-gradient(1px 1px at 400px 220px,#fff,transparent);background-size:450px 260px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 18px;background:rgba(20,18,60,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:.5px solid rgba(255,255,255,.12);color:#fff}
+.top h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.2px}
+.top .tabs{display:flex;gap:4px;background:rgba(255,255,255,.1);padding:3px;border-radius:10px}
+.top .tabs button{border:0;background:none;color:#e5e5ea;font-size:13px;padding:6px 14px;border-radius:8px;cursor:pointer;font-family:inherit}
+.top .tabs button.on{background:#fff;color:#1d1d1f;font-weight:600}
+.top .sp{flex:1}
+.top .who{font-size:12px;color:#c7c7cc}
+.top .who b{color:#fff}
+.btn{border:0;background:var(--blue);color:#fff;font-size:13px;padding:7px 14px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:600}
+.btn.gray{background:var(--gbg);color:#1d1d1f;font-weight:500}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1500px;margin:0 auto;padding:16px 18px 60px;position:relative}
+.card{background:rgba(255,255,255,.94);border-radius:14px;border:.5px solid rgba(255,255,255,.6);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.muted{color:var(--g1);font-size:12px}
+.paren{font-size:10.5px;color:var(--g2);font-weight:400;white-space:nowrap}
+/* slicer pills */
+.fold{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--g1);cursor:pointer;user-select:none;margin-bottom:6px}
+.fold b{color:#1d1d1f}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{position:relative}
+.pill>button{border:0;background:var(--gbg);color:#1d1d1f;font-size:12.5px;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.pill.sel>button{background:var(--blue);color:#fff}
+.pop{position:absolute;top:34px;left:0;z-index:30;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);padding:8px;min-width:220px;max-height:340px;overflow:auto;font-size:13px}
+.pop input[type=search]{width:100%;border:0;background:var(--gbg);border-radius:8px;padding:6px 9px;font-size:13px;margin-bottom:6px;font-family:inherit}
+.pop label{display:flex;gap:7px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer}
+.pop label:hover{background:rgba(0,122,255,.07)}
+.pop .act{display:flex;justify-content:space-between;padding:4px 6px 2px;font-size:12px}
+.pop .act a{color:var(--blue);cursor:pointer}
+/* summary tiles */
+.tiles{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
+.tile{background:var(--gbg);border-radius:12px;padding:9px 14px;min-width:120px}
+.tile .k{font-size:11.5px;color:var(--g1)}
+.tile .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tbl th{position:sticky;top:52px;background:#f2f2f7;color:var(--g1);font-size:12px;font-weight:700;text-align:left;padding:7px 8px;border-bottom:.5px solid var(--line);z-index:5;white-space:nowrap}
+.tbl td{padding:6px 8px;border-bottom:.5px solid var(--line);vertical-align:middle}
+.tbl tr:hover td{background:rgba(0,122,255,.05)}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl td.c,.tbl th.c{text-align:center}
+.g1 td{background:#f7f7fa;font-weight:700;font-size:14px;cursor:pointer}
+.g2 td{font-weight:650;cursor:pointer}
+.g3 td{cursor:pointer}
+.tw{display:inline-block;width:14px;color:var(--g2);transition:transform .15s}
+.closed>td .tw{transform:rotate(-90deg)}
+.ox{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;font-weight:700;font-size:12px;text-align:center}
+.ox.O{background:rgba(52,199,89,.15);color:#1f8a3b}
+.ox.X{background:rgba(255,59,48,.12);color:#c9281e}
+.ox.n{background:var(--gbg);color:var(--g2)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;background:var(--gbg);color:#3a3a3c;margin-right:3px}
+.chip.end{background:rgba(0,122,255,.12);color:var(--blue)}
+.manual{color:#af52de;font-size:11px;margin-left:4px}
+/* editor */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar select,.bar input{font-family:inherit;font-size:13px;border:0;background:var(--gbg);border-radius:9px;padding:7px 10px}
+.ed input{font-family:inherit;font-size:13px;border:.5px solid transparent;background:var(--gbg);border-radius:7px;padding:4px 7px;width:84px;text-align:right;font-variant-numeric:tabular-nums}
+.ed input.t{text-align:left;width:110px}
+.ed input.ln{width:52px}
+.ed input:focus{outline:none;border-color:var(--blue);background:#fff}
+.ed input:disabled{background:none;color:#3a3a3c}
+.ed tr.dirty td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.seg{display:inline-flex;background:var(--gbg);border-radius:8px;padding:2px}
+.seg button{border:0;background:none;font-size:12px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:inherit;color:#3a3a3c}
+.seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:700;color:#1d1d1f}
+.seg button.on.O{color:#1f8a3b}.seg button.on.X{color:#c9281e}.seg button.on.end{color:var(--blue)}
+.seg button:disabled{cursor:default}
+.del{border:0;background:none;color:var(--g2);cursor:pointer;font-size:15px}
+.del:hover{color:var(--red)}
+.banner{border-radius:10px;padding:8px 12px;font-size:13px;margin:8px 0}
+.banner.lock{background:rgba(255,149,0,.13);color:#8a4b00}
+.banner.new{background:rgba(0,122,255,.1);color:#0a52b5}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:16px;width:min(880px,94vw);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal .hd{padding:14px 18px;border-bottom:.5px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal .hd h3{margin:0;font-size:16px;flex:1}
+.modal .bd{padding:12px 18px;overflow:auto}
+.modal .ft{padding:12px 18px;border-top:.5px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.form label{font-size:12px;color:var(--g1);display:flex;flex-direction:column;gap:4px}
+.form input,.form select{font-family:inherit;font-size:13.5px;border:0;background:var(--gbg);border-radius:8px;padding:7px 9px;color:#1d1d1f}
+/* login */
+.login{max-width:360px;margin:16vh auto 0;text-align:center}
+.login .card{padding:26px 24px}
+.login h2{justify-content:center;font-size:19px}
+.login input{width:100%;font-family:inherit;font-size:16px;border:0;background:var(--gbg);border-radius:10px;padding:11px 12px;margin:10px 0;text-align:center}
+.login .err{color:var(--red);font-size:12.5px;min-height:18px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(28,28,30,.92);color:#fff;padding:10px 18px;border-radius:12px;font-size:13.5px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.empty{padding:30px;text-align:center;color:var(--g2)}
+@media (max-width:760px){.form{grid-template-columns:1fr 1fr}.top{flex-wrap:wrap}.tbl{font-size:12.5px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+// ───────── 설정 ─────────
+const CFG = {
+  repo: 'msg-85/display-data',                                  // 비공개 데이터 저장소
+  keys: 'https://msg-85.github.io/share/display/keys.json',      // 암호로 잠근 열쇠 (워크스페이스에서 변경)
+  lockDays: 7,                                                  // 12/9 사용자: 조사일 +7일 지나면 수정 불가 (마스터 제외)
+};
+const DEV = new URLSearchParams(location.search).has('dev');    // 로컬 테스트: ./out/ 파일 + 저장은 이 브라우저에만
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = v => v == null || v === '' ? '' : typeof v === 'number' ? v.toLocaleString('ko-KR') : esc(v);
+const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
+const daysSince = d => Math.floor((Date.parse(today()) - Date.parse(d)) / 864e5);
+const LS = { get(k, d) { try { const v = localStorage.getItem('disp-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('disp-' + k, JSON.stringify(v)); } catch (e) { } } };
+function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+
+// ───────── 열쇠 (암호 → 토큰) ─────────
+const ub64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unwrap(entry, pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: ub64(entry.salt), iterations: entry.it }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(entry.iv) }, key, ub64(entry.ct))));
+}
+let S = { token: '', role: '', repo: CFG.repo, prefix: '' };   // role: master | view
+const WS_KEY = 'data-window-token';   // 직장인 work space 열쇠 (같은 사이트) → 마스터로 입장, 예시 데이터는 price-data/display/
+const wsToken = () => { for (const s of ['sessionStorage', 'localStorage']) { try { const v = window[s].getItem(WS_KEY); if (v) return v; } catch (e) { } } return ''; };
+
+// ───────── 저장소 ─────────
+const enc64 = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
+const dec64 = s => new TextDecoder().decode(ub64(s.replace(/\n/g, '')));
+class Conflict extends Error { }
+const Store = DEV ? {
+  async get(path) { const k = 'dev:' + path, m = LS.get(k, null); if (m) return { data: m.data, sha: m.sha }; const r = await fetch('out/' + path, { cache: 'no-store' }); if (!r.ok) return { data: null, sha: null }; return { data: await r.json(), sha: 'f0' }; },
+  async put(path, data, sha) { const k = 'dev:' + path, cur = LS.get(k, null), curSha = cur ? cur.sha : (await this.get(path)).sha; if ((curSha || null) !== (sha || null)) throw new Conflict(); const ns = 'l' + Date.now(); LS.set(k, { data, sha: ns }); return ns; },
+} : {
+  async api(path, opts = {}) {
+    const r = await fetch('https://api.github.com/repos/' + (S.repo || CFG.repo) + '/contents/' + (S.prefix || '') + path, { cache: 'no-store', ...opts, headers: { Authorization: 'Bearer ' + S.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) } });
+    return r;
+  },
+  async get(path) {
+    const r = await this.api(path);
+    if (r.status === 404) return { data: null, sha: null };
+    if (!r.ok) throw new Error('불러오기 실패 (' + r.status + ')');
+    const j = await r.json();
+    let text = j.content ? dec64(j.content) : '';
+    if (!j.content && j.size > 0) {   // 1MB 넘는 파일은 raw로
+      const rr = await this.api(path, { headers: { Accept: 'application/vnd.github.raw' } }); text = await rr.text();
+    }
+    return { data: JSON.parse(text), sha: j.sha };
+  },
+  async put(path, data, sha) {
+    const r = await this.api(path, { method: 'PUT', body: JSON.stringify({ message: 'update', content: enc64(JSON.stringify(data)), ...(sha ? { sha } : {}) }) });
+    if (r.status === 409 || r.status === 422) throw new Conflict();
+    if (!r.ok) throw new Error('저장 실패 (' + r.status + ')');
+    return (await r.json()).content.sha;
+  },
+};
+// 읽기 → 고치기 → 쓰기, 다른 사람이 먼저 저장했으면 다시 읽어서 재시도
+async function update(path, fn, init) {
+  for (let i = 0; i < 5; i++) {
+    const { data, sha } = await Store.get(path);
+    const next = fn(data ?? structuredClone(init));
+    try { await Store.put(path, next, sha); return next; } catch (e) { if (!(e instanceof Conflict)) throw e; await new Promise(r => setTimeout(r, 400 + 400 * i)); }
+  }
+  throw new Error('다른 사람이 동시에 저장 중이에요. 잠시 후 다시 저장해 주세요.');
+}
+
+// ───────── 데이터 ─────────
+let M = { stores: [], products: [] }, IDX = { surveys: [] }, P = new Map(), ST = new Map();
+const OWNERS = { '고무석': ['01.', '02.', '03.'], '김영훈': ['04.', '05.', '06.', '09.', '10.'], '김기범': ['E.', 'F.', 'G.', 'H.', 'I.', 'J.'], '강유신': ['A.', 'B.', 'C.', 'D.', '특수'] };
+function guessOwner(cat1) { for (const [n, ps] of Object.entries(OWNERS)) if (ps.some(p => String(cat1).startsWith(p))) return n; return ''; }
+async function loadBase() {
+  const [m, i] = await Promise.all([Store.get('master.json'), Store.get('index.json')]);
+  M = m.data || { stores: [], products: [] }; IDX = i.data || { surveys: [] };
+  P = new Map(M.products.map(p => [p.id, p])); ST = new Map(M.stores.map(s => [s.id, s]));
+}
+const storeName = id => { const s = ST.get(id); return s ? s.ch + ' ' + s.name : id; };
+const surveysOf = sid => IDX.surveys.filter(x => x.store === sid).sort((a, b) => b.date.localeCompare(a.date));
+const cache = new Map();
+async function loadSurvey(sid, date) { const k = sid + '/' + date; if (!cache.has(k)) { const r = await Store.get('surveys/' + k + '.json'); cache.set(k, r.data); } return cache.get(k); }
+
+// ───────── 화면 틀 ─────────
+let TAB = LS.get('tab', 'view');
+function shell() {
+  $('#app').innerHTML = `<div class="top"><h1>🪐 진열현황</h1>
+    <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
+    <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.role === 'master' ? '<b>마스터</b>' : '일반'} 입장</span>
+    <button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
+  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = () => go(b.dataset.t); });
+  $('#out').onclick = () => { sessionStorage.removeItem('disp-s'); location.reload(); };
+}
+async function go(t) {
+  if (t === 'edit' && EDIT.dirty.size && TAB === 'edit') { }
+  if (TAB === 'edit' && t !== 'edit' && EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 이동할까요?')) return;
+  TAB = t; LS.set('tab', t); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if (t === 'view') renderView(); else if (t === 'edit') renderEdit(); else renderAdmin();
+}
+
+// ───────── 알약 필터 ─────────
+function pill(host, { key, label, options, sel, multi = true, onChange }) {
+  const el = document.createElement('div'); el.className = 'pill';
+  const txt = () => { const v = sel(); const s = multi ? (v.length ? (v.length > 2 ? v.slice(0, 2).join(', ') + ' 외 ' + (v.length - 2) : v.join(', ')) : '전체') : (options.find(o => o.v === v)?.l ?? v); el.classList.toggle('sel', multi ? v.length > 0 : false); return `${label}: ${esc(s)} ▾`; };
+  el.innerHTML = `<button>${txt()}</button>`; host.appendChild(el);
+  el.firstChild.onclick = e => {
+    e.stopPropagation(); const open = el.querySelector('.pop'); document.querySelectorAll('.pop').forEach(p => p.remove()); if (open) return;
+    const pop = document.createElement('div'); pop.className = 'pop'; pop.onclick = e => e.stopPropagation();
+    const draw = q => { const v = sel(); pop.innerHTML = (options.length > 8 ? `<input type="search" placeholder="찾기" value="${esc(q)}">` : '') + (multi ? '<div class="act"><a data-a="all">모두 해제</a></div>' : '') +
+      options.filter(o => !q || String(o.l).toLowerCase().includes(q.toLowerCase())).map(o => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="r${key}" value="${esc(o.v)}" ${multi ? (v.includes(o.v) ? 'checked' : '') : (v === o.v ? 'checked' : '')}> ${esc(o.l)}${o.n != null ? ` <span class="muted">${o.n}</span>` : ''}</label>`).join('');
+      const si = pop.querySelector('input[type=search]'); if (si) { si.oninput = () => { draw(si.value); const s2 = pop.querySelector('input[type=search]'); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); }; }
+      pop.querySelectorAll('label input').forEach(i => i.onchange = () => { if (multi) { const cur = new Set(sel()); i.checked ? cur.add(i.value) : cur.delete(i.value); onChange([...cur]); } else { onChange(i.value); pop.remove(); } el.firstChild.innerHTML = txt(); });
+      const a = pop.querySelector('[data-a=all]'); if (a) a.onclick = () => { onChange([]); el.firstChild.innerHTML = txt(); draw(''); };
+    };
+    draw(''); el.appendChild(pop);
+  };
+  return el;
+}
+document.addEventListener('click', () => document.querySelectorAll('.pop').forEach(p => p.remove()));
+function foldBox(host, key, summary) {
+  let closed = LS.get('fold-' + key, false);
+  const f = document.createElement('div'); f.className = 'fold'; const body = document.createElement('div'); body.className = 'pills';
+  const upd = () => { f.innerHTML = `<span>${closed ? '▸' : '▾'} 필터</span>${closed ? `<b>${esc(summary())}</b>` : ''}`; body.style.display = closed ? 'none' : 'flex'; };
+  f.onclick = () => { closed = !closed; LS.set('fold-' + key, closed); upd(); };
+  host.append(f, body); upd(); return { body, upd };
+}
+
+// ───────── 진열현황 ─────────
+// 묶는 단계 (12/9 사용자: 플레이버까지 줄로 펼치지 않음, 대분류 제품 수 보고 적정 단계):
+//   대분류 › (제품이 GROUP_MIN개 넘으면 소분류 ›) 제품(제조업체+제품명) 한 줄 — 플레이버는 「진열/조사」 수 + 이름 목록으로만
+const GROUP_MIN = 12;
+const V = Object.assign({ mode: 'store', store: '', date: '', stores: [], cat1: [], maker: [], on: [], loc: [], q: '' }, LS.get('v', {}));
+const saveV = () => LS.set('v', V);
+const openG = new Set(LS.get('openG', []));
+const sortKo = m => [...m].sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'ko'));
+function groupRows(rows) {   // → [[cat1, {flat:bool, groups:[[cat2|'', [[prodKey, rows]]]]}]]
+  const A = new Map();
+  for (const r of rows) { const a = r.P.cat1 || '(미분류)'; if (!A.has(a)) A.set(a, []); A.get(a).push(r); }
+  return sortKo(A).map(([a, rs]) => {
+    const prods = new Set(rs.map(r => (r.P.maker || '') + '|' + (r.P.sku || ''))), flat = prods.size <= GROUP_MIN;
+    const B = new Map(); for (const r of rs) { const b = flat ? '' : (r.P.cat2 || '(미분류)'); if (!B.has(b)) B.set(b, new Map()); const C = B.get(b), c = (r.P.maker || '') + '|' + (r.P.sku || ''); if (!C.has(c)) C.set(c, []); C.get(c).push(r); }
+    return [a, { flat, n: rs.length, prods: prods.size, rows: rs, groups: sortKo(B).map(([b, C]) => [b, sortKo(C)]) }];
+  });
+}
+const flavorsOf = rs => [...new Set(rs.map(r => r.P.flavor).filter(f => f && f !== '-'))];
+const sumOn = rs => rs.filter(r => r.on === 'O').length, sumLn = rs => rs.reduce((a, r) => a + (+r.lines || 0), 0);
+const oxOf = rs => sumOn(rs) ? 'O' : rs.some(r => r.on === 'X') ? 'X' : '';
+const oxH = v => `<span class="ox ${v || 'n'}">${v || '-'}</span>`;
+const locH = rs => [...new Set(rs.map(r => r.loc).filter(Boolean))].map(l => `<span class="chip ${l === '엔드' ? 'end' : ''}">${l}</span>`).join('');
+const priceH = rs => { const ns = rs.map(r => r.n).filter(v => typeof v === 'number'); if (!ns.length) return ''; const lo = Math.min(...ns), hi = Math.max(...ns); return lo === hi ? lo.toLocaleString() : lo.toLocaleString() + '~' + hi.toLocaleString(); };
+const evH = rs => { const e = rs.filter(r => r.ev || r.e != null); if (!e.length) return ''; const kinds = [...new Set(e.map(r => r.ev || '행사가'))]; return `<span class="chip">${esc(kinds.slice(0, 2).join(', '))}${kinds.length > 2 ? '…' : ''}</span> <span class="muted">${e.length}/${rs.length}</span>`; };
+function flvCell(rs) { const all = flavorsOf(rs), onF = flavorsOf(rs.filter(r => r.on === 'O')); if (!all.length) return `<span class="muted">${rs.length}규격</span>`; return `<b>${onF.length}</b><span class="muted">/${all.length}</span>`; }
+function flvNames(rs) { const all = flavorsOf(rs); if (!all.length) return ''; const on = new Set(flavorsOf(rs.filter(r => r.on === 'O'))); const s = all.slice(0, 8).map(f => on.has(f) ? esc(f) : `<s>${esc(f)}</s>`).join(' · '); return `<div class="muted" style="font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px">${s}${all.length > 8 ? ' 외 ' + (all.length - 8) : ''}</div>`; }
+async function renderView() {
+  const main = $('#main');
+  if (!M.stores.length) { main.innerHTML = '<div class="card empty">아직 점포 데이터가 없어요.</div>'; return; }
+  if (!ST.has(V.store)) V.store = M.stores[0].id;
+  const svs = surveysOf(V.store); if (!svs.find(x => x.date === V.date)) V.date = svs[0]?.date || '';
+  main.innerHTML = `<div class="card"><div class="bar" style="margin-bottom:10px"><span class="seg" id="vmode"><button data-m="store">점포별 진열</button><button data-m="cmp">점포 비교</button></span><span class="muted" id="vnote"></span></div><div id="vf"></div><div class="tiles" id="vt"></div></div><div class="card" style="padding:0;overflow:visible"><div id="vtbl"></div></div>`;
+  main.querySelectorAll('#vmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === V.mode); b.onclick = () => { V.mode = b.dataset.m; saveV(); renderView(); }; });
+  $('#vnote').textContent = V.mode === 'cmp' ? '각 점포의 가장 최근 조사 기준 · 칸 = 진열 플레이버 수' : '제품 한 줄 · 플레이버는 수와 이름으로 (취소선 = 미진열)';
+  // 데이터
+  let rows = [], cmpStores = [];
+  if (V.mode === 'store') {
+    const sv = V.date ? await loadSurvey(V.store, V.date) : null;
+    rows = (sv?.rows || []).map(r => ({ ...r, s: V.store, P: P.get(r.p) || { id: r.p, sku: r.p } }));
+  } else {
+    cmpStores = M.stores.filter(s => surveysOf(s.id).length && (!V.stores.length || V.stores.includes(s.id)));
+    const svl = await Promise.all(cmpStores.map(s => loadSurvey(s.id, surveysOf(s.id)[0].date)));
+    svl.forEach((sv, i) => (sv?.rows || []).forEach(r => rows.push({ ...r, s: cmpStores[i].id, P: P.get(r.p) || { id: r.p, sku: r.p } })));
+  }
+  const opt = f => { const m = new Map(); rows.forEach(r => { const k = f(r); if (k) m.set(k, (m.get(k) || 0) + 1); }); return sortKo(m).map(([k, n]) => ({ v: k, l: k, n })); };
+  const fb = foldBox($('#vf'), 'view', () => [V.mode === 'store' ? storeName(V.store) + ' · ' + V.date : (V.stores.length ? V.stores.length + '개 점포' : '전체 점포'), V.cat1.join(','), V.maker.join(',')].filter(Boolean).join(' · '));
+  if (V.mode === 'store') {
+    pill(fb.body, { key: 'st', label: '점포', multi: false, options: M.stores.map(s => ({ v: s.id, l: s.ch + ' ' + s.name + (s.manual ? ' (직접입력)' : '') })), sel: () => V.store, onChange: v => { V.store = v; V.date = ''; saveV(); renderView(); } });
+    pill(fb.body, { key: 'dt', label: '조사일', multi: false, options: svs.map(x => ({ v: x.date, l: x.date + (x === svs[0] ? ' (최근)' : '') })), sel: () => V.date, onChange: v => { V.date = v; saveV(); renderView(); } });
+  } else {
+    pill(fb.body, { key: 'sts', label: '점포', options: M.stores.filter(s => surveysOf(s.id).length).map(s => ({ v: s.id, l: s.ch + ' ' + s.name })), sel: () => V.stores, onChange: v => { V.stores = v; saveV(); renderView(); } });
+  }
+  pill(fb.body, { key: 'c1', label: '대분류', options: opt(r => r.P.cat1), sel: () => V.cat1, onChange: v => { V.cat1 = v; saveV(); draw(); } });
+  pill(fb.body, { key: 'mk', label: '제조업체', options: opt(r => r.P.maker), sel: () => V.maker, onChange: v => { V.maker = v; saveV(); draw(); } });
+  if (V.mode === 'store') {
+    pill(fb.body, { key: 'on', label: '진열', options: [{ v: 'O', l: 'O 진열' }, { v: 'X', l: 'X 미진열' }, { v: '', l: '미입력' }], sel: () => V.on, onChange: v => { V.on = v; saveV(); draw(); } });
+    pill(fb.body, { key: 'lc', label: '위치', options: [{ v: '평대', l: '평대' }, { v: '엔드', l: '엔드' }, { v: '', l: '미입력' }], sel: () => V.loc, onChange: v => { V.loc = v; saveV(); draw(); } });
+  }
+  const qi = document.createElement('input'); qi.type = 'search'; qi.placeholder = '제품 찾기'; qi.value = V.q; qi.style.cssText = 'border:0;background:var(--gbg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-family:inherit;width:150px';
+  qi.oninput = () => { V.q = qi.value; saveV(); draw(); }; fb.body.appendChild(qi);
+  const tog = k => { openG.has(k) ? openG.delete(k) : openG.add(k); LS.set('openG', [...openG].slice(-300)); draw(); };
+  function draw() {
+    fb.upd();
+    const q = V.q.trim().toLowerCase();
+    const list = rows.filter(r => (!V.cat1.length || V.cat1.includes(r.P.cat1)) && (!V.maker.length || V.maker.includes(r.P.maker)) && (V.mode !== 'store' || ((!V.on.length || V.on.includes(r.on || '')) && (!V.loc.length || V.loc.includes(r.loc || '')))) && (!q || [r.P.sku, r.P.flavor, r.P.maker, r.P.cat2].join(' ').toLowerCase().includes(q)));
+    const prodN = new Set(list.map(r => r.P.maker + '|' + r.P.sku)).size;
+    const tiles = V.mode === 'store'
+      ? [['제품', prodN], ['조사 품목', list.length], ['진열 O', sumOn(list)], ['미진열 X', list.filter(r => r.on === 'X').length], ['엔드 진열', list.filter(r => r.loc === '엔드').length], ['진열 줄수 합', sumLn(list)]]
+      : [['비교 점포', cmpStores.length], ['제품', prodN], ['조사 품목', list.length], ['진열 O', sumOn(list)]];
+    $('#vt').innerHTML = tiles.map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v.toLocaleString()}</div></div>`).join('') + (V.mode === 'store' ? `<div class="muted" style="align-self:flex-end;margin-left:auto">${esc(storeName(V.store))} · 조사일 ${esc(V.date || '-')}</div>` : '');
+    if (!list.length) { $('#vtbl').innerHTML = '<div class="empty">조건에 맞는 품목이 없어요.</div>'; return; }
+    const G = groupRows(list), single = G.length === 1;
+    let h = '';
+    if (V.mode === 'store') {
+      h = `<table class="tbl"><thead><tr><th style="width:40%">구분 · 제품 <span class="paren">(제품 ${GROUP_MIN}개 넘는 대분류는 소분류로 한 번 더 묶음)</span></th><th class="c">진열</th><th class="c">위치</th><th class="r">진열 줄수</th><th class="r">플레이버 <span class="paren">(진열/조사)</span></th><th class="r">정상가</th><th>행사</th></tr></thead><tbody>`;
+      for (const [a, g] of G) {
+        const ka = 'a:' + a, oa = single || openG.has(ka);
+        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods} · ${g.n}품목</span></td><td class="c">${sumOn(g.rows)}/${g.n}</td><td class="c">${locH(g.rows)}</td><td class="r">${sumLn(g.rows) || ''}</td><td class="r">${flavorsOf(g.rows).length || ''}</td><td></td><td></td></tr>`;
+        if (!oa) continue;
+        for (const [b, C] of g.groups) {
+          let pad = 26;
+          if (!g.flat) { const rb = C.flatMap(x => x[1]), kb = ka + '|' + b, ob = openG.has(kb); pad = 46;
+            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length} · ${rb.length}품목</span></td><td class="c">${sumOn(rb)}/${rb.length}</td><td class="c">${locH(rb)}</td><td class="r">${sumLn(rb) || ''}</td><td class="r">${flavorsOf(rb).length || ''}</td><td></td><td></td></tr>`;
+            if (!ob) continue; }
+          for (const [c, rs] of C) { const [mk, sku] = c.split('|');
+            h += `<tr><td style="padding-left:${pad}px"><b>${esc(sku)}</b> <span class="muted">${esc(mk)}${g.flat && rs[0].P.cat2 ? ' · ' + esc(rs[0].P.cat2) : ''}</span>${rs.some(r => r.P.manual) ? '<span class="manual">직접입력</span>' : ''}${flvNames(rs)}</td><td class="c">${oxH(oxOf(rs))}</td><td class="c">${locH(rs)}</td><td class="r">${sumLn(rs) || ''}</td><td class="r">${flvCell(rs)}</td><td class="r">${priceH(rs)}</td><td>${evH(rs)}</td></tr>`; }
+        }
+      }
+    } else {
+      const byS = rs => { const m = new Map(); rs.forEach(r => { if (!m.has(r.s)) m.set(r.s, []); m.get(r.s).push(r); }); return m; };
+      const cell = rs => { if (!rs || !rs.length) return '<td class="c"><span class="muted">·</span></td>'; const on = rs.filter(r => r.on === 'O'), f = flavorsOf(on).length || on.length; return `<td class="c">${on.length ? `<span class="ox O">${f}</span>` : '<span class="ox X">X</span>'}${rs.some(r => r.loc === '엔드') ? '<span class="chip end" style="margin-left:3px">엔드</span>' : ''}</td>`; };
+      const sumCells = rs => { const m = byS(rs); return cmpStores.map(s => { const x = m.get(s.id) || []; return `<td class="c muted">${x.length ? sumOn(x) + '/' + x.length : ''}</td>`; }).join(''); };
+      h = `<table class="tbl"><thead><tr><th style="min-width:260px">구분 · 제품</th><th class="r">점포 수 <span class="paren">(진열)</span></th>${cmpStores.map(s => `<th class="c" style="white-space:normal;min-width:70px;font-size:11.5px">${esc(s.ch)}<br>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>`;
+      for (const [a, g] of G) {
+        const ka = 'c:' + a, oa = single || openG.has(ka);
+        h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">제품 ${g.prods}</span></td><td></td>${sumCells(g.rows)}</tr>`;
+        if (!oa) continue;
+        for (const [b, C] of g.groups) {
+          let pad = 26;
+          if (!g.flat) { const rb = C.flatMap(x => x[1]), kb = ka + '|' + b, ob = openG.has(kb); pad = 46;
+            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:26px"><span class="tw">▾</span>${esc(b)} <span class="muted">제품 ${C.length}</span></td><td></td>${sumCells(rb)}</tr>`;
+            if (!ob) continue; }
+          for (const [c, rs] of C) { const [mk, sku] = c.split('|'), m = byS(rs), nOn = [...m.values()].filter(x => sumOn(x)).length;
+            h += `<tr><td style="padding-left:${pad}px"><b>${esc(sku)}</b> <span class="muted">${esc(mk)} · 플레이버 ${flavorsOf(rs).length || rs.length}</span></td><td class="r">${nOn}/${cmpStores.length}</td>${cmpStores.map(s => cell(m.get(s.id))).join('')}</tr>`; }
+        }
+      }
+    }
+    $('#vtbl').innerHTML = h + '</tbody></table>';
+    $('#vtbl').querySelectorAll('tr[data-g]').forEach(tr => tr.onclick = () => tog(tr.dataset.g));
+  }
+  draw();
+}
+
+// ───────── 조사기록 ─────────
+const EDIT = { store: '', date: '', isNew: false, base: null, rows: [], dirty: new Set(), removed: new Set(), newProducts: [], newStores: [], f: { by: [], cat1: [], q: '' } };
+Object.assign(EDIT.f, LS.get('ef', {}));
+const locked = () => S.role !== 'master' && EDIT.date && daysSince(EDIT.date) > CFG.lockDays;
+async function renderEdit() {
+  const main = $('#main');
+  if (!EDIT.store || !ST.has(EDIT.store)) EDIT.store = (LS.get('es', '') && ST.has(LS.get('es', ''))) ? LS.get('es', '') : (M.stores[0]?.id || '');
+  const svs = surveysOf(EDIT.store);
+  main.innerHTML = `<div class="card"><h2>조사기록 <span class="paren">(점포 · 조사일을 고르고 수정 후 저장)</span></h2>
+    <div class="bar"><select id="es">${M.stores.map(s => `<option value="${s.id}" ${s.id === EDIT.store ? 'selected' : ''}>${esc(s.ch + ' ' + s.name)}${s.manual ? ' (직접입력)' : ''}</option>`).join('')}</select>
+    <button class="btn gray" id="addStore">+ 점포 추가</button>
+    <span class="muted" style="margin-left:8px">조사일</span>
+    <select id="ed">${svs.map(x => `<option value="${x.date}" ${x.date === EDIT.date && !EDIT.isNew ? 'selected' : ''}>${x.date}${x === svs[0] ? ' (최근)' : ''}${S.role !== 'master' && daysSince(x.date) > CFG.lockDays ? ' 🔒' : ''}</option>`).join('')}${EDIT.isNew ? `<option selected>${EDIT.date} (새 조사)</option>` : ''}</select>
+    <button class="btn" id="newSv">+ 새 조사일</button>
+    <span class="sp" style="flex:1"></span>
+    <button class="btn gray" id="addProd">+ 품목 추가</button>
+    <button class="btn" id="save">저장</button></div>
+    <div id="eb"></div><div id="ef" style="margin-top:8px"></div></div>
+    <div class="card" style="padding:0;overflow:visible"><div id="etbl"></div></div>`;
+  $('#es').onchange = async e => { if (EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 바꿀까요?')) { e.target.value = EDIT.store; return; } EDIT.store = e.target.value; LS.set('es', EDIT.store); EDIT.date = ''; EDIT.isNew = false; await openSurvey(); };
+  $('#ed').onchange = async e => { if (EDIT.isNew && e.target.value.includes('새 조사')) return; if (EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 바꿀까요?')) { renderEdit(); return; } EDIT.date = e.target.value; EDIT.isNew = false; await openSurvey(); };
+  $('#newSv').onclick = newSurvey; $('#addProd').onclick = () => !locked() && addProductModal(); $('#addStore').onclick = addStoreModal; $('#save').onclick = save;
+  if (!EDIT.base || EDIT.base.store !== EDIT.store) await openSurvey(true); else drawEdit();
+}
+async function openSurvey(noRender) {
+  const svs = surveysOf(EDIT.store);
+  if (!EDIT.isNew) { if (!svs.find(x => x.date === EDIT.date)) EDIT.date = svs[0]?.date || ''; }
+  const sv = EDIT.isNew ? EDIT.base : (EDIT.date ? await loadSurvey(EDIT.store, EDIT.date) : { store: EDIT.store, date: '', rows: [] });
+  EDIT.base = sv || { store: EDIT.store, date: EDIT.date, rows: [] };
+  EDIT.rows = structuredClone(EDIT.base.rows); EDIT.dirty = new Set(); EDIT.removed = new Set(); EDIT.newProducts = [];
+  if (noRender) drawEdit(); else renderEdit();
+}
+async function newSurvey() {
+  if (EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 새 조사를 시작할까요?')) return;
+  const d = prompt('새 조사일 (YYYY-MM-DD)', today()); if (!d) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(Date.parse(d))) { alert('날짜 형식이 맞지 않아요 (예: ' + today() + ')'); return; }
+  if (surveysOf(EDIT.store).find(x => x.date === d)) { EDIT.date = d; EDIT.isNew = false; await openSurvey(); toast('이미 있는 조사일이라 그 기록을 열었어요'); return; }
+  if (S.role !== 'master' && daysSince(d) > CFG.lockDays) { alert(CFG.lockDays + '일 넘게 지난 날짜는 새로 만들 수 없어요 (마스터만 가능)'); return; }
+  const last = surveysOf(EDIT.store)[0];   // 가장 최근 조사의 가격 · 진열을 불러와 시작
+  const src = last ? await loadSurvey(EDIT.store, last.date) : null;
+  EDIT.isNew = true; EDIT.date = d;
+  EDIT.base = { store: EDIT.store, date: d, from: last?.date || '', rows: (src?.rows || []).map(r => ({ ...r })) };
+  EDIT.rows = structuredClone(EDIT.base.rows); EDIT.dirty = new Set(EDIT.rows.map(r => r.p)); EDIT.removed = new Set(); EDIT.newProducts = [];
+  renderEdit(); toast(last ? `${last.date} 조사 내용을 불러왔어요. 고친 뒤 저장하세요.` : '빈 조사로 시작해요. 품목을 추가하세요.', 3500);
+}
+function drawEdit() {
+  const lk = locked();
+  $('#eb').innerHTML = EDIT.isNew ? `<div class="banner new">새 조사 <b>${esc(EDIT.date)}</b> — ${EDIT.base.from ? `가장 최근 조사(${esc(EDIT.base.from)})의 가격 · 진열을 불러왔어요.` : '이전 조사가 없어요.'} 고친 뒤 <b>저장</b>을 눌러야 기록돼요.</div>`
+    : lk ? `<div class="banner lock">🔒 조사일(${esc(EDIT.date)})로부터 ${CFG.lockDays}일이 지나 수정할 수 없어요. 새 조사는 「+ 새 조사일」로 시작하세요.</div>`
+    : EDIT.date ? `<div class="muted" style="margin-top:8px">${S.role === 'master' && daysSince(EDIT.date) > CFG.lockDays ? '마스터 권한으로 지난 조사도 수정할 수 있어요. ' : `조사일로부터 ${CFG.lockDays}일 안에는 수정할 수 있어요. `}고친 줄은 왼쪽에 파란 표시가 생겨요.</div>` : '<div class="banner new">이 점포는 조사 기록이 없어요. 「+ 새 조사일」로 시작하세요.</div>';
+  const host = $('#ef'); host.innerHTML = '';
+  const rowsP = EDIT.rows.map(r => ({ r, P: P.get(r.p) || EDIT.newProducts.find(x => x.id === r.p) || { id: r.p, sku: r.p } }));
+  const cnt = f => { const m = new Map(); rowsP.forEach(x => { const k = f(x); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ko')).map(([k, n]) => ({ v: k, l: k, n })); };
+  const fb = foldBox(host, 'edit', () => [EDIT.f.by.join(','), EDIT.f.cat1.join(',')].filter(Boolean).join(' · ') || '전체');
+  const sf = () => LS.set('ef', EDIT.f);
+  pill(fb.body, { key: 'eby', label: '담당', options: cnt(x => x.r.by), sel: () => EDIT.f.by, onChange: v => { EDIT.f.by = v; sf(); drawRows(); } });
+  pill(fb.body, { key: 'ec1', label: '대분류', options: cnt(x => x.P.cat1), sel: () => EDIT.f.cat1, onChange: v => { EDIT.f.cat1 = v; sf(); drawRows(); } });
+  const qi = document.createElement('input'); qi.type = 'search'; qi.placeholder = '제품 찾기'; qi.value = EDIT.f.q; qi.style.cssText = 'border:0;background:var(--gbg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-family:inherit;width:150px';
+  qi.oninput = () => { EDIT.f.q = qi.value; sf(); drawRows(); }; fb.body.appendChild(qi);
+  function drawRows() {
+    fb.upd();
+    const q = EDIT.f.q.trim().toLowerCase();
+    const list = rowsP.filter(({ r, P: p }) => (!EDIT.f.by.length || EDIT.f.by.includes(r.by)) && (!EDIT.f.cat1.length || EDIT.f.cat1.includes(p.cat1)) && (!q || [p.sku, p.flavor, p.maker, p.cat2].join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => [a.P.cat1, a.P.cat2, a.P.maker, a.P.sku].join('|').localeCompare([b.P.cat1, b.P.cat2, b.P.maker, b.P.sku].join('|'), 'ko'));
+    if (!list.length) { $('#etbl').innerHTML = `<div class="empty">${EDIT.rows.length ? '조건에 맞는 품목이 없어요.' : '품목이 없어요. 「+ 품목 추가」로 넣어 주세요.'}</div>`; return; }
+    const dis = lk ? 'disabled' : '';
+    const seg = (r, f, vals) => `<span class="seg" data-p="${esc(r.p)}" data-f="${f}">${vals.map(([v, l, cls]) => `<button ${dis} data-v="${v}" class="${r[f] === v ? 'on ' + (cls || '') : ''}">${l}</button>`).join('')}</span>`;
+    $('#etbl').innerHTML = `<table class="tbl ed"><thead><tr><th>대분류 · 소분류</th><th>제조업체</th><th>제품 (SKU)</th><th>Flavor</th><th>용량 · 용기 · 입수</th><th class="r">정상가</th><th class="r">행사가</th><th>행사 내용</th><th class="c">진열</th><th class="c">위치</th><th class="r">진열 줄수</th><th>담당</th><th></th></tr></thead><tbody>` +
+      list.map(({ r, P: p }) => `<tr class="${EDIT.dirty.has(r.p) ? 'dirty' : ''}" data-p="${esc(r.p)}"><td><span class="muted">${esc(p.cat1)}</span><br>${esc(p.cat2)}</td><td>${esc(p.maker)}</td><td><b>${esc(p.sku)}</b>${p.manual ? '<span class="manual">직접입력</span>' : ''}</td><td>${esc(p.flavor)}</td><td class="muted">${esc([p.size, p.pack, p.qty ? p.qty + '입' : ''].filter(Boolean).join(' · '))}</td>
+        <td class="r"><input data-f="n" value="${r.n ?? ''}" ${dis} inputmode="numeric"></td><td class="r"><input data-f="e" value="${r.e ?? ''}" ${dis}></td><td><input class="t" data-f="ev" value="${esc(r.ev ?? '')}" ${dis} ${lk ? "" : `placeholder="1+1 등"`}></td>
+        <td class="c">${seg(r, 'on', [['O', 'O', 'O'], ['X', 'X', 'X']])}</td><td class="c">${seg(r, 'loc', [['평대', '평대'], ['엔드', '엔드', 'end']])}</td><td class="r"><input class="ln" data-f="lines" value="${r.lines ?? ''}" ${dis} inputmode="numeric"></td><td class="muted">${esc(r.by)}</td><td>${lk ? '' : `<button class="del" title="이 조사에서 빼기">×</button>`}</td></tr>`).join('') + '</tbody></table>' +
+      `<div class="muted" style="padding:8px 12px">${list.length.toLocaleString()} / ${EDIT.rows.length.toLocaleString()} 품목 표시 · 수정 ${EDIT.dirty.size}건${EDIT.removed.size ? ' · 뺀 품목 ' + EDIT.removed.size : ''}</div>`;
+    const T = $('#etbl');
+    const rowOf = p => EDIT.rows.find(x => x.p === p);
+    const mark = (tr, p) => { EDIT.dirty.add(p); tr.classList.add('dirty'); };
+    T.querySelectorAll('input[data-f]').forEach(inp => inp.onchange = () => { const tr = inp.closest('tr'), p = tr.dataset.p, r = rowOf(p), f = inp.dataset.f, v = inp.value.trim();
+      if (f === 'ev') r.ev = v; else if (f === 'lines') { const n = v === '' ? null : parseInt(v.replace(/\D/g, ''), 10); r.lines = Number.isFinite(n) ? n : null; inp.value = r.lines ?? ''; if (r.lines > 0 && !r.on) { r.on = 'O'; drawRows(); } }
+      else { const c = v.replace(/[,\s원]/g, ''); r[f] = v === '' ? null : /^\d+$/.test(c) ? +c : v; inp.value = r[f] ?? ''; }
+      mark(tr, p); });
+    T.querySelectorAll('.seg button').forEach(b => b.onclick = () => { const s = b.parentElement, p = s.dataset.p, f = s.dataset.f, r = rowOf(p); r[f] = r[f] === b.dataset.v ? '' : b.dataset.v; if (f === 'on' && r.on === 'X') { r.loc = ''; r.lines = null; } EDIT.dirty.add(p); drawRows(); });
+    T.querySelectorAll('.del').forEach(b => b.onclick = () => { const p = b.closest('tr').dataset.p; if (!confirm('이 품목을 이번 조사에서 뺄까요? (저장해야 반영)')) return; EDIT.rows = EDIT.rows.filter(x => x.p !== p); EDIT.dirty.delete(p); EDIT.removed.add(p); rowsP.splice(rowsP.findIndex(x => x.r.p === p), 1); drawRows(); });
+  }
+  drawRows();
+}
+async function save() {
+  if (locked()) { toast('잠긴 조사라 저장할 수 없어요'); return; }
+  if (!EDIT.date) { toast('먼저 「+ 새 조사일」을 만들어 주세요'); return; }
+  if (!EDIT.dirty.size && !EDIT.removed.size && !EDIT.isNew) { toast('바뀐 내용이 없어요'); return; }
+  const btn = $('#save'); btn.disabled = true; btn.textContent = '저장 중…';
+  try {
+    const sid = EDIT.store, d = EDIT.date, path = `surveys/${sid}/${d}.json`;
+    if (EDIT.newProducts.length || EDIT.newStores.length) {   // 직접입력 제품 · 점포 → 마스터 목록
+      const np = EDIT.newProducts.slice(), ns = EDIT.newStores.slice();
+      const m2 = await update('master.json', m => { for (const p of np) if (!m.products.find(x => x.id === p.id)) m.products.push(p); for (const s of ns) if (!m.stores.find(x => x.id === s.id)) m.stores.push(s); m.updated = new Date().toISOString(); return m; }, { stores: [], products: [] });
+      M = m2; P = new Map(M.products.map(p => [p.id, p])); ST = new Map(M.stores.map(s => [s.id, s])); EDIT.newProducts = []; EDIT.newStores = [];
+    }
+    const mine = new Map(EDIT.rows.filter(r => EDIT.dirty.has(r.p)).map(r => [r.p, r])), gone = new Set(EDIT.removed), who = S.role;
+    const saved = await update(path, sv => {   // 내가 고친 줄만 덮어씀 → 다른 담당이 동시에 저장해도 서로 안 지워짐
+      sv.store = sid; sv.date = d; if (EDIT.base.from && !sv.from) sv.from = EDIT.base.from;
+      sv.rows = sv.rows.filter(r => !gone.has(r.p));
+      for (const [p, r] of mine) { const i = sv.rows.findIndex(x => x.p === p); if (i >= 0) sv.rows[i] = r; else sv.rows.push(r); }
+      sv.savedAt = new Date().toISOString(); sv.savedBy = who; return sv;
+    }, { store: sid, date: d, rows: [] });
+    cache.set(sid + '/' + d, saved);
+    IDX = await update('index.json', ix => { const i = ix.surveys.findIndex(x => x.store === sid && x.date === d), e = { store: sid, date: d, n: saved.rows.length, savedAt: saved.savedAt }; if (i >= 0) ix.surveys[i] = e; else ix.surveys.push(e); return ix; }, { surveys: [] });
+    EDIT.isNew = false; EDIT.base = saved; EDIT.rows = structuredClone(saved.rows); EDIT.dirty = new Set(); EDIT.removed = new Set();
+    toast(`저장했어요 · ${storeName(sid)} ${d} (${saved.rows.length}품목)`); renderEdit();
+  } catch (e) { alert(e.message || String(e)); btn.disabled = false; btn.textContent = '저장'; }
+}
+
+// ───────── 품목 · 점포 추가 ─────────
+function modal(title, body, foot) {
+  const m = document.createElement('div'); m.className = 'mask'; m.innerHTML = `<div class="modal"><div class="hd"><h3>${title}</h3><button class="btn gray" data-x>닫기</button></div><div class="bd">${body}</div><div class="ft">${foot || ''}</div></div>`;
+  m.onclick = e => { if (e.target === m || e.target.hasAttribute('data-x')) m.remove(); }; document.body.appendChild(m); return m;
+}
+const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ko'));
+function addProductModal() {
+  const have = new Set(EDIT.rows.map(r => r.p)), picked = new Set();
+  const m = modal('품목 추가', `<div class="bar" style="margin-bottom:8px"><select id="pc1"><option value="">대분류 전체</option>${uniq(M.products.map(p => p.cat1)).map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <input type="search" id="pq" placeholder="제품명 · 업체 · 플레이버 찾기" style="flex:1;min-width:200px"><button class="btn gray" id="pman">직접입력</button></div>
+    <div id="plist"></div>`, `<span class="muted" id="pcnt" style="margin-right:auto">0개 선택</span><button class="btn" id="padd">추가</button>`);
+  const draw = () => {
+    const c1 = m.querySelector('#pc1').value, q = m.querySelector('#pq').value.trim().toLowerCase();
+    const list = M.products.filter(p => !have.has(p.id) && (!c1 || p.cat1 === c1) && (!q || [p.sku, p.maker, p.flavor, p.cat2, p.size].join(' ').toLowerCase().includes(q))).slice(0, 300);
+    m.querySelector('#plist').innerHTML = list.length ? `<table class="tbl"><thead><tr><th></th><th>소분류</th><th>제조업체</th><th>제품</th><th>Flavor</th><th>용량 · 용기 · 입수</th></tr></thead><tbody>${list.map(p => `<tr><td><input type="checkbox" value="${p.id}" ${picked.has(p.id) ? 'checked' : ''}></td><td>${esc(p.cat2)}</td><td>${esc(p.maker)}</td><td><b>${esc(p.sku)}</b>${p.manual ? '<span class="manual">직접입력</span>' : ''}</td><td>${esc(p.flavor)}</td><td class="muted">${esc([p.size, p.pack, p.qty ? p.qty + '입' : ''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>${list.length === 300 ? '<div class="muted" style="padding:6px">300개까지 보여요. 찾기로 좁혀 주세요.</div>' : ''}` : '<div class="empty">맞는 제품이 없어요. 없으면 「직접입력」으로 새로 적어 주세요.</div>';
+    m.querySelectorAll('#plist input').forEach(i => i.onchange = () => { i.checked ? picked.add(i.value) : picked.delete(i.value); m.querySelector('#pcnt').textContent = picked.size + '개 선택'; });
+  };
+  m.querySelector('#pc1').onchange = draw; m.querySelector('#pq').oninput = draw; draw();
+  m.querySelector('#padd').onclick = () => { for (const id of picked) { const p = P.get(id); EDIT.rows.push({ p: id, by: guessOwner(p.cat1), n: null, e: null, ev: '', on: '', loc: '', lines: null }); EDIT.dirty.add(id); } m.remove(); if (picked.size) toast(picked.size + '개 품목을 넣었어요. 저장해야 기록돼요.'); drawEdit(); };
+  m.querySelector('#pman').onclick = () => { m.remove(); manualProductModal(); };
+}
+function manualProductModal() {
+  const dl = (id, vals) => `<datalist id="${id}">${vals.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+  const F = [['cat1', '대분류', uniq(M.products.map(p => p.cat1))], ['cat2', '소분류', uniq(M.products.map(p => p.cat2))], ['maker', '제조업체', uniq(M.products.map(p => p.maker))], ['sku', '제품명 (SKU)', uniq(M.products.map(p => p.sku))], ['flavor', 'Flavor', []], ['size', '용량 (ml, g)', []], ['pack', '용기', uniq(M.products.map(p => p.pack))], ['qty', '입수', []]];
+  const m = modal('품목 직접입력', `<p class="muted" style="margin-top:0">목록에 없는 제품만 적어 주세요. 기존 값은 칸을 누르면 골라 쓸 수 있어요. 직접입력한 제품은 보라색 「직접입력」 표시가 붙고, 나중에 원본 데이터와 맞추는 건 워크스페이스(마스터)에서만 할 수 있어요.</p>
+    <div class="form">${F.map(([k, l, vals]) => `<label>${l}${k === 'cat1' || k === 'sku' ? ' *' : ''}<input data-k="${k}" ${vals.length ? `list="dl-${k}"` : ''} autocomplete="off">${vals.length ? dl('dl-' + k, vals) : ''}</label>`).join('')}</div>`,
+    `<button class="btn" id="mok">추가</button>`);
+  m.querySelector('#mok').onclick = () => {
+    const p = { id: 'm' + Date.now().toString(36), manual: true, addedAt: today() }; m.querySelectorAll('[data-k]').forEach(i => p[i.dataset.k] = i.value.trim());
+    if (!p.cat1 || !p.sku) { alert('대분류와 제품명은 꼭 적어 주세요'); return; }
+    const dup = M.products.find(x => ['cat1', 'cat2', 'maker', 'sku', 'flavor', 'size', 'pack', 'qty'].every(k => String(x[k] || '') === String(p[k] || '')));
+    if (dup) { if (EDIT.rows.find(r => r.p === dup.id)) { alert('이미 이 조사에 있는 제품이에요'); return; } EDIT.rows.push({ p: dup.id, by: guessOwner(dup.cat1), n: null, e: null, ev: '', on: '', loc: '', lines: null }); EDIT.dirty.add(dup.id); m.remove(); toast('목록에 이미 있는 제품이라 그걸로 넣었어요'); drawEdit(); return; }
+    EDIT.newProducts.push(p); P.set(p.id, p); EDIT.rows.push({ p: p.id, by: guessOwner(p.cat1), n: null, e: null, ev: '', on: '', loc: '', lines: null }); EDIT.dirty.add(p.id); m.remove(); toast('직접입력 제품을 넣었어요. 저장해야 기록돼요.'); drawEdit();
+  };
+}
+function addStoreModal() {
+  const chs = uniq(M.stores.map(s => s.ch));
+  const m = modal('점포 추가', `<p class="muted" style="margin-top:0">기존 점포는 위 목록에서 고르면 돼요. 목록에 없는 점포만 직접 적어 주세요.</p>
+    <div class="form"><label>채널 *<input id="sch" list="dl-ch" autocomplete="off"><datalist id="dl-ch">${chs.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label><label>점포명 *<input id="snm" autocomplete="off"></label></div>`, `<button class="btn" id="sok">추가</button>`);
+  m.querySelector('#sok').onclick = async () => {
+    const ch = m.querySelector('#sch').value.trim(), name = m.querySelector('#snm').value.trim(); if (!ch || !name) { alert('채널과 점포명을 적어 주세요'); return; }
+    const ex = M.stores.find(s => s.ch === ch && s.name.replace(/점$/, '') === name.replace(/점$/, '')); if (ex) { m.remove(); EDIT.store = ex.id; EDIT.date = ''; EDIT.isNew = false; await openSurvey(); toast('이미 있는 점포라 그 점포를 열었어요'); return; }
+    const s = { id: 'sm' + Date.now().toString(36), ch, name, manual: true, addedAt: today() };
+    try { M = await update('master.json', mm => { mm.stores.push(s); mm.updated = new Date().toISOString(); return mm; }, { stores: [], products: [] }); P = new Map(M.products.map(p => [p.id, p])); ST = new Map(M.stores.map(x => [x.id, x])); }
+    catch (e) { alert(e.message); return; }
+    m.remove(); EDIT.store = s.id; LS.set('es', s.id); EDIT.date = ''; EDIT.isNew = false; EDIT.base = null; renderEdit(); toast('점포를 추가했어요. 「+ 새 조사일」로 조사를 시작하세요.', 3500);
+  };
+}
+
+// ───────── 관리 (마스터) : 직접입력 정리 ─────────
+async function renderAdmin() {
+  const main = $('#main'); if (S.role !== 'master') { go('view'); return; }
+  const mp = M.products.filter(p => p.manual), ms = M.stores.filter(s => s.manual);
+  const PF = [['cat1', '대분류'], ['cat2', '소분류'], ['maker', '제조업체'], ['sku', '제품'], ['flavor', 'Flavor'], ['size', '용량'], ['pack', '용기'], ['qty', '입수']];
+  main.innerHTML = `<div class="card"><h2>직접입력 정리 <span class="paren">(마스터 전용 · 원본 데이터와 맞추기)</span></h2>
+    <p class="muted">담당자가 직접 적은 제품 · 점포예요. 이름을 고치고 「확정」하면 직접입력 표시가 빠지고 정식 목록이 돼요.</p>
+    <h2 style="margin-top:14px">제품 <span class="muted">${mp.length}개</span></h2>
+    ${mp.length ? `<table class="tbl ed"><thead><tr>${PF.map(([, l]) => `<th>${l}</th>`).join('')}<th>추가일</th><th></th></tr></thead><tbody>${mp.map(p => `<tr data-id="${p.id}">${PF.map(([k]) => `<td><input class="t" data-k="${k}" value="${esc(p[k] || '')}" style="width:${k === 'sku' ? 130 : 90}px"></td>`).join('')}<td class="muted">${esc(p.addedAt || '')}</td><td><button class="btn gray" data-a="ok">확정</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">직접입력 제품이 없어요.</div>'}
+    <h2 style="margin-top:18px">점포 <span class="muted">${ms.length}개</span></h2>
+    ${ms.length ? `<table class="tbl ed"><thead><tr><th>채널</th><th>점포명</th><th>추가일</th><th></th></tr></thead><tbody>${ms.map(s => `<tr data-sid="${s.id}"><td><input class="t" data-k="ch" value="${esc(s.ch)}"></td><td><input class="t" data-k="name" value="${esc(s.name)}"></td><td class="muted">${esc(s.addedAt || '')}</td><td><button class="btn gray" data-a="ok">확정</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">직접입력 점포가 없어요.</div>'}
+    </div>
+    <div class="card"><h2>기록 현황</h2><div class="muted">점포 ${M.stores.length} · 제품 ${M.products.length.toLocaleString()} · 조사 ${IDX.surveys.length}건</div>
+    <table class="tbl" style="margin-top:8px"><thead><tr><th>점포</th><th>조사일</th><th class="r">품목</th><th>저장 시각</th><th>상태</th></tr></thead><tbody>${IDX.surveys.slice().sort((a, b) => b.date.localeCompare(a.date) || storeName(a.store).localeCompare(storeName(b.store), 'ko')).map(x => `<tr><td>${esc(storeName(x.store))}</td><td>${x.date}</td><td class="r">${x.n}</td><td class="muted">${esc((x.savedAt || '').replace('T', ' ').slice(0, 16))}</td><td>${daysSince(x.date) > CFG.lockDays ? '🔒 잠김 (일반)' : '수정 가능'}</td></tr>`).join('')}</tbody></table></div>`;
+  main.querySelectorAll('[data-a=ok]').forEach(b => b.onclick = async () => {
+    const tr = b.closest('tr'), vals = {}; tr.querySelectorAll('[data-k]').forEach(i => vals[i.dataset.k] = i.value.trim()); b.disabled = true;
+    try {
+      M = await update('master.json', m => { const x = tr.dataset.id ? m.products.find(p => p.id === tr.dataset.id) : m.stores.find(s => s.id === tr.dataset.sid); if (x) { Object.assign(x, vals); delete x.manual; x.confirmedAt = today(); } m.updated = new Date().toISOString(); return m; }, { stores: [], products: [] });
+      P = new Map(M.products.map(p => [p.id, p])); ST = new Map(M.stores.map(s => [s.id, s])); toast('확정했어요'); renderAdmin();
+    } catch (e) { alert(e.message); b.disabled = false; }
+  });
+}
+
+// ───────── 입장 ─────────
+async function boot() {
+  shell(); $('#main').innerHTML = '<div class="card empty">불러오는 중…</div>';
+  try { await loadBase(); } catch (e) { $('#main').innerHTML = `<div class="card empty">데이터를 불러오지 못했어요: ${esc(e.message)}<br><br>열쇠 기간이 끝났거나 권한이 바뀌었을 수 있어요. 나가기 후 다시 들어와 주세요.</div>`; return; }
+  go(TAB === 'admin' && S.role !== 'master' ? 'view' : TAB);
+}
+function loginScreen() {
+  $('#app').innerHTML = `<div class="login"><div class="card"><h2>🪐 진열현황</h2><div class="muted">조회 암호를 입력해 주세요</div>
+    <input type="password" id="pw" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn" id="go" style="width:100%;padding:10px">들어가기</button>
+    ${DEV ? '<div class="muted" style="margin-top:12px">테스트 모드: 아무 암호 · 「master」를 넣으면 마스터</div>' : ''}${!DEV && wsToken() ? '<button class="btn gray" id="wsIn" style="width:100%;padding:10px;margin-top:10px">직장인 work space 열쇠로 들어가기 (마스터)</button>' : ''}</div></div>`;
+  const wb = $('#wsIn'); if (wb) wb.onclick = () => { S = { token: wsToken(), role: 'master', repo: 'msg-85/price-data', prefix: 'display/', ws: true }; sessionStorage.setItem('disp-s', JSON.stringify(S)); boot(); };
+  const tryIn = async () => {
+    const pw = $('#pw').value; if (!pw) return; $('#go').disabled = true; $('#err').textContent = '확인 중…';
+    try {
+      if (DEV) { S = { token: 'dev', role: pw === 'master' ? 'master' : 'view' }; }
+      else {
+        const r = await fetch(CFG.keys + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('열쇠 파일을 찾지 못했어요 (아직 암호가 설정되지 않았을 수 있어요)');
+        const K = await r.json(); let got = null;
+        for (const e of K.roles || []) { try { got = await unwrap(e, pw); break; } catch (_) { } }
+        if (!got) throw new Error('암호가 맞지 않아요');
+        S = { token: got.t, role: got.role === 'master' ? 'master' : 'view', repo: got.repo || CFG.repo, prefix: got.prefix || '' };
+      }
+      sessionStorage.setItem('disp-s', JSON.stringify(S)); boot();
+    } catch (e) { $('#err').textContent = e.message; $('#go').disabled = false; }
+  };
+  $('#go').onclick = tryIn; $('#pw').onkeydown = e => { if (e.key === 'Enter') tryIn(); };
+}
+window.addEventListener('beforeunload', e => { if (EDIT.dirty.size && TAB === 'edit') { e.preventDefault(); e.returnValue = ''; } });
+const QS = new URLSearchParams(location.search); if (QS.get('tab')) TAB = QS.get('tab');
+try { const s = JSON.parse(sessionStorage.getItem('disp-s') || 'null');
+  if (s && s.token) { S = s; boot(); }
+  else if (QS.has('ws') && wsToken()) { S = { token: wsToken(), role: 'master', repo: 'msg-85/price-data', prefix: 'display/', ws: true }; sessionStorage.setItem('disp-s', JSON.stringify(S)); boot(); }   // 워크스페이스 메뉴에서 열면 바로 마스터
+  else loginScreen(); } catch (e) { loginScreen(); }
+</script>
+</body>
+</html>
