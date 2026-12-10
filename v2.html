@@ -1179,9 +1179,17 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
     return { async get(k) { const db = await open(); if (!db) return null; return new Promise(res => { try { const q = db.transaction('f').objectStore('f').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); },
       async put(k, v) { const db = await open(); if (!db) return; try { db.transaction('f', 'readwrite').objectStore('f').put(v, k); } catch (e) {} },
       async clear() { const db = await open(); if (!db) return; try { db.transaction('f', 'readwrite').objectStore('f').clear(); } catch (e) {} } }; })();
+  // 12/10 사용자 「비번 치고 들어가는 의미가 없잖아」 → 저장본은 열쇠(토큰)에서 만든 암호로 잠금(AES-GCM): 열쇠 없이 브라우저 저장소를 열어도 못 읽음
+  //  · 「이 기기에서 연결 유지」로 들어온 기기만 저장 (아니면 창 안 메모리만) · 「연결 끊기」 = 저장본 전부 삭제 · 30일 지난 저장본은 안 씀
+  const idbOk = () => { try { return !!token && token !== 'ws' && !!localStorage.getItem(KEY); } catch (e) { return false; } };
+  try { if (localStorage.getItem('dw-etag-v') !== '2') { IDB.clear(); localStorage.setItem('dw-etag-v', '2'); } } catch (e) {}   /* 12/10 17:25~ 잠그기 전 저장본 지움 */
+  let ckey = null, ckeyTok = '';
+  async function cKey() { if (ckey && ckeyTok === token) return ckey; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dw-cache|' + token)); ckey = await crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']); ckeyTok = token; return ckey; }
+  async function idbPut(k, v) { try { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cKey(), v.body); IDB.put(k, { etag: v.etag, ct: v.ct, iv, data: ct, at: Date.now() }); } catch (e) {} }
+  async function idbGet(k) { try { const x = await IDB.get(k); if (!x || !x.data || Date.now() - (x.at || 0) > 30 * 86400e3) return null; const body = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.iv }, await cKey(), x.data); return { etag: x.etag, body, ct: x.ct }; } catch (e) { return null; } }
   async function api(path, opts = {}) {
     const get = !opts.method || opts.method === 'GET', key = REPO + path + '|' + (opts.accept || '');
-    let c = get ? ETAG.get(key) : null; if (get && !c) { c = await IDB.get(key); if (c) ETAG.set(key, c); }
+    let c = get ? ETAG.get(key) : null; if (get && !c && idbOk()) { c = await idbGet(key); if (c) ETAG.set(key, c); }
     const headers = { Authorization: 'Bearer ' + token, Accept: opts.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
     if (c) headers['If-None-Match'] = c.etag;
     const res = await fetch('https://api.github.com' + REPO + path, { cache: 'no-store', ...opts, headers });
@@ -1190,7 +1198,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       let msg = ''; try { msg = (await res.json()).message || ''; } catch (e) {}
       throw new ApiError(res.status, msg);
     }
-    if (get) { const et = res.headers.get('ETag'), len = +(res.headers.get('content-length') || 0); if (et && (!len || len < 40e6)) { const ct = res.headers.get('content-type') || ''; res.clone().arrayBuffer().then(body => { const v = { etag: et, body, ct }; ETAG.set(key, v); IDB.put(key, v); }).catch(() => {}); } }   /* 기다리지 않음 */
+    if (get) { const et = res.headers.get('ETag'), len = +(res.headers.get('content-length') || 0); if (et && (!len || len < 40e6)) { const ct = res.headers.get('content-type') || ''; res.clone().arrayBuffer().then(body => { const v = { etag: et, body, ct }; ETAG.set(key, v); if (idbOk()) idbPut(key, v); }).catch(() => {}); } }   /* 기다리지 않음 */
     else { const k0 = REPO + path; for (const k of [...ETAG.keys()]) if (k.startsWith(k0 + '|') || k.startsWith(REPO + path.replace(/\/[^/]*$/, '') + '|')) ETAG.delete(k); }   /* 쓴 파일 · 그 폴더 목록만 다시 확인 (304 확인은 어차피 최신 보장) */
     return res;
   }
@@ -1251,7 +1259,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   $('token').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
   $('logoutBtn').addEventListener('click', () => {
     if (busy) return;
-    store.clear(); token = '';
+    store.clear(); token = ''; ETAG.clear(); IDB.clear();   /* 12/10: 연결 끊기 = 저장본 삭제 */
     $('sendPane').hidden = true; $('readPane').hidden = true; $('trackPane').hidden = true; $('profitPane').hidden = true; $('retailPane').hidden = true; $('homePane').hidden = true; $('libPane').hidden = true; $('skPane').hidden = true; $('side').hidden = true; document.body.classList.remove('nav'); clearTimeout(CH.timer); chToggle(false); $('tabs').hidden = true; $('who').hidden = true;
     $('loginPane').hidden = false;
   });
