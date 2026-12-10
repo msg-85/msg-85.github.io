@@ -7209,7 +7209,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (!years.includes(SM.y)) SM.y = years[years.length - 1];
     const root = smTree(D.rows, SM.y), mons = [...Array(12)].map((_, i) => i + 1), have = mons.filter(m => root.m[m]);
     const sumOf = n => { const t = [0, 0, 0, 0, 0, 0, 0]; let any = false; for (const m of mons) if (n.m[m]) { any = true; for (let i = 0; i < 7; i++) t[i] += n.m[m][i]; } return any ? t : null; };
-    const avgOf = n => { const t = sumOf(n); return t && have.length ? t.map(x => x / have.length) : null; };
+    const avgOf = n => { const t = sumOf(n), k = mons.filter(m => n.m[m]).length; return t && k ? t.map(x => x / k) : null; };   // 그 행에 데이터 있는 달 수로 나눔
     const mets = SM_MET.filter((_, i) => SM.ms.includes(i)), part = (D.partial && D.partial.coupang || []).filter(ym => ym.startsWith(SM.y)).map(ym => +ym.slice(5));
     let body = '';
     const walk = (n, lv) => {
@@ -7228,7 +7228,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       <div class="bar"><span class="seg" role="group"><button type="button" class="btn small" data-smv="org" aria-pressed="${SM.view === 'org'}">부문 › 팀 › 채널</button><button type="button" class="btn small" data-smv="cat" aria-pressed="${SM.view === 'cat'}">대분류 › 소분류 › 채널</button></span>
         <button type="button" class="btn small" id="smAll">모두 펼치기</button><button type="button" class="btn small" id="smNone">모두 접기</button></div>
       <div class="bar sm-chips" style="flex-wrap:wrap;gap:4px"><span class="muted" style="font-size:13px">항목</span>${chips}</div>
-      <div class="tw sm-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">구분</th><th class="l">항목</th>${mons.map(m => `<th>${m}월${part.includes(m) ? '<sup title="쿠팡 이달은 데이터가 일부 기간">*</sup>' : ''}</th>`).join('')}<th>누계 합계</th><th>월평균<br><small class="muted">(${have.length}개월)</small></th></tr></thead><tbody>${body}</tbody></table></div>
+      <div class="tw sm-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">구분</th><th class="l">항목</th>${mons.map(m => `<th>${m}월${part.includes(m) ? '<sup title="쿠팡 이달은 데이터가 일부 기간">*</sup>' : ''}</th>`).join('')}<th>누계 합계</th><th>월평균<br><small class="muted">(데이터 있는 달)</small></th></tr></thead><tbody>${body}</tbody></table></div>
       <p class="muted" style="font-size:12px">${esc(D.note)}${part.length ? ` · * 쿠팡 ${part.join('·')}월은 일부 기간 데이터.` : ''} 기준 채널: ${[...new Set(D.rows.map(r => r.ch))].length}개 (올라온 채널만).</p>`;
   }
   $('libBody').addEventListener('change', e => { if (e.target.id === 'smY') { SM.y = e.target.value; smRender(); } });
