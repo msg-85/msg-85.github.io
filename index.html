@@ -1247,7 +1247,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       store.set(t, keep);
       $('token').value = '';
       $('loginPane').hidden = true; $('tabs').hidden = false; $('who').hidden = false;
-      document.body.classList.add('nav'); $('side').hidden = false; chPoll(); chSchedule();
+      document.body.classList.add('nav'); $('side').hidden = false; chPoll(); chSchedule(); devCheck();
       tab('home');
     } catch (e) {
       token = ''; if (e.status === 401) store.clear();
@@ -6425,7 +6425,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['g', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 1, 1],
     // 12/9 사용자: 거래처 진열현황 별도 카테고리 — 독립 페이지 msg-85.github.io/display/ (워크스페이스에서 열면 마스터)
     ['g', '진열현황'], ['sg2', 'VER 1. 자사'], ['dsOwn', '자사 입점현황 (유통 채널별)', 1], ['sg2', 'VER 2. 경쟁사 포함'], ['disp:view', '진열현황 ↗', 1], ['disp:edit', '조사기록 ↗', 1], ['disp:cat', '품목 마스터 ↗', 1], ['disp:up', '사진 업로드 ↗', 1], ['disp:admin', '직접입력 정리 ↗', 1],
-    ['g', '기타'], ['skills', '스킬 트리', 1], ['sharePw', '공유 비밀번호', 1],
+    ['g', '기타'], ['skills', '스킬 트리', 1], ['sharePw', '공유 비밀번호', 1], ['devices', '연결 기기', 1],
   ];
   let NAVCUR = 'home', LIBMODE = 'libRaw';
   // 12/8 사용자 견본(20261208-153800) 톤앤매너: 어두운 왼쪽 메뉴 · 대분류는 큰 줄 + 오른쪽 ⌄/⌃ 로 접기 · 그 안의 부문은 작은 회색 소제목 · 괄호 ( ) 꼬리말은 작게 한 줄.
@@ -6455,6 +6455,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id.startsWith('disp:')) { window.open((document.body.classList.contains('ws') ? '/display/?share&tab=' : '/display/?ws&tab=') + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
+    if (id === 'devices') { LIBMODE = 'devices'; NAVCUR = id; tab('lib'); return; }   // 12/10 연결 기기
     if (id === 'sio') { LIBMODE = 'sio'; NAVCUR = id; tab('lib'); return; }   // 12/10 셀인 · 셀아웃 비교
     if (id === 'nv') { LIBMODE = 'nv'; NAVCUR = id; tab('lib'); return; }   // 12/10 수익율 분석 · 네이버
     if (id === 'dsOwn') { LIBMODE = 'dsOwn'; NAVCUR = id; tab('lib'); return; }   // 12/10 진열현황 VER 1. 자사
@@ -6525,6 +6526,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (LIBMODE === 'dsOwn') { await owRender(); return; }
     if (LIBMODE === 'nv') { await nvRender(); return; }
     if (LIBMODE === 'sio') { await sioRender(); return; }
+    if (LIBMODE === 'devices') { await devRender(); return; }
     if (LIBMODE === 'verify') { await vfRender(force); return; }
     if (LIBMODE === 'libCov') { await covRender(force); return; }
     if (LIBMODE === 'libStore') {   // 12/8: 저장소 용량은 홈에서 도서관으로 (사용자)
@@ -7441,6 +7443,42 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('libBody').addEventListener('click', e => { if (LIBMODE !== 'sio') return; if (e.target.closest('[data-sioiclr]')) { SIO.items = []; SIO.dd2 = false; sioSave(); sioRender(); } });
   document.addEventListener('click', e => { if (LIBMODE !== 'sio' || !SIO.dd2 || e.target.closest('[data-siodd2]')) return; SIO.dd2 = false; const d = document.querySelector('[data-siodd2]'); if (d) d.open = false; });
   $('libBody').addEventListener('toggle', e => { if (LIBMODE === 'sio' && e.target.matches && e.target.matches('[data-siodd]')) SIO.dd = e.target.open; if (LIBMODE === 'sio' && e.target.matches && e.target.matches('[data-siodd2]')) SIO.dd2 = e.target.open; if (LIBMODE === 'sio' && e.target.matches && e.target.matches('[data-sioddp]')) SIO.ddp = e.target.open ? e.target.dataset.sioddp : (SIO.ddp === e.target.dataset.sioddp ? '' : SIO.ddp); }, true);
+  // ---------- 기타 · 연결 기기 (12/10 사용자): 「연결 유지」 기기 목록 + 원격 지우기 — price-data devices/list.json {devices:{id:{name, first, last, revoked}}} ----------
+  const DEV_ID = (() => { try { let v = localStorage.getItem('dw-dev-id'); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('dw-dev-id', v); } return v; } catch (e) { return ''; } })();
+  const devName = () => { const u = navigator.userAgent; const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : '기타'; const br = /Edg\//.test(u) ? 'Edge' : /Whale/.test(u) ? 'Whale' : /SamsungBrowser/.test(u) ? '삼성 인터넷' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox/.test(u) ? 'Firefox' : '브라우저'; return os + ' · ' + br; };
+  const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  async function devRead() { try { const r = await api('/contents/devices/list.json'); const j = await r.json(); return { sha: j.sha, d: JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g, ''))))) }; } catch (e) { if (e.status === 404) return { sha: '', d: { devices: {} } }; throw e; } }
+  async function devWrite(fn) { for (let i = 0; i < 3; i++) { const { sha, d } = await devRead(); d.devices = d.devices || {}; fn(d); try { await api('/contents/devices/list.json', { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(d, null, 1)), ...(sha ? { sha } : {}) }) }); return d; } catch (e) { if (e.status !== 409 && e.status !== 422) throw e; } } }
+  async function devWipe() { try { ETAG.clear(); IDB.clear(); } catch (e) {} store.clear(); token = ''; alert('이 기기는 「연결 기기」에서 지우기 처리돼서 저장된 데이터와 연결을 지웠어요. 다시 쓰려면 열쇠로 연결해 주세요.'); location.reload(); }
+  async function devCheck() {   // 로그인 뒤 한 번: 지우기 표시면 스스로 지움, 「연결 유지」 기기면 하루 한 번 마지막 접속 기록
+    if (!token || token === 'ws' || !DEV_ID) return;
+    try { const { d } = await devRead(); const me = (d.devices || {})[DEV_ID];
+      if (me && me.revoked) { await devWrite(x => { if (x.devices[DEV_ID]) x.devices[DEV_ID].wiped = kstNow(); }); return devWipe(); }
+      if (!idbOk()) return;
+      const last = me && me.last ? Date.parse(me.last.replace(' ', 'T') + ':00+09:00') : 0; if (Date.now() - last < 12 * 3600e3) return;
+      await devWrite(x => { const o = x.devices[DEV_ID] || (x.devices[DEV_ID] = { first: kstNow() }); o.name = devName(); o.last = kstNow(); });
+    } catch (e) {}
+  }
+  setTimeout(devCheck, 3000);
+  async function devRender() {
+    const B = $('libBody'); B.innerHTML = '<p class="muted">불러오는 중…</p>';
+    let d; try { d = (await devRead()).d; } catch (e) { B.innerHTML = `<p class="err">기기 목록을 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; }
+    const L = Object.entries(d.devices || {}).sort((a, b) => (b[1].last || '').localeCompare(a[1].last || ''));
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">연결 기기</h2><span class="grow muted" style="font-size:13px">「이 기기에서 연결 유지」로 들어와 데이터를 저장하는 기기</span></div>
+      <div class="tw"><table class="at pr-t sm-t"><thead><tr><th class="l">기기</th><th>처음 연결</th><th>마지막 접속</th><th>상태</th><th></th></tr></thead><tbody>
+      ${L.map(([id, o]) => `<tr><td class="l">${esc(o.name || '?')}${id === DEV_ID ? ' <b style="color:#007aff">(지금 이 기기)</b>' : ''}<div class="muted" style="font-size:11px">${esc(id)}</div></td><td>${esc(o.first || '')}</td><td>${esc(o.last || '')}</td><td>${o.wiped ? '지워짐 (' + esc(o.wiped) + ')' : o.revoked ? '<span style="color:#c9281e">지우기 대기</span> — 그 기기가 다음에 열면 지워져요' : '사용 중'}</td><td>${o.wiped ? `<button class="btn small" data-devdel="${esc(id)}">목록에서 빼기</button>` : o.revoked ? `<button class="btn small" data-devundo="${esc(id)}">취소</button>` : `<button class="btn small" data-devrev="${esc(id)}" style="color:#c9281e">지우기</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">아직 기록된 기기가 없어요 (연결 유지 기기가 다음에 열면 나타나요).</td></tr>'}
+      </tbody></table></div>
+      <p class="muted" style="font-size:12px">「지우기」 = 그 기기가 다음에 work space를 열 때 저장본 + 연결(열쇠)을 스스로 지우고 로그인 화면으로 돌아가요. 기기가 꺼져 있으면 열 때까지 대기. 급하게 막아야 하면 GitHub 열쇠(토큰)를 새로 발급하세요 — 옛 열쇠로는 어디서도 새 데이터를 못 받아요. IP는 GitHub Pages 구조상 볼 수 없어요.</p>`;
+  }
+  $('libBody').addEventListener('click', async e => {
+    if (LIBMODE !== 'devices') return;
+    const b = e.target.closest('[data-devrev],[data-devundo],[data-devdel]'); if (!b) return;
+    const id = b.dataset.devrev || b.dataset.devundo || b.dataset.devdel;
+    if (b.dataset.devrev && !confirm(id === DEV_ID ? '지금 이 기기예요. 저장본과 연결을 바로 지울까요?' : '이 기기의 저장본과 연결을 지울까요? (그 기기가 다음에 열 때 지워져요)')) return;
+    b.disabled = true;
+    try { await devWrite(x => { const o = x.devices[id]; if (!o) return; if (b.dataset.devrev) o.revoked = kstNow(); else if (b.dataset.devundo) delete o.revoked; else delete x.devices[id]; });
+      if (b.dataset.devrev && id === DEV_ID) return devWipe(); devRender(); } catch (err) { alert('저장하지 못했어요: ' + (err.message || err.status)); b.disabled = false; }
+  });
   // ---------- 진열현황 VER 1. 자사 입점현황 (12/10 사용자): 열 = 유통 채널, 행 = 대분류 › 소분류 › 가격구분 › SKU, 월별 O/X + 그달 최고 · 최저가 — price-data retail/sum/own.json ----------
   const OW = { data: null, loading: null, ym: '', f: { big: [], sub: [], team: [] }, on: '', open: {}, dd: '', pend: null };
   try { const s = JSON.parse(localStorage.getItem('data-window-own') || '{}'); if (s.f) OW.f = Object.assign(OW.f, s.f); if (s.open) OW.open = s.open; if (s.on) OW.on = s.on; } catch (e) {}
