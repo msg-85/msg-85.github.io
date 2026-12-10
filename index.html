@@ -6942,7 +6942,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const T = fcMonthDays(ym), di = FC.di;
     const idx = Array(7).fill(0), cnt = Array(7).fill(0);
     for (let i = Math.max(0, c - 55); i <= c; i++) { idx[fcDow(D[i])] += FC.G[i]; cnt[fcDow(D[i])]++; }
-    const avg = idx.reduce((a, b) => a + b, 0) / cnt.reduce((a, b) => a + b, 0), dw = idx.map((v, j) => cnt[j] ? v / cnt[j] / avg : 1);
+    const avg = idx.reduce((a, b) => a + b, 0) / cnt.reduce((a, b) => a + b, 0), dw = idx.map((v, j) => cnt[j] && avg > 0 ? Math.max(0.05, v / cnt[j] / avg) : 1);   // 12/10: 판매 없는 요일·기간 → 0으로 나누지 않게
     const pm = new Date(Date.parse(ym + '-01T00:00:00Z') - 86400e3).toISOString().slice(0, 7), PD = fcMonthDays(pm);
     const rows = [], day = T.map(d => ({ d, a: 0, f: 0, r: 0, has: di.has(d), past: d <= cut }));
     const actFull = T.every(d => di.has(d)), prevFull = PD.every(d => di.has(d));
