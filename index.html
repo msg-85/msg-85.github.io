@@ -7312,11 +7312,37 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   });
   // ---------- 수익율 분석 · 네이버 (E-2) (12/10 사용자) — price-data retail/sum/naver.json: 대분류 › 소분류 › SKU, 셀아웃 기준 매출 · 비용 · 공헌이익 ----------
   const NV = { data: null, ym: '', open: {} };
+
+  /* 12/10 사용자: 네이버 시뮬레이션 — 판매가 · 수량만 바꿔보기, DC율 · 수수료율 · 광고비율 · 원가 · 물류는 SKU 평균 그대로 (지금은 11월 일부 기준, 데이터 늘면 신뢰도 올라감) */
+  NV.mode = NV.mode || 'now'; NV.sim = NV.sim || {}; NV.q = NV.q || '';
+  function nvUnit(r) { const [q, sale, net, gross, , fee, ad, vc, lg] = r.v; return { q, p: q ? sale / q : 0, g: q ? gross / q : 0, vc: q ? vc / q : 0, lg: q ? lg / q : 0, net1: sale ? net / sale : 0, feeR: net ? fee / net : 0, adR: gross ? ad / gross : 0.06 }; }
+  function nvCalc(u, p, q) { const sale = p * q, net = sale * u.net1, gross = u.g * q, fee = net * u.feeR, ad = gross * u.adR, vc = u.vc * q, lg = u.lg * q; return { sale, net, gross, dc: gross - net, fee, ad, vc, lg, cm: net - fee - ad - vc - lg }; }
+  function nvSim(B, D, M) {
+    const R = M.rows, ql = NV.q.trim().toLowerCase(), won = v => Math.round(v).toLocaleString('ko-KR'), mn = v => (v / 1e6).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
+    const T0 = { sale: 0, net: 0, gross: 0, dc: 0, fee: 0, ad: 0, vc: 0, lg: 0, cm: 0 }, T1 = { ...T0 }, rows = [];
+    for (const r of R) { const u = nvUnit(r), s = NV.sim[r.code] || {}, p = s.p ?? u.p, q = s.q ?? u.q, a = nvCalc(u, u.p, u.q), b = nvCalc(u, p, q); for (const k in T0) { T0[k] += a[k]; T1[k] += b[k]; } rows.push({ r, u, p, q, a, b, ch: s.p != null || s.q != null }); }
+    const dl = (x, y, f) => { const d = y - x; return Math.abs(d) < 0.5 ? '<span class="muted">–</span>' : `<span style="color:${d > 0 ? '#1f8a3b' : '#c9281e'}">${d > 0 ? '+' : ''}${f(d)}</span>`; };
+    const K = [['판매가 매출', 'sale'], ['실 매출', 'net'], ['공장도가 매출', 'gross'], ['DC', 'dc'], ['수수료', 'fee'], ['광고비', 'ad'], ['원가', 'vc'], ['물류비', 'lg'], ['공헌이익', 'cm']];
+    const show = rows.filter(x => !ql || (x.r.nm + ' ' + x.r.code + ' ' + x.r.sub).toLowerCase().includes(ql)).sort((a, b) => (b.ch - a.ch) || b.a.gross - a.a.gross);
+    return `<div class="tw"><table class="at pr-t sm-t"><thead><tr><th class="l">네이버 합계 (백만원)</th>${K.map(k => `<th>${k[0]}</th>`).join('')}<th>공헌이익율</th></tr></thead><tbody>
+      <tr><td class="l">현재 (11월 일부)</td>${K.map(k => `<td>${mn(T0[k[1]])}</td>`).join('')}<td>${pc(T0.cm, T0.gross)}</td></tr>
+      <tr><td class="l"><b>시뮬레이션</b></td>${K.map(k => `<td><b>${mn(T1[k[1]])}</b></td>`).join('')}<td><b>${pc(T1.cm, T1.gross)}</b></td></tr>
+      <tr><td class="l">차이</td>${K.map(k => `<td>${dl(T0[k[1]], T1[k[1]], d => mn(d))}</td>`).join('')}<td>${T0.gross && T1.gross ? dl(T0.cm / T0.gross * 1000, T1.cm / T1.gross * 1000, d => (d / 10).toFixed(1) + '%p') : '–'}</td></tr></tbody></table></div>
+      <div class="bar" style="margin:10px 0 6px"><input type="search" id="nvQ" placeholder="SKU 찾기" value="${esc(NV.q)}" style="min-width:220px"><span class="muted" style="font-size:12px">판매가 · 수량 칸을 고치고 Enter (바꾼 SKU가 위로) · DC율 · 수수료율 · 광고비율 · 원가 · 물류는 SKU 평균 고정</span><span class="sp" style="flex:1"></span><button type="button" class="btn small" data-nvreset${Object.keys(NV.sim).length ? '' : ' disabled'}>모두 되돌리기</button></div>
+      <div class="tw sm-tw nv-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">SKU</th><th>판매가 (원/개)</th><th>수량 (개)</th><th>실매출 비율</th><th>수수료율</th><th>광고비율</th><th>원가율</th><th>공헌이익 현재</th><th>공헌이익 시뮬</th><th>차이</th><th>CM율 현재 → 시뮬</th></tr></thead><tbody>
+      ${show.map(x => `<tr${x.ch ? ' style="background:rgba(0,122,255,.06)"' : ''}><td class="l" title="${esc(x.r.code)} · ${esc(x.r.sub)}">${esc(x.r.nm)}</td>
+        <td><input class="nv-in" data-nvp="${esc(x.r.code)}" value="${Math.round(x.p)}" inputmode="numeric" style="width:84px;text-align:right"><div class="muted" style="font-size:10.5px">현재 ${won(x.u.p)}</div></td>
+        <td><input class="nv-in" data-nvq="${esc(x.r.code)}" value="${Math.round(x.q)}" inputmode="numeric" style="width:76px;text-align:right"><div class="muted" style="font-size:10.5px">현재 ${won(x.u.q)}</div></td>
+        <td>${(x.u.net1 * 100).toFixed(1)}%</td><td>${(x.u.feeR * 100).toFixed(1)}%</td><td>${(x.u.adR * 100).toFixed(1)}%</td><td>${pc(x.u.vc, x.u.g)}</td>
+        <td>${mn(x.a.cm)}</td><td><b>${mn(x.b.cm)}</b></td><td>${dl(x.a.cm, x.b.cm, d => mn(d))}</td><td>${pc(x.a.cm, x.a.gross)} → <b>${pc(x.b.cm, x.b.gross)}</b></td></tr>`).join('')}</tbody></table></div>
+      <p class="muted" style="font-size:12px">계산: 판매가 매출 = 판매가 × 수량, 실 매출 = 판매가 매출 × 실매출 비율(판매자 할인 · VAT 뺀 비율, SKU 평균), 수수료 = 실 매출 × 수수료율, 광고비 = 공장도가 매출 × 6%, DC = 공장도가 매출 − 실 매출, 공헌이익 = 실 매출 − 수수료 − 광고비 − 원가 − 물류. 금액 백만원.</p>`;
+  }
   async function nvRender() {
     const B = $('libBody');
     if (!NV.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { NV.data = JSON.parse(await api('/contents/retail/sum/naver.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { B.innerHTML = `<p class="err">네이버 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const D = NV.data, yms = Object.keys(D.months).sort(); if (!yms.includes(NV.ym)) NV.ym = yms[yms.length - 1];
     const M = D.months[NV.ym], R = M.rows;
+    const segH = `<span class="seg" role="group"><button type="button" class="btn small" data-nvmode="now" aria-pressed="${NV.mode === 'now'}">현황표</button><button type="button" class="btn small" data-nvmode="sim" aria-pressed="${NV.mode === 'sim'}">시뮬레이션</button></span>`;
     const sum = L => L.reduce((t, r) => { r.v.forEach((x, i) => t[i] += x); return t; }, new Array(10).fill(0));
     const mn = v => (v / 1e6).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
     const cells = t => { const g = t[3], cost = t[4] + t[5] + t[6]; return `<td>${Math.round(t[0]).toLocaleString('ko-KR')}</td><td>${mn(t[1])}</td><td>${mn(t[2])}</td><td><b>${mn(g)}</b></td><td>${mn(t[4])}</td><td>${mn(t[5])}</td><td>${mn(t[6])}</td><td><b>${mn(cost)}</b></td><td>${pc(cost, g)}</td><td>${pc(t[7], g)}</td><td>${pc(t[8], g)}</td><td><b>${mn(t[9])}</b></td><td><b>${pc(t[9], g)}</b></td>`; };
@@ -7326,13 +7352,17 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       for (const [b, L] of [...A].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const kb = a + '>' + b; body += `<tr class="lv1 ow-g" data-nvk="${esc(kb)}"><td class="l" style="padding-left:22px">${NV.open[kb] ? '▾' : '▸'} ${esc(b)}</td>${cells(sum(L))}</tr>`; if (!NV.open[kb]) continue;
         for (const r of L.slice().sort((x, y) => y.v[3] - x.v[3])) body += `<tr class="lv3"><td class="l" style="padding-left:40px" title="${esc(r.code)}">${esc(r.nm)}${r.est ? ' <span class="muted" title="원가·물류 네이버 평균">*</span>' : ''}</td>${cells(r.v)}</tr>`; } }
     B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">수익율 분석 · 네이버 (E-2)</h2><span class="grow muted" style="font-size:13px">셀아웃 기준 · 단위 백만원, % = 공장도가 매출 대비 · 행을 누르면 펼쳐집니다</span></div>
-      <div id="nvBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${yms.map(m => `<button type="button" class="btn small" data-nvym="${m}" aria-pressed="${m === NV.ym}">${esc(D.months[m].label)}</button>`).join('')}<span class="sp" style="flex:1"></span><button type="button" class="btn small" data-nvall>모두 펼치기</button><button type="button" class="btn small" data-nvnone>모두 접기</button></div></div>
+      <div id="nvBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${yms.map(m => `<button type="button" class="btn small" data-nvym="${m}" aria-pressed="${m === NV.ym}">${esc(D.months[m].label)}</button>`).join('')}${segH}<span class="sp" style="flex:1"></span>${NV.mode === 'now' ? '<button type="button" class="btn small" data-nvall>모두 펼치기</button><button type="button" class="btn small" data-nvnone>모두 접기</button>' : ''}</div></div>
       <div class="banner" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff4e5;color:#8a4b00;font-size:13px">⚠ 11월 주문내역 일부(주문일 10/29~11/23)만 들어 있어요. 11월 나머지 · 이전 달 받으면 채워요.</div>
-      <div class="tw sm-tw nv-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">대분류 › 소분류 › SKU</th><th>수량 (개)</th><th>판매가 매출</th><th>실 매출</th><th>공장도가 매출</th><th>DC</th><th>수수료</th><th>광고비</th><th>총비용</th><th>비용율</th><th>원가율</th><th>물류비율</th><th>공헌이익</th><th>공헌이익율</th></tr></thead><tbody>${body}</tbody></table></div>
+      ${NV.mode === 'sim' ? nvSim(B, D, M) : `<div class="tw sm-tw nv-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">대분류 › 소분류 › SKU</th><th>수량 (개)</th><th>판매가 매출</th><th>실 매출</th><th>공장도가 매출</th><th>DC</th><th>수수료</th><th>광고비</th><th>총비용</th><th>비용율</th><th>원가율</th><th>물류비율</th><th>공헌이익</th><th>공헌이익율</th></tr></thead><tbody>${body}</tbody></table></div>`}
       <p class="muted" style="font-size:12px">${esc(D.note)} * = 원가·물류 네이버 평균으로 채운 코드.</p>`;
   }
+  $('libBody').addEventListener('change', e => { if (LIBMODE !== 'nv') return; const i = e.target.closest('[data-nvp],[data-nvq]'); if (!i) return; const c = i.dataset.nvp || i.dataset.nvq, v = Number(String(i.value).replace(/[^0-9.]/g, '')); if (!isFinite(v) || v < 0) return; const s = NV.sim[c] || (NV.sim[c] = {}); s[i.dataset.nvp ? 'p' : 'q'] = v; const tw = $('libBody').querySelector('.nv-tw'), st = tw ? tw.scrollTop : 0; nvRender().then(() => { const t2 = $('libBody').querySelector('.nv-tw'); if (t2) t2.scrollTop = st; }); });
+  $('libBody').addEventListener('input', e => { if (LIBMODE !== 'nv' || e.target.id !== 'nvQ') return; clearTimeout(NV.qt); NV.qt = setTimeout(() => { NV.q = e.target.value; nvRender().then(() => { const q = $('nvQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }); }, 350); });
   $('libBody').addEventListener('click', e => {
     if (LIBMODE !== 'nv') return;
+    const md = e.target.closest('[data-nvmode]'); if (md) { NV.mode = md.dataset.nvmode; nvRender(); return; }
+    if (e.target.closest('[data-nvreset]')) { NV.sim = {}; nvRender(); return; }
     const y = e.target.closest('[data-nvym]'); if (y) { NV.ym = y.dataset.nvym; nvRender(); return; }
     const r = e.target.closest('tr[data-nvk]'); if (r) { const k = r.dataset.nvk; NV.open[k] = !NV.open[k]; const tw = $('libBody').querySelector('.nv-tw'), st = tw ? tw.scrollTop : 0; nvRender().then(() => { const t2 = $('libBody').querySelector('.nv-tw'); if (t2) t2.scrollTop = st; }); return; }
     if (e.target.closest('[data-nvall]')) { for (const x of NV.data.months[NV.ym].rows) { NV.open[x.big] = true; NV.open[x.big + '>' + x.sub] = true; } nvRender(); return; }
