@@ -500,7 +500,31 @@ async function renderView() {
       const prodCell = (rs, col) => { if (!inScope(rs, col).length) return NS; const xs = rs.flatMap(it => it.src.filter(x => col.ids.includes(x.s))); const a = rs.filter(it => shown(it, col.ids)).length; const aB = V.base ? rs.filter(it => shownB(it, col.ids)).length : null; const dd = aB == null ? '' : a - aB ? `<div style="font-size:11px;font-weight:700;color:${a > aB ? '#1f8a3b' : '#c9281e'}">${a > aB ? '+' : ''}${a - aB}</div>` : ''; if (!a) return `<td class="c"><span class="muted">·</span>${dd}</td>`; const rep = pickRep(xs);
         return `<td class="c"><span class="ox O">${a}</span><span class="muted" style="font-size:11px">/${rs.length}</span>${xs.some(r => r.loc === '엔드') ? '<span class="chip end" style="margin-left:3px">엔드</span>' : ''}${rep && rep.n != null ? `<div class="muted" style="font-size:11px">${fmt(rep.n)}</div>` : ''}${dd}</td>`; };
       const allH = rs => `<td class="r">${rateH(rs.filter(it => shown(it)).length, rs.length)}</td>`;
-      h = `<table class="tbl"><thead><tr><th style="min-width:250px">업체 · 구분 · 제품 <button id="msort" class="chip" style="border:0;cursor:pointer;font-family:inherit;margin-left:6px" title="누를 때마다 이름순 ↔ SKU 많은 순">${V.msort === 'sku' ? 'SKU 많은 순 ▼' : '이름순 ▲'}</button></th><th class="r">전체 SKU</th><th class="r">전 채널 진열</th>${cols.map(c => `<th class="c" style="white-space:normal;min-width:84px;font-size:11.5px">${c.h}</th>`).join('')}</tr></thead><tbody>`;
+      h = `<table class="tbl"><thead><tr><th style="min-width:250px">${V.order === 'cat' ? '구분 · 업체 · 제품' : '업체 · 구분 · 제품'} <button id="msort" class="chip" style="border:0;cursor:pointer;font-family:inherit;margin-left:6px" title="누를 때마다 이름순 ↔ SKU 많은 순">${V.msort === 'sku' ? 'SKU 많은 순 ▼' : '이름순 ▲'}</button><button id="morder" class="chip" style="border:0;cursor:pointer;font-family:inherit;margin-left:4px" title="업체 먼저 ↔ 분류 먼저">${V.order === 'cat' ? '순서: 대분류 › 소분류 › 업체' : '순서: 업체 › 대분류 › 소분류'}</button></th><th class="r">전체 SKU</th><th class="r">전 채널 진열</th>${cols.map(c => `<th class="c" style="white-space:normal;min-width:84px;font-size:11.5px">${c.h}</th>`).join('')}</tr></thead><tbody>`;
+      // 12/10 사용자: 순서 바꾸기 — 대분류 › 소분류 › 업체 › 제품 › 플레이버 (업체가 소분류 밑단)
+      const flavRows = (rs, pad) => { for (const it of rs) h += `<tr><td style="padding-left:${pad}px">${esc(it.P.flavor && it.P.flavor !== '-' ? it.P.flavor : '(기본)')} <span class="muted">${esc(specOf(it.P))}</span></td><td></td><td></td>${cols.map(col => { const xs = it.src.filter(x => col.ids.includes(x.s)); if (!xs.length) return '<td class="c"><span class="muted">·</span></td>'; const rep = pickRep(xs); return `<td class="c">${oxH(xs.some(x => x.on === 'O') ? 'O' : 'X')}${rep && rep.n != null ? `<div class="muted" style="font-size:11px">${fmt(rep.n)}</div>` : ''}</td>`; }).join('')}</tr>`; };
+      const grpBy = (rs, f) => { const g = new Map(); for (const it of rs) { const k = f(it) || '(없음)'; if (!g.has(k)) g.set(k, []); g.get(k).push(it); } return [...g]; };
+      const sortM = L => L.sort((a, b) => V.msort === 'sku' ? (b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko')) : a[0].localeCompare(b[0], 'ko'));
+      if (V.order === 'cat') {
+        for (const [a, rsA] of grpBy(full, it => it.P.cat1).sort((x, y) => x[0].localeCompare(y[0], 'ko'))) {
+          const ka = 'C:' + a, oa = openG.has(ka);
+          h += `<tr class="g1 ${oa ? '' : 'closed'}" data-g="${esc(ka)}"><td><span class="tw">▾</span>${esc(a)} <span class="muted">업체 ${new Set(rsA.map(it => it.P.maker)).size} · 제품 ${new Set(rsA.map(it => it.P.maker + '|' + it.P.sku)).size}</span></td><td class="r">${rsA.length}</td>${allH(rsA)}${cols.map(col => cntCell(rsA, col)).join('')}</tr>`;
+          if (!oa) continue;
+          for (const [b, rsB] of grpBy(rsA, it => it.P.cat2).sort((x, y) => x[0].localeCompare(y[0], 'ko'))) {
+            const kb = ka + '|' + b, ob = openG.has(kb);
+            h += `<tr class="g2 ${ob ? '' : 'closed'}" data-g="${esc(kb)}"><td style="padding-left:24px"><span class="tw">▾</span>${esc(b)} <span class="muted">업체 ${new Set(rsB.map(it => it.P.maker)).size}</span></td><td class="r">${rsB.length}</td>${allH(rsB)}${cols.map(col => cntCell(rsB, col)).join('')}</tr>`;
+            if (!ob) continue;
+            for (const [m, rsM] of sortM(grpBy(rsB, it => it.P.maker))) {
+              const km = kb + '|' + m, om = openG.has(km);
+              h += `<tr class="g2 ${om ? '' : 'closed'}" data-g="${esc(km)}"><td style="padding-left:46px"><span class="tw">▾</span><b>${esc(m)}</b> <span class="muted">제품 ${new Set(rsM.map(it => it.P.sku)).size}</span></td><td class="r">${rsM.length}</td>${allH(rsM)}${cols.map(col => cntCell(rsM, col)).join('')}</tr>`;
+              if (!om) continue;
+              for (const [sku, rs] of grpBy(rsM, it => it.P.sku).sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const kc = km + '|' + sku, oc = openG.has(kc);
+                h += `<tr class="g3 ${oc ? '' : 'closed'}" data-g="${esc(kc)}"><td style="padding-left:66px"><span class="tw">▾</span><b>${esc(sku)}</b></td><td class="r">${rs.length}</td>${allH(rs)}${cols.map(col => prodCell(rs, col)).join('')}</tr>`;
+                if (oc) flavRows(rs, 96); }
+            }
+          }
+        }
+      } else {
       const oneM = makers.length === 1;
       for (const [m, rsM] of makers) {
         const km = 'm:' + m, om = oneM || openG.has(km);
@@ -523,9 +547,11 @@ async function renderView() {
           }
         }
       }
+      }
     }
     $('#vtbl').innerHTML = h + '</tbody></table>';
     const ms = $('#msort'); if (ms) ms.onclick = e => { e.stopPropagation(); V.msort = V.msort === 'sku' ? 'name' : 'sku'; saveV(); draw(); };
+    const mo = $('#morder'); if (mo) mo.onclick = e => { e.stopPropagation(); V.order = V.order === 'cat' ? 'maker' : 'cat'; saveV(); draw(); };
     $('#vtbl').querySelectorAll('tr[data-g]').forEach(tr => tr.onclick = () => tog(tr.dataset.g));
   }
   draw();
