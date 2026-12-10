@@ -748,6 +748,12 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .sm-pdp .sm-pb { display: flex; gap: 8px; align-items: center; justify-content: space-between; position: sticky; bottom: -8px; background: #fff; padding-top: 6px; margin-top: 6px; border-top: 1px solid rgba(60,60,67,.12); }
 #smBar .pline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #smBar .sp { flex: 1; }
+.ow-t td.ow-nm { white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.ow-t tr.ow-g { cursor: pointer; } .ow-t tr.ow-g td.ow-nm { font-weight: 600; }
+.ow-t td.ow-o { background: rgba(52,199,89,.07); } .ow-t .ox-o { color: #1f8a3b; } .ow-t .ox-x { color: #c7c7cc; }
+.ow-t .ow-p { font-size: 11px; line-height: 1.25; }
+.ow-t thead th { position: sticky; top: 0; } .ow-t thead tr:nth-child(2) th { top: 30px; }
+.ow-t td:first-child, .ow-t th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; } .ow-t thead th:first-child { z-index: 3; background: #f2f2f7; }
 .sm-t .sm-note { margin-top: 4px; max-width: 220px; white-space: normal; font-weight: 400; font-size: 11px; line-height: 1.35; color: #b25000; }
 .sm-t th, .sm-t td.n { white-space: nowrap; }
 /* 사용량 배터리 (12/4) */
@@ -6392,7 +6398,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['g', '판매 예측 (POS 기준)'], ['sg2', '03.E커머스'], ['fc', '쿠팡', 1], ['sg2', '02.유통 · Hyper'], ['f:emart', '이마트', 1], ['f:lotte', '롯데마트', 1], ['f:c3', '홈플러스', 1], ['f:c4mega', 'H기타 (메가)', 1], ['f:c4kims', 'H기타 (킴스)', 1], ['sg2', '02.유통 · SSM'], ['f:nh', '농협', 1], ['f:d2', 'GS슈퍼', 1], ['f:d3', '롯데슈퍼', 1], ['f:d4', '이마트에브리', 1], ['f:d5', '익스프레스', 1], ['f:d6', '코스트코', 1], ['f:d7', '트레이더스', 1], ['f:d8', 'VIC', 1], ['f:d9', '서원유통', 1], ['sg2', '02.유통 · CVS'], ['f:e1', 'CU', 1], ['f:e2', 'GS25', 1], ['f:e3', '세븐일레븐', 1], ['f:e4', '이마트24', 1],
     ['g', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 1, 1],
     // 12/9 사용자: 거래처 진열현황 별도 카테고리 — 독립 페이지 msg-85.github.io/display/ (워크스페이스에서 열면 마스터)
-    ['g', '진열현황'], ['disp:view', '진열현황 ↗', 1], ['disp:edit', '조사기록 ↗', 1], ['disp:admin', '직접입력 정리 ↗', 1],
+    ['g', '진열현황'], ['sg2', 'VER 1. 자사'], ['dsOwn', '자사 입점현황 (유통 채널별)', 1], ['sg2', 'VER 2. 경쟁사 포함'], ['disp:view', '진열현황 ↗', 1], ['disp:edit', '조사기록 ↗', 1], ['disp:cat', '품목 마스터 ↗', 1], ['disp:up', '사진 업로드 ↗', 1], ['disp:admin', '직접입력 정리 ↗', 1],
     ['g', '기타'], ['skills', '스킬 트리', 1], ['sharePw', '공유 비밀번호', 1],
   ];
   let NAVCUR = 'home', LIBMODE = 'libRaw';
@@ -6423,6 +6429,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id.startsWith('disp:')) { window.open((document.body.classList.contains('ws') ? '/display/?share&tab=' : '/display/?ws&tab=') + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
+    if (id === 'dsOwn') { LIBMODE = 'dsOwn'; NAVCUR = id; tab('lib'); return; }   // 12/10 진열현황 VER 1. 자사
     if (id === 'sumMon') { LIBMODE = 'sumMon'; NAVCUR = id; tab('lib'); return; }   // 12/10 채널별 월별 현황
     if (id === 'fc' || id.startsWith('f:')) { if (window.fcSetKey) window.fcSetKey(id === 'fc' ? 'coupang' : id.slice(2)); LIBMODE = 'fc'; NAVCUR = id; tab('lib'); return; }   // 12/10 유통 채널 판매 예측
     if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'verify') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
@@ -6487,6 +6494,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     }
     if (LIBMODE === 'fc') { await fcRender(); return; }
     if (LIBMODE === 'sumMon') { await smRender(); return; }
+    if (LIBMODE === 'dsOwn') { await owRender(); return; }
     if (LIBMODE === 'verify') { await vfRender(force); return; }
     if (LIBMODE === 'libCov') { await covRender(force); return; }
     if (LIBMODE === 'libStore') {   // 12/8: 저장소 용량은 홈에서 도서관으로 (사용자)
@@ -7291,6 +7299,71 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const m = e.target.closest('[data-smm]'); if (m) { const i = +m.dataset.smm; SM.ms = SM.ms.includes(i) ? SM.ms.filter(x => x !== i) : [...SM.ms, i].sort((a, b) => a - b); if (!SM.ms.length) SM.ms = [i]; smSave(); smRender(); return; }
     const r = e.target.closest('[data-smk]'); if (r) { const k = r.dataset.smk; SM.open[k] = !SM.open[k]; smSave(); smRender(); return; }
     if (e.target.id === 'smAll' || e.target.id === 'smNone') { SM.open = { '': true }; if (e.target.id === 'smAll') { const go = n => { SM.open[n.k] = true; for (const c of n.kids.values()) if (c.kids.size) go(c); }; go(smTree(smRows(''), SM.y)); } smSave(); smRender(); }
+  });
+  // ---------- 진열현황 VER 1. 자사 입점현황 (12/10 사용자): 열 = 유통 채널, 행 = 대분류 › 소분류 › 가격구분 › SKU, 월별 O/X + 그달 최고 · 최저가 — price-data retail/sum/own.json ----------
+  const OW = { data: null, loading: null, ym: '', f: { big: [], sub: [], team: [] }, on: '', open: {}, dd: '', pend: null };
+  try { const s = JSON.parse(localStorage.getItem('data-window-own') || '{}'); if (s.f) OW.f = Object.assign(OW.f, s.f); if (s.open) OW.open = s.open; if (s.on) OW.on = s.on; } catch (e) {}
+  const owSave = () => { try { localStorage.setItem('data-window-own', JSON.stringify({ f: OW.f, open: OW.open, on: OW.on })); } catch (e) {} };
+  const OW_DIM = { big: '대분류', sub: '소분류', team: '채널 팀' };
+  async function owLoad() { if (OW.data) return; if (OW.loading) return OW.loading;
+    OW.loading = (async () => { OW.data = JSON.parse(await api('/contents/retail/sum/own.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); })();
+    try { await OW.loading; } finally { OW.loading = null; } }
+  const owN = v => Math.round(v).toLocaleString('ko-KR');
+  function owPill(d, vals) {
+    const sel = OW.dd === d && OW.pend ? OW.pend : OW.f[d], txt = !OW.f[d].length ? '전체' : OW.f[d].length <= 2 ? OW.f[d].join(', ') : OW.f[d][0] + ' 외 ' + (OW.f[d].length - 1);
+    return `<details class="pdd${OW.f[d].length ? ' on' : ''}" data-owdd="${d}"${OW.dd === d ? ' open' : ''}><summary><span class="pk">${OW_DIM[d]}</span> <b>${esc(txt)}</b> ▾</summary><div class="pdp sm-pdp"><input type="search" class="sm-q" data-owq="${d}" placeholder="찾기 (↓ 목록 · Space 고르기 · Enter 조회)" autocomplete="off"><div class="sm-list">${vals.map(v => `<label class="sm-o" data-smv2="${esc(v)}"><input type="checkbox" data-owf="${d}" value="${esc(v)}"${sel.includes(v) ? ' checked' : ''}> ${esc(v)}</label>`).join('') || '<p class="muted">후보 없음</p>'}</div><div class="sm-pb"><button type="button" class="btn small" data-owclr="${d}">해제</button><span class="muted" style="font-size:12px">${vals.length}개</span><button type="button" class="btn small primary" data-owok="${d}">조회</button></div></div></details>`;
+  }
+  function owApply() { if (OW.dd && OW.pend) OW.f[OW.dd] = OW.pend; OW.dd = ''; OW.pend = null; owSave(); owRender(); }
+  async function owRender() {
+    const B = $('libBody');
+    if (!OW.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await owLoad(); } catch (e) { B.innerHTML = `<p class="err">자사 입점 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    const D = OW.data; if (!D.months.includes(OW.ym)) OW.ym = D.months[D.months.length - 1];
+    const C = D.cell[OW.ym] || {}, chs = D.chs.filter(c => !OW.f.team.length || OW.f.team.includes(c.team));
+    const inAny = s => chs.some(c => C[c.key] && C[c.key][s.id]);
+    const base = D.skus.filter(s => Object.values(C).some(o => o[s.id]));   // 그달 어느 채널이든 납품된 SKU
+    const pass = (s, skip) => (skip === 'big' || !OW.f.big.length || OW.f.big.includes(s.big)) && (skip === 'sub' || !OW.f.sub.length || OW.f.sub.includes(s.sub));
+    const vals = d => [...new Set(base.filter(s => pass(s, d)).map(s => s[d]))].sort((a, b) => a.localeCompare(b, 'ko'));
+    const rows = base.filter(s => pass(s) && (OW.on !== 'x' || !chs.every(c => C[c.key] && C[c.key][s.id])) && inAny(s));
+    const tree = new Map(); for (const s of rows) { const a = tree.get(s.big) || tree.set(s.big, new Map()).get(s.big), b = a.get(s.sub) || a.set(s.sub, new Map()).get(s.sub); (b.get(s.pg) || b.set(s.pg, []).get(s.pg)).push(s); }
+    const cnt = (L, c) => { const o = C[c.key] || {}; const k = L.filter(s => o[s.id]).length; return k ? `<b>${k}</b><span class="muted">/${L.length}</span>` : `<span class="muted">0/${L.length}</span>`; };
+    const grpRow = (lab, L, lv, key) => `<tr class="lv${lv} ow-g" data-owk="${esc(key)}"><td class="l ow-nm" style="padding-left:${8 + lv * 14}px">${OW.open[key] ? '▾' : '▸'} ${esc(lab)} <span class="muted" style="font-weight:400">SKU ${L.length}</span></td>${chs.map(c => `<td class="c">${cnt(L, c)}</td>`).join('')}</tr>`;
+    let body = '';
+    for (const [a, A] of [...tree].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LA = [...A.values()].flatMap(m => [...m.values()].flat()), ka = a; body += grpRow(a, LA, 0, ka); if (!OW.open[ka]) continue;
+      for (const [b, Bm] of [...A].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LB = [...Bm.values()].flat(), kb = ka + '>' + b; body += grpRow(b, LB, 1, kb); if (!OW.open[kb]) continue;
+        for (const [g, L] of [...Bm].sort((x, y) => x[0].localeCompare(y[0], 'ko', { numeric: true }))) { const kg = kb + '>' + g; body += grpRow(g, L, 2, kg); if (!OW.open[kg]) continue;
+          for (const s of L.slice().sort((x, y) => x.nm.localeCompare(y.nm, 'ko'))) body += `<tr class="lv3"><td class="l ow-nm" style="padding-left:58px"><span title="${esc(s.id)}">${esc(s.nm)}</span></td>${chs.map(c => { const x = C[c.key] && C[c.key][s.id]; return x ? `<td class="c ow-o"><b class="ox-o">O</b><div class="ow-p">${x[0] === x[1] ? owN(x[0]) : `<span title="최고">${owN(x[0])}</span><br><span class="muted" title="최저">${owN(x[1])}</span>`}</div></td>` : '<td class="c"><span class="ox-x">X</span></td>'; }).join('')}</tr>`; } } }
+    const teams = [...new Set(chs.map(c => c.team))];
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">진열현황 VER 1. 자사 입점현황</h2><span class="grow muted" style="font-size:13px">유통 채널별 · O = 그달 납품 있음, 숫자 = 그달 최고 / 최저 납품 단가 (원) · 행을 누르면 펼쳐집니다</span></div>
+      <div id="owBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <details class="pdd on" data-owdd="ym"${OW.dd === 'ym' ? ' open' : ''}><summary><span class="pk">월</span> <b>${OW.ym.replace('-', '년 ')}월</b> ▾</summary><div class="pdp sm-pdp" style="width:220px">${D.months.map(m => `<button type="button" class="btn small" data-owym="${m}" aria-pressed="${m === OW.ym}" style="margin:2px">${+m.slice(5)}월</button>`).join('')}</div></details>
+        ${owPill('big', vals('big'))}${owPill('sub', vals('sub'))}${owPill('team', [...new Set(D.chs.map(c => c.team))])}
+        <span class="seg" role="group"><button type="button" class="btn small" data-owon="" aria-pressed="${OW.on === ''}">전체 SKU</button><button type="button" class="btn small" data-owon="x" aria-pressed="${OW.on === 'x'}">미입점 채널 있는 SKU만</button></span>
+        <button type="button" class="btn small" data-owall>모두 펼치기</button><button type="button" class="btn small" data-ownone>모두 접기</button></div></div>
+      <div class="tw sm-tw"><table class="at pr-t sm-t ow-t"><thead><tr><th class="l" rowspan="2">대분류 › 소분류 › 가격구분 › SKU</th>${teams.map(t => `<th colspan="${chs.filter(c => c.team === t).length}">${esc(t)}</th>`).join('')}</tr><tr>${chs.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${chs.length + 1}" class="muted">고른 조건에 SKU가 없습니다.</td></tr>`}</tbody></table></div>
+      <p class="muted" style="font-size:12px">${esc(D.note)} · 데이터 ${D.months[0].replace('-', '.')}~${D.months[D.months.length - 1].replace('-', '.')} · SKU = 그달 어느 유통 채널이든 납품된 자사 제품.</p>`;
+    if (typeof slicerFold === 'function') slicerFold($('owBar'), 'dsOwn', { label: '필터' });
+    const q = OW.dd && B.querySelector(`[data-owq="${OW.dd}"]`); if (q) q.focus();
+  }
+  $('libBody').addEventListener('input', e => { if (LIBMODE === 'dsOwn' && e.target.dataset && e.target.dataset.owq) smFilterList(e.target); });
+  $('libBody').addEventListener('toggle', e => { if (LIBMODE !== 'dsOwn' || !e.target.dataset || !e.target.dataset.owdd) return; const d = e.target.dataset.owdd;
+    if (e.target.open) { if (OW.dd && OW.dd !== d) { const p = $('libBody').querySelector(`[data-owdd="${OW.dd}"]`); if (p) p.open = false; } OW.dd = d; OW.pend = d === 'ym' ? null : [...OW.f[d]]; const q = e.target.querySelector('.sm-q'); if (q) setTimeout(() => q.focus(), 0); }
+    else if (OW.dd === d) { if (d === 'ym') OW.dd = ''; else owApply(); } }, true);
+  $('libBody').addEventListener('change', e => { if (LIBMODE !== 'dsOwn') return; const c = e.target.closest('[data-owf]'); if (c && OW.pend) { const v = c.value; OW.pend = c.checked ? [...new Set([...OW.pend, v])] : OW.pend.filter(x => x !== v); } });
+  $('libBody').addEventListener('keydown', e => { if (LIBMODE !== 'dsOwn' || !OW.dd) return; const box = e.target.closest('.sm-pdp'); if (!box) return;
+    const opts = [...box.querySelectorAll('.sm-o:not([hidden]) input')];
+    if (e.key === 'Escape') { e.preventDefault(); OW.pend = null; OW.dd = ''; owRender(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (e.target.dataset.owq && opts[0] && OW.pend && !OW.pend.length) OW.pend = [opts[0].value]; owApply(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const i = opts.indexOf(e.target); const n = e.key === 'ArrowDown' ? (i < 0 ? 0 : Math.min(opts.length - 1, i + 1)) : i - 1; if (n < 0) { const s = box.querySelector('.sm-q'); if (s) s.focus(); } else if (opts[n]) opts[n].focus(); } });
+  document.addEventListener('click', e => { if (LIBMODE !== 'dsOwn' || !OW.dd) return; if (!e.target.closest('[data-owdd]')) { if (OW.dd === 'ym') { OW.dd = ''; owRender(); } else owApply(); } });
+  $('libBody').addEventListener('click', e => {
+    if (LIBMODE !== 'dsOwn') return;
+    const y = e.target.closest('[data-owym]'); if (y) { OW.ym = y.dataset.owym; OW.dd = ''; owRender(); return; }
+    if (e.target.closest('[data-owok]')) { owApply(); return; }
+    if (e.target.closest('[data-owclr]')) { OW.pend = []; owApply(); return; }
+    const on = e.target.closest('[data-owon]'); if (on) { OW.on = on.dataset.owon; owSave(); owRender(); return; }
+    const r = e.target.closest('tr[data-owk]'); if (r) { const k = r.dataset.owk; OW.open[k] = !OW.open[k]; owSave(); owRender(); return; }
+    if (e.target.closest('[data-owall]')) { for (const s of OW.data.skus) { OW.open[s.big] = true; OW.open[s.big + '>' + s.sub] = true; OW.open[s.big + '>' + s.sub + '>' + s.pg] = true; } owSave(); owRender(); return; }
+    if (e.target.closest('[data-ownone]')) { OW.open = {}; owSave(); owRender(); }
   });
   // ---------- 사용량 배터리 (12/4): price-data usage/usage.json (본체 PC가 대화 기록 토큰으로 추정, 한도는 /usage로 보정) ----------
   function battHtml(lbl, used, lim) {
