@@ -1067,7 +1067,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
     <div class="tw" id="rtSim"></div>
     <h3 class="pr-sec">고정비 풀 <small class="muted">장려금·판관비 분배 = 월 고정액을 풀 안 매입 비중으로 나눔</small></h3>
     <div class="tw" id="rtPools"></div>
-    <p class="muted" style="font-size:13px">기준 = 기준월 매입 로우자료 (비용 산출기 VER1.2와 같은 값). 총매출 = 수량 × 출고가, DC = 총매출 − 매입. <b>장려금 분배·판관비 분배는 월 고정액이라 합계가 변하지 않습니다</b> — 고른 범위의 수량이 늘면 풀 안 매입 비중이 커져 그 범위의 배분액은 늘지만 개당 고정비는 줄고, 같은 풀의 다른 SKU 배분액은 줄어듭니다 (「같은 고정비 풀」·「채널 전체」 열에서 확인). 장려금 율(농협 1.5% 등)·물류비(직납)·代수수료(도매위탁)·판관비 SKU는 매입에, 원가·운송비는 수량에 비례합니다. 판매가(ASP)는 셀아웃이 없어 납품가 ÷ (1 − 정상 매익률) × 과세로 역산했습니다.</p>
+    <p class="muted" style="font-size:13px">기준 = 기준월 채널 EDI 납품 로우 (26.1~10월, 점포·EDI → 채널 연결) · 장려금·판관비 분배 = 그 달 실 분배 금액 · 물류비·代수수료 = 26년 거래조건 비용율. 총매출 = 수량 × 출고가, DC = 총매출 − 매입. <b>장려금 분배·판관비 분배는 월 고정액이라 합계가 변하지 않습니다</b> — 고른 범위의 수량이 늘면 풀 안 매입 비중이 커져 그 범위의 배분액은 늘지만 개당 고정비는 줄고, 같은 풀의 다른 SKU 배분액은 줄어듭니다 (「같은 고정비 풀」·「채널 전체」 열에서 확인). 물류비(직납)·代수수료(도매위탁)·판관비 SKU는 매입에, 원가·운송비는 수량에 비례합니다. 판매가(ASP)는 셀아웃이 없어 납품가 ÷ (1 − 정상 매익률) × 과세로 역산했습니다.</p>
   </section>
 </div>
 
@@ -6308,7 +6308,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('rtBig').innerHTML = opt('', '대분류 전체', RT.big) + bigs.map(b => opt(b, b, RT.big)).join('');
     $('rtSub').innerHTML = opt('', '소분류 전체', RT.sub) + subs.map(b => opt(b, b, RT.sub)).join('');
     $('rtSku').innerHTML = opt('', `SKU 전체 (${skus.length}개)`, RT.sku) + skus.map(s => opt(s.sku, s.nm, RT.sku)).join('');
-    $('rtInfo').textContent = `${D.channel} · 기준월 ${m.label} 매입 로우자료 (비용 산출기 VER1.2와 같은 값)`;
+    $('rtInfo').textContent = `${D.channel} · 기준월 ${m.label} 채널 EDI 납품 로우 · 실 분배 금액 기준`;
     $('rtNow').textContent = '선택: ' + (RT.sku ? RT.idx.get(RT.sku).nm : RT.sub || RT.big || '채널 전체') + (RT.sku ? '' : ` (SKU ${rtScope().filter(s => sold.has(s.sku)).length}개 합산)`);
     rtSim();
   }
