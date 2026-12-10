@@ -755,6 +755,9 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .ow-t thead th { position: sticky; top: 0; } .ow-t thead tr:nth-child(2) th { top: 30px; }
 .ow-t td:first-child, .ow-t th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; } .ow-t thead th:first-child { z-index: 3; background: #f2f2f7; }
 #owBar, #smBar { position: relative; z-index: 30; }
+#owBar details.pdd[open] { flex-basis: 100%; }
+#owBar details.pdd[open] > summary { display: inline-block; }
+#owBar .pdp { position: static; margin-top: 6px; max-height: 46vh; }
 .ow-t .tb { border-left: 2px solid rgba(60,60,67,.35) !important; }
 .sm-t .sm-note { margin-top: 4px; max-width: 220px; white-space: normal; font-weight: 400; font-size: 11px; line-height: 1.35; color: #b25000; }
 .sm-t th, .sm-t td.n { white-space: nowrap; }
