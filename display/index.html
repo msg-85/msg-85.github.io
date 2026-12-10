@@ -937,7 +937,7 @@ window.addEventListener('beforeunload', e => { if (EDIT.dirty.size && TAB === 'e
 const QS = new URLSearchParams(location.search); if (QS.get('tab')) TAB = QS.get('tab');
 try { const s = JSON.parse(sessionStorage.getItem('disp-s') || 'null');
   const sh = QS.has('share') ? JSON.parse(sessionStorage.getItem('disp-share') || 'null') : null;
-  if (sh && sh.id && sh.k) { S = { token: 'share', role: 'master', share: sh }; TAB = ['edit', 'admin'].includes(QS.get('tab')) ? QS.get('tab') : 'view'; boot(); }   // 팀 공유판 메뉴에서 열면 암호 없이 보기 전용
+  if (sh && sh.id && sh.k) { S = { token: 'share', role: 'master', share: sh }; TAB = ['edit', 'admin', 'cat', 'up'].includes(QS.get('tab')) ? QS.get('tab') : 'view'; boot(); }   // 팀 공유판 메뉴에서 열면 암호 없이 보기 전용
   else if (s && s.token) { S = s; boot(); }
   else if (QS.has('ws') && wsToken()) { S = { token: wsToken(), role: 'master', repo: 'msg-85/price-data', prefix: 'display/', ws: true }; sessionStorage.setItem('disp-s', JSON.stringify(S)); boot(); }   // 워크스페이스 메뉴에서 열면 바로 마스터
   else loginScreen(); } catch (e) { loginScreen(); }
