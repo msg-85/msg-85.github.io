@@ -7331,8 +7331,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       for (const m of D.months) { const Cm = D.cell[m] || {}; const inM = D.skus.filter(s => Object.values(Cm).some(o => o[s.id]));
         for (const c of D.chs) for (const s of inM) { const x = Cm[c.key] && Cm[c.key][s.id]; raw.push([m, c.team, c.name, s.big, s.sub, s.pg, s.id, s.nm, x ? 'O' : 'X', x && x[0] != null ? x[0] : '', x && x[1] != null ? x[1] : '', x ? x[2] : '']); } }
       const note = [['진열현황 VER 1. 자사 입점현황'], [D.note], ['피벗형 시트 = 화면에서 고른 월(' + OW.ym + ') · 필터 그대로, 원본 시트 = 전 월 · 전 채널 (그달 어느 채널이든 납품된 SKU × 채널, 입점 O/X) — 원본 시트로 엑셀 「삽입 › 피벗 테이블」 바로 만들 수 있어요'], ['받은 시각 ' + new Date().toLocaleString('ko-KR')]];
-      const blob = await buildXlsx([{ name: '피벗형 ' + OW.ym, rows: p1, header: true }, { name: '원본', rows: raw, header: true }, { name: '설명', rows: note }]);
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '자사입점현황_' + OW.ym + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const blob = await buildXlsx([{ name: '원본', rows: raw, header: true }]);   /* 12/10 사용자: 원본만 (피벗은 직접) */
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '자사입점현황_원본_' + D.months[0].slice(2).replace('-', '') + '-' + D.months[D.months.length - 1].slice(5) + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) { alert('엑셀을 만들지 못했습니다: ' + e.message); } finally { btn.disabled = false; btn.textContent = old; }
   }
   async function owRender() {
