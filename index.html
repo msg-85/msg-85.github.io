@@ -737,7 +737,9 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .sm-t td.sm-nm { vertical-align: top; white-space: nowrap; font-weight: 600; cursor: default; }
 .sm-t td.sm-nm.dr { cursor: pointer; }
 .sm-t td.sm-tot { background: rgba(0,122,255,.06); }
-.sm-tw { overflow-x: auto; }
+.sm-tw { overflow: auto; max-height: calc(100vh - 230px); }
+.sm-t thead th { position: sticky; top: 0; z-index: 2; background: #f2f2f7; box-shadow: 0 1px 0 rgba(60,60,67,.2); }
+.sm-t td.sm-met small { color: #8e8e93; font-size: 11px; }
 .sm-t th, .sm-t td.n { white-space: nowrap; }
 /* 사용량 배터리 (12/4) */
 .batt { display: inline-flex; gap: 8px; margin-right: 8px; vertical-align: middle; }
@@ -7182,11 +7184,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   });
 
   // ---------- 수익율 분석 · 채널별 월별 현황 (12/10 사용자: 요약표만, SKU 없이) — price-data retail/sum/summary.json ----------
-  const SM = { data: null, loading: null, view: 'org', open: { '': true }, ms: [0, 1, 2, 3, 4, 5, 6, 7, 8], y: '' };
-  try { const s = JSON.parse(localStorage.getItem('data-window-sm') || '{}'); if (s.view) SM.view = s.view; if (s.ms) SM.ms = s.ms; if (s.open) SM.open = s.open; } catch (e) {}
-  const smSave = () => { try { localStorage.setItem('data-window-sm', JSON.stringify({ view: SM.view, ms: SM.ms, open: SM.open })); } catch (e) {} };
+  const SM = { data: null, loading: null, view: 'org', open: { '': true }, ms: [0, 1, 2, 3, 4, 5, 6, 7, 8], y: '', ch: '' };   // ch = 고른 채널 (빈 값 = 전체)
+  try { const s = JSON.parse(localStorage.getItem('data-window-sm') || '{}'); if (s.view) SM.view = s.view; if (s.ms) SM.ms = s.ms; if (s.open) SM.open = s.open; if (s.ch) SM.ch = s.ch; } catch (e) {}
+  const smSave = () => { try { localStorage.setItem('data-window-sm', JSON.stringify({ view: SM.view, ms: SM.ms, open: SM.open, ch: SM.ch })); } catch (e) {} };
   // 항목: 금액 (v 인덱스) 또는 비율 (분자/분모 인덱스, 분모 = 공장도가 기준 매출)
   const SM_MET = [['판매가 기준 매출', 0], ['납품가 기준 매출', 1], ['공장도가 기준 매출', 2], ['총비용', 3], ['비용율', 3, 2], ['원가율', 4, 2], ['운송비율', 5, 2], ['공헌이익', 6], ['공헌이익율', 6, 2]];
+  const smUnit = met => met.length === 3 ? '%' : '백만원';
   async function smLoad() {
     if (SM.data) return; if (SM.loading) return SM.loading;
     SM.loading = (async () => { SM.data = JSON.parse(await api('/contents/retail/sum/summary.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); })();
@@ -7201,13 +7204,14 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       for (const [m, v] of Object.entries(ym)) for (const x of ns) addV(x, +m, v); }
     return root;
   }
-  const smFmt = (met, v) => { if (!v) return '–'; if (met.length === 3) return v[met[2]] ? (v[met[1]] / v[met[2]] * 100).toFixed(1) + '%' : '–'; return Math.round(v[met[1]] / 1e6).toLocaleString('ko-KR'); };
+  const smFmt = (met, v) => { if (!v) return '–'; if (met.length === 3) return v[met[2]] ? (v[met[1]] / v[met[2]] * 100).toFixed(1) : '–'; return Math.round(v[met[1]] / 1e6).toLocaleString('ko-KR'); };
   async function smRender() {
     const B = $('libBody');
     if (!SM.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await smLoad(); } catch (e) { B.innerHTML = `<p class="err">현황 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const D = SM.data, years = [...new Set(D.rows.flatMap(r => Object.keys(r.y)))].sort();
     if (!years.includes(SM.y)) SM.y = years[years.length - 1];
-    const root = smTree(D.rows, SM.y), mons = [...Array(12)].map((_, i) => i + 1), have = mons.filter(m => root.m[m]);
+    const chs = [...new Set(D.rows.map(r => r.ch))].sort((a, b) => a.localeCompare(b, 'ko')); if (SM.ch && !chs.includes(SM.ch)) SM.ch = '';
+    const root = smTree(SM.ch ? D.rows.filter(r => r.ch === SM.ch) : D.rows, SM.y), mons = [...Array(12)].map((_, i) => i + 1), have = mons.filter(m => root.m[m]);
     const sumOf = n => { const t = [0, 0, 0, 0, 0, 0, 0]; let any = false; for (const m of mons) if (n.m[m]) { any = true; for (let i = 0; i < 7; i++) t[i] += n.m[m][i]; } return any ? t : null; };
     const avgOf = n => { const t = sumOf(n), k = mons.filter(m => n.m[m]).length; return t && k ? t.map(x => x / k) : null; };   // 그 행에 데이터 있는 달 수로 나눔
     const mets = SM_MET.filter((_, i) => SM.ms.includes(i)), part = (D.partial && D.partial.coupang || []).filter(ym => ym.startsWith(SM.y)).map(ym => +ym.slice(5));
@@ -7216,14 +7220,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const kids = [...n.kids.values()].sort((a, b) => (a.name[0] === '(') - (b.name[0] === '(') || a.name.localeCompare(b.name, 'ko'));   // 코드순, (분류 없음)·(미배분) 맨 뒤
       const open = !!SM.open[n.k], tot = sumOf(n), avg = avgOf(n);
       mets.forEach((met, j) => {
-        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${mets.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? '<b>전체</b>' : esc(n.name)}</td>` : '') +
-          `<td class="l sm-met">${met[0]}</td>${mons.map(m => `<td class="n">${smFmt(met, n.m[m])}</td>`).join('')}<td class="n sm-tot"><b>${smFmt(met, tot)}</b></td><td class="n">${smFmt(met, avg)}</td></tr>`;
+        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${mets.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? `<b>${SM.ch ? esc(SM.ch) : '전체'}</b>` : esc(n.name)}</td>` : '') +
+          `<td class="l sm-met">${met[0]} <small>(${smUnit(met)})</small></td>${mons.map(m => `<td class="n">${smFmt(met, n.m[m])}</td>`).join('')}<td class="n sm-tot"><b>${smFmt(met, tot)}</b></td><td class="n">${smFmt(met, avg)}</td></tr>`;
       });
       if (open) for (const c of kids) walk(c, lv + 1);
     };
     walk(root, 0);
     const chips = SM_MET.map((m, i) => `<button type="button" class="btn small" data-smm="${i}" aria-pressed="${SM.ms.includes(i)}">${m[0]}</button>`).join('');
-    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">채널별 월별 현황</h2><span class="grow muted" style="font-size:13px">요약표 · 금액 백만원 · 비율 분모 = 공장도가 기준 매출 · 행을 누르면 펼쳐집니다</span>
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">채널별 월별 현황</h2><span class="grow muted" style="font-size:13px">요약표 · 단위: 금액 백만원 · 비율 % (분모 = 공장도가 기준 매출) · 행을 누르면 펼쳐집니다</span>
+        <label class="muted">채널 <select id="smCh"><option value="">전체 채널</option>${[...new Set(D.rows.map(r => r.team))].sort().map(t => `<optgroup label="${esc(t)}">${chs.filter(c => D.rows.some(r => r.ch === c && r.team === t)).map(c => `<option${c === SM.ch ? ' selected' : ''}>${esc(c)}</option>`).join('')}</optgroup>`).join('')}</select></label>
         <label class="muted">연도 <select id="smY">${years.map(y => `<option${y === SM.y ? ' selected' : ''}>${y}</option>`).join('')}</select></label></div>
       <div class="bar"><span class="seg" role="group"><button type="button" class="btn small" data-smv="org" aria-pressed="${SM.view === 'org'}">부문 › 팀 › 채널</button><button type="button" class="btn small" data-smv="cat" aria-pressed="${SM.view === 'cat'}">대분류 › 소분류 › 채널</button></span>
         <button type="button" class="btn small" id="smAll">모두 펼치기</button><button type="button" class="btn small" id="smNone">모두 접기</button></div>
@@ -7231,13 +7236,13 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       <div class="tw sm-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">구분</th><th class="l">항목</th>${mons.map(m => `<th>${m}월${part.includes(m) ? '<sup title="쿠팡 이달은 데이터가 일부 기간">*</sup>' : ''}</th>`).join('')}<th>누계 합계</th><th>월평균<br><small class="muted">(데이터 있는 달)</small></th></tr></thead><tbody>${body}</tbody></table></div>
       <p class="muted" style="font-size:12px">${esc(D.note)}${part.length ? ` · * 쿠팡 ${part.join('·')}월은 일부 기간 데이터.` : ''} 기준 채널: ${[...new Set(D.rows.map(r => r.ch))].length}개 (올라온 채널만).</p>`;
   }
-  $('libBody').addEventListener('change', e => { if (e.target.id === 'smY') { SM.y = e.target.value; smRender(); } });
+  $('libBody').addEventListener('change', e => { if (e.target.id === 'smY') { SM.y = e.target.value; smRender(); } if (e.target.id === 'smCh') { SM.ch = e.target.value; SM.open = { '': true }; smSave(); smRender(); } });
   $('libBody').addEventListener('click', e => {
     if (LIBMODE !== 'sumMon') return;
     const v = e.target.closest('[data-smv]'); if (v) { SM.view = v.dataset.smv; SM.open = { '': true }; smSave(); smRender(); return; }
     const m = e.target.closest('[data-smm]'); if (m) { const i = +m.dataset.smm; SM.ms = SM.ms.includes(i) ? SM.ms.filter(x => x !== i) : [...SM.ms, i].sort((a, b) => a - b); if (!SM.ms.length) SM.ms = [i]; smSave(); smRender(); return; }
     const r = e.target.closest('[data-smk]'); if (r) { const k = r.dataset.smk; SM.open[k] = !SM.open[k]; smSave(); smRender(); return; }
-    if (e.target.id === 'smAll' || e.target.id === 'smNone') { SM.open = { '': true }; if (e.target.id === 'smAll') { const root = smTree(SM.data.rows, SM.y); const go = n => { SM.open[n.k] = true; for (const c of n.kids.values()) if (c.kids.size) go(c); }; go(root); } smSave(); smRender(); }
+    if (e.target.id === 'smAll' || e.target.id === 'smNone') { SM.open = { '': true }; if (e.target.id === 'smAll') { const root = smTree(SM.ch ? SM.data.rows.filter(r => r.ch === SM.ch) : SM.data.rows, SM.y); const go = n => { SM.open[n.k] = true; for (const c of n.kids.values()) if (c.kids.size) go(c); }; go(root); } smSave(); smRender(); }
   });
   // ---------- 사용량 배터리 (12/4): price-data usage/usage.json (본체 PC가 대화 기록 토큰으로 추정, 한도는 /usage로 보정) ----------
   function battHtml(lbl, used, lim) {
