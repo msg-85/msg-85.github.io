@@ -230,7 +230,7 @@ async function loadSurvey(sid, date) { const k = sid + '/' + date; if (!cache.ha
 let TAB = LS.get('tab', 'view');
 function shell() {
   $('#app').innerHTML = `<div class="top"><h1>🪐 진열현황</h1>
-    <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
+    <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button><button data-t="cat">품목 마스터</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
     <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.share ? (S.share.base ? '공유 입장 · 보기 전용' : '<b>팀 공유판</b> · 보기 전용') : (S.role === 'master' ? '<b>관리</b> (work space)' : '공유') + ' 입장'}</span>
     <button class="btn ghost" id="dl">⬇ 원본 받기</button><button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = () => go(b.dataset.t); });
@@ -241,7 +241,7 @@ async function go(t) {
   if (t === 'edit' && EDIT.dirty.size && TAB === 'edit') { }
   if (TAB === 'edit' && t !== 'edit' && EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 이동할까요?')) return;
   TAB = t; LS.set('tab', t); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  if (t === 'view') renderView(); else if (t === 'edit') renderEdit(); else renderAdmin();
+  if (t === 'view') renderView(); else if (t === 'edit') renderEdit(); else if (t === 'cat') renderCat(); else renderAdmin();
   if (S.share && t !== 'view') {   // 12/9 사용자: 공유본에도 진열현황 메뉴 다 열기 — 지금은 보기 전용 (저장은 최종 운영 배포 때)
     const m = $('#main'); m.insertAdjacentHTML('afterbegin', '<div class="banner new" style="margin-bottom:10px">🔒 보기 전용 — 조사 기록 저장 · 직접입력 정리는 최종 운영 배포 때 열려요. 지금은 내용 확인만 돼요.</div>');
     m.querySelectorAll('#save, #newSv, #addProd, #addStore, [data-a], .btn.primary').forEach(b => { b.disabled = true; b.title = '보기 전용'; });
@@ -701,6 +701,79 @@ function addStoreModal() {
 }
 
 // ───────── 관리 (마스터) : 직접입력 정리 ─────────
+// ───────── 품목 마스터 (12/10 사용자: 진열 사진 대조용 전사 품목 — 목록 · 수기 등록 · 사진 URL/없음 · 엑셀(CSV) 내려받기/올리기) ─────────
+// 데이터 catalog-master.json {updated, rows[{id, cat1, cat2, maker, sku, flavor, size, pack, photo(URL | '없음' | ''), judge, pname, st, src, at, by}]}
+const CM = { q: '', c1: [], ph: [], st: [], n: 100, edit: null };
+const CM_F = [['cat1', '대분류'], ['cat2', '소분류'], ['maker', '제조사'], ['sku', '제품'], ['flavor', '맛'], ['size', '용량'], ['pack', '포장']];
+const cmPh = r => !r.photo || r.photo === '없음' ? '사진 없음' : (r.judge || '사진 있음');
+let CMD = null;
+async function cmLoad(force) { if (CMD && !force) return; CMD = (await Store.get('catalog-master.json')).data || { rows: [] }; }
+function cmCsv(rows) {
+  const H = ['id', ...CM_F.map(f => f[1]), '사진(URL 또는 없음)', '사진 판정', '상태', '출처'], q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return '\ufeff' + [H, ...rows.map(r => [r.id, ...CM_F.map(f => r[f[0]] || ''), r.photo || '', r.judge || '', r.st || '', r.src || ''])].map(l => l.map(q).join(',')).join('\r\n');
+}
+function cmParse(text) {   // CSV(엑셀 저장) 또는 엑셀에서 복사한 표(탭)
+  text = text.replace(/^\ufeff/, ''); const tab = text.split('\n')[0].includes('\t'), out = []; let row = [], cell = '', inq = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (inq) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inq = false; } else cell += c; continue; }
+    if (c === '"') inq = true; else if (c === (tab ? '\t' : ',')) { row.push(cell); cell = ''; } else if (c === '\n') { row.push(cell.replace(/\r$/, '')); out.push(row); row = []; cell = ''; } else cell += c; }
+  if (cell || row.length) { row.push(cell.replace(/\r$/, '')); out.push(row); }
+  return out.filter(r => r.some(x => x.trim()));
+}
+async function renderCat() {
+  const main = $('#main'); main.innerHTML = '<div class="card empty">불러오는 중…</div>';
+  try { await cmLoad(); } catch (e) { main.innerHTML = `<div class="card empty">품목 마스터를 불러오지 못했어요. ${esc(e.message)}</div>`; return; }
+  const R = CMD.rows, can = S.role === 'master' && !S.share, ql = CM.q.trim().toLowerCase();
+  const pass = (r, skip) => (skip === 'c1' || !CM.c1.length || CM.c1.includes(r.cat1)) && (skip === 'ph' || !CM.ph.length || CM.ph.includes(cmPh(r))) && (skip === 'st' || !CM.st.length || CM.st.includes(r.st || '')) && (!ql || [r.maker, r.sku, r.flavor, r.size, r.cat2, r.pname].join(' ').toLowerCase().includes(ql));
+  const list = R.filter(r => pass(r)), noPh = R.filter(r => cmPh(r) === '사진 없음').length;
+  const opts = (skip, f) => [...new Set(R.filter(r => pass(r, skip)).map(f))].sort((a, b) => String(a).localeCompare(String(b), 'ko')).map(v => ({ v, l: v || '(없음)' }));
+  main.innerHTML = `<div class="banner" style="margin-bottom:10px;background:#fff4e5;color:#8a4b00;border:1px solid #ffd8a8">⚠ 사진이 없는 품목은 진열 사진에서 인식이 안 될 수 있어요 (지금 ${noPh}개). 확인된 사진 주소를 넣거나, 정말 없으면 「없음」으로 두세요.</div>
+    <div class="card"><div class="bar" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">품목 마스터 <span class="muted">${list.length.toLocaleString()} / ${R.length.toLocaleString()}개</span></h2><div class="sp"></div>
+      <input type="search" id="cmQ" placeholder="찾기 (제조사 · 제품 · 맛 · 용량)" value="${esc(CM.q)}" style="min-width:220px">
+      ${can ? '<button class="btn primary" id="cmAdd">+ 품목 등록</button>' : ''}<button class="btn ghost" id="cmDl">⬇ 엑셀(CSV) 받기</button>${can ? '<label class="btn ghost" style="cursor:pointer">⬆ 엑셀(CSV) 올리기<input type="file" id="cmUp" accept=".csv,.txt,.tsv" hidden></label>' : ''}</div>
+      <div class="pills" id="cmPills" style="margin:8px 0"></div><div id="cmForm"></div>
+      <table class="tbl"><thead><tr><th style="width:64px">사진</th><th>대분류</th><th>소분류</th><th>제조사</th><th>제품</th><th>맛</th><th>용량</th><th>사진 판정</th><th>상태</th>${can ? '<th></th>' : ''}</tr></thead><tbody>
+      ${list.slice(0, CM.n).map(r => `<tr data-cid="${esc(r.id)}"><td>${r.photo && r.photo !== '없음' ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" loading="lazy" referrerpolicy="no-referrer" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff"></a>` : '<span class="muted">없음</span>'}</td>
+        <td>${esc(r.cat1)}</td><td>${esc(r.cat2)}</td><td>${esc(r.maker)}</td><td>${esc(r.sku)}${r.pname && r.pname !== r.sku ? `<div class="muted" style="font-size:11.5px">${esc(r.pname)}</div>` : ''}</td><td>${esc(r.flavor)}</td><td>${esc(r.size)}</td><td>${esc(cmPh(r))}</td><td>${esc(r.st || '')}${r.src ? `<div class="muted" style="font-size:11px">${esc(r.src)}</div>` : ''}</td>${can ? `<td><button class="btn ghost" data-ce="${esc(r.id)}">수정</button></td>` : ''}</tr>`).join('')}</tbody></table>
+      ${list.length > CM.n ? `<div style="text-align:center;margin-top:10px"><button class="btn ghost" id="cmMore">더 보기 (${(list.length - CM.n).toLocaleString()}개 남음)</button></div>` : ''}</div>`;
+  const ph = $('#cmPills');
+  pill(ph, { key: 'cmc1', label: '대분류', options: opts('c1', r => r.cat1), sel: () => CM.c1, onChange: v => { CM.c1 = v; CM.n = 100; renderCat(); } });
+  pill(ph, { key: 'cmph', label: '사진', options: opts('ph', cmPh), sel: () => CM.ph, onChange: v => { CM.ph = v; CM.n = 100; renderCat(); } });
+  pill(ph, { key: 'cmst', label: '상태', options: opts('st', r => r.st || ''), sel: () => CM.st, onChange: v => { CM.st = v; CM.n = 100; renderCat(); } });
+  let qt; $('#cmQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { CM.q = e.target.value; CM.n = 100; renderCat().then(() => { const i = $('#cmQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 350); };
+  if ($('#cmMore')) $('#cmMore').onclick = () => { CM.n += 200; renderCat(); };
+  $('#cmDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cmCsv(list)], { type: 'text/csv;charset=utf-8' })); a.download = `품목마스터_${today()}.csv`; a.click(); };
+  if (!can) return;
+  const form = r => { const isNew = !r.id; $('#cmForm').innerHTML = `<div class="card" style="background:var(--gbg);margin:8px 0"><h2 style="margin:0 0 8px">${isNew ? '품목 등록' : '품목 수정'}</h2><div class="form">${CM_F.map(([k, l]) => `<label>${l}<input data-k="${k}" value="${esc(r[k] || '')}"></label>`).join('')}
+      <label style="grid-column:span 2">사진 주소 (URL) 또는 「없음»<input data-k="photo" value="${esc(r.photo || '')}" placeholder="https://… 또는 없음"></label></div>
+      <div class="bar" style="margin-top:8px"><button class="btn primary" id="cmSave">저장</button><button class="btn ghost" id="cmCancel">취소</button>${isNew ? '' : '<div class="sp"></div><button class="btn ghost" id="cmDel" style="color:var(--red)">삭제</button>'}</div></div>`.replace('「없음»', '「없음」');
+    $('#cmCancel').onclick = () => { $('#cmForm').innerHTML = ''; };
+    $('#cmSave').onclick = async () => { const v = {}; $('#cmForm').querySelectorAll('[data-k]').forEach(i => v[i.dataset.k] = i.value.trim()); if (!v.sku) { toast('제품 이름은 꼭 적어주세요'); return; }
+      if (v.photo && v.photo !== '없음' && !/^https?:\/\//.test(v.photo)) { toast('사진은 https:// 로 시작하는 주소나 「없음」만 돼요'); return; }
+      $('#cmSave').disabled = true;
+      try { CMD = await update('catalog-master.json', d => { d.rows = d.rows || []; if (isNew) { const nx = d.rows.reduce((m, x) => Math.max(m, +String(x.id).slice(1) || 0), 0) + 1; d.rows.push({ id: 'c' + String(nx).padStart(5, '0'), ...v, judge: v.photo && v.photo !== '없음' ? '수기 확인' : '', st: '수기 등록', src: '직접입력', at: today() }); }
+          else { const x = d.rows.find(y => y.id === r.id); if (x) { if (v.photo !== x.photo) x.judge = v.photo && v.photo !== '없음' ? '수기 확인' : ''; Object.assign(x, v, { at: today() }); } } d.updated = new Date().toISOString(); return d; }, { rows: [] });
+        toast('저장했어요'); renderCat(); } catch (e) { toast(e.message); $('#cmSave').disabled = false; } };
+    if ($('#cmDel')) $('#cmDel').onclick = async () => { if (!confirm('이 품목을 마스터에서 지울까요?')) return; try { CMD = await update('catalog-master.json', d => { d.rows = d.rows.filter(y => y.id !== r.id); d.updated = new Date().toISOString(); return d; }, { rows: [] }); toast('지웠어요'); renderCat(); } catch (e) { toast(e.message); } };
+    $('#cmForm').scrollIntoView({ block: 'nearest' }); };
+  $('#cmAdd').onclick = () => form({});
+  main.querySelectorAll('[data-ce]').forEach(b => b.onclick = () => form(R.find(x => x.id === b.dataset.ce) || {}));
+  $('#cmUp').onchange = async e => { const f = e.target.files[0]; if (!f) return; const rows = cmParse(await f.text()); e.target.value = '';
+    const H = rows[0] || [], ix = n => H.findIndex(h => h.trim() === n), iId = ix('id'), iPh = H.findIndex(h => h.startsWith('사진(')), cols = CM_F.map(([k, l]) => [k, ix(l)]);
+    if (iId < 0 || cols.some(c => c[1] < 0)) { toast('받은 양식(CSV) 그대로 올려주세요 — 머리줄 id · 대분류 · 소분류 · 제조사 · 제품 · 맛 · 용량 · 포장 필요', 5000); return; }
+    const byId = new Map(R.map(x => [x.id, x])); let upd = 0, add = 0; const ch = [];
+    for (const r of rows.slice(1)) { const v = {}; for (const [k, i] of cols) v[k] = (r[i] || '').trim(); if (iPh >= 0) v.photo = (r[iPh] || '').trim(); if (!v.sku) continue; const id = (r[iId] || '').trim(), x = id && byId.get(id);
+      if (x) { if (CM_F.some(([k]) => (x[k] || '') !== v[k]) || (iPh >= 0 && (x.photo || '') !== v.photo)) { ch.push({ id, v }); upd++; } } else { ch.push({ id: '', v }); add++; } }
+    if (!ch.length) { toast('바뀐 내용이 없어요'); return; }
+    if (!confirm(`수정 ${upd}개 · 새로 추가 ${add}개를 마스터에 반영할까요?`)) return;
+    try { CMD = await update('catalog-master.json', d => { d.rows = d.rows || []; let nx = d.rows.reduce((m, x) => Math.max(m, +String(x.id).slice(1) || 0), 0);
+        for (const c of ch) { if (c.v.photo && c.v.photo !== '없음' && !/^https?:\/\//.test(c.v.photo)) c.v.photo = '';
+          if (c.id) { const x = d.rows.find(y => y.id === c.id); if (x) { if ((c.v.photo ?? x.photo) !== x.photo) x.judge = c.v.photo && c.v.photo !== '없음' ? '수기 확인' : ''; Object.assign(x, c.v, { at: today() }); } }
+          else d.rows.push({ id: 'c' + String(++nx).padStart(5, '0'), ...c.v, judge: c.v.photo && c.v.photo !== '없음' ? '수기 확인' : '', st: '엑셀 등록', src: '엑셀 올리기', at: today() }); }
+        d.updated = new Date().toISOString(); return d; }, { rows: [] });
+      toast(`반영했어요 (수정 ${upd} · 추가 ${add})`); renderCat(); } catch (e2) { toast(e2.message); } };
+}
+
 async function renderAdmin() {
   const main = $('#main'); if (S.role !== 'master') { go('view'); return; }
   const mp = M.products.filter(p => p.manual), ms = M.stores.filter(s => s.manual);
