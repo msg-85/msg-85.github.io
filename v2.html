@@ -1217,7 +1217,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   let mode = 'read';
   function tab(name) {
     const send = name === 'send', trk = name === 'track', prf = name === 'profit', rtl = name === 'retail', home = name === 'home', lib = name === 'lib';
-    NAVCUR = prf ? 'p:coupang' : rtl ? 'r:' + RT.key : lib ? LIBMODE : name; navMark();
+    NAVCUR = prf ? 'p:coupang' : rtl ? 'r:' + RT.key : lib ? (LIBMODE === 'fc' && window.fcCurKey && window.fcCurKey() !== 'coupang' ? 'f:' + window.fcCurKey() : LIBMODE) : name; navMark();   // 12/10: 유통 채널 판매 예측 선택 표시
     $('homePane').hidden = !home; $('libPane').hidden = !lib; $('skPane').hidden = name !== 'skills';
     $('sendPane').hidden = !send; $('readPane').hidden = send || trk || prf || rtl || home || lib || name === 'skills'; $('trackPane').hidden = !trk; $('profitPane').hidden = !prf; $('retailPane').hidden = !rtl;
     $('tabProfit').setAttribute('aria-selected', String(prf));
@@ -6924,6 +6924,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // 모델: SKU별 최근 7일·28일 일평균(요일 효과 제거, 7일 40% + 28일 60%) × 요일 지수(채널 전체 최근 8주) × 행사 증가율 → 남은 날 합 + 월 누적 실적 = 월말 착지
   const FC = { data: null, cut: '', open: {}, promos: [], k: 'g', bt: null, loading: null, key: 'coupang', cache: {} };   // 12/10: 유통 채널 forecast/<key>.json 추가
   const fcNm = () => (FC.data && FC.data.name) || '쿠팡';
+  window.fcCurKey = () => FC.key;
   window.fcSetKey = k => { if (FC.key === k) return; FC.key = k; FC.data = FC.cache[k] || null; FC.bt = null; FC.open = {}; if (FC.data) { FC.di = FC.data._di; FC.G = FC.data._G; if (!FC.di.has(FC.cut)) FC.cut = FC.data.days[FC.data.days.length - 1]; } };
   try { const s = JSON.parse(localStorage.getItem('data-window-fc') || '{}'); FC.promos = s.promos || []; FC.k = s.k || 'g'; FC.cut = s.cut || ''; } catch (e) {}
   const fcSave = () => { try { localStorage.setItem('data-window-fc', JSON.stringify({ promos: FC.promos, k: FC.k, cut: FC.cut })); } catch (e) {} };
