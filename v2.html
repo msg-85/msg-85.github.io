@@ -1184,7 +1184,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       let msg = ''; try { msg = (await res.json()).message || ''; } catch (e) {}
       throw new ApiError(res.status, msg);
     }
-    if (get) { const et = res.headers.get('ETag'), len = +(res.headers.get('content-length') || 0); if (et && len < 4e6) { try { ETAG.set(key, { etag: et, body: await res.clone().arrayBuffer(), ct: res.headers.get('content-type') || '' }); } catch (e) {} } }
+    if (get) { const et = res.headers.get('ETag'), len = +(res.headers.get('content-length') || 0); if (et && ((len && len < 4e6) || path.startsWith('/contents/chat') || path.startsWith('/contents/usage'))) { const ct = res.headers.get('content-type') || ''; res.clone().arrayBuffer().then(body => ETAG.set(key, { etag: et, body, ct })).catch(() => {}); } }   /* 큰 파일은 안 담음 · 기다리지 않음 */
     else ETAG.clear();   /* 쓰기 뒤에는 다시 읽게 */
     return res;
   }
@@ -6841,7 +6841,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     } catch (e) { $('chIn').value = t; $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
     CH.sending = false; $('chSend').disabled = false; $('chIn').focus();
   }
-  function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { if (!document.hidden) await chPoll(); chSchedule(); }, CH.wait ? 10000 : CH.open ? 20000 : 120000); }   /* 12/10: GitHub 시간당 5,000번 한도 소진 → 간격 늘리고 안 보이는 탭은 쉼 */
+  function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { if (!document.hidden) await chPoll(); chSchedule(); }, CH.wait ? 4000 : CH.open ? 8000 : 60000); }   /* 12/10 17:25: 바뀐 게 없으면 304라 횟수 안 씀 → 다시 빠르게 */   /* 12/10: GitHub 시간당 5,000번 한도 소진 → 간격 늘리고 안 보이는 탭은 쉼 */
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token) { chPoll(); chSchedule(); } });
   function chToggle(open) {
     CH.open = open == null ? !CH.open : open; $('chatPane').hidden = !CH.open; document.body.classList.toggle('chat-open', CH.open);
