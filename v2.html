@@ -7198,7 +7198,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   function smTree(rows, y) {   // 전체 › L1 › L2 › 채널, 노드마다 m[1..12] = v[7]
     const L = SM.view === 'org' ? ['bu', 'team', 'ch'] : ['big', 'sub', 'ch'];
     const root = { k: '', name: '전체', kids: new Map(), m: {} };
-    const addV = (n, m, v) => { const a = n.m[m] || (n.m[m] = [0, 0, 0, 0, 0, 0, 0]); for (let i = 0; i < 7; i++) a[i] += v[i]; };
+    const addV = (n, m, v) => { const a = n.m[m] || (n.m[m] = [0, 0, 0, 0, 0, 0, 0, 0]); for (let i = 0; i < 8; i++) a[i] += v[i] || 0; };
     for (const r of rows) { const ym = r.y[y]; if (!ym) continue; let n = root, path = '';
       const ns = [n]; for (const f of L) { path += '>' + r[f]; let c = n.kids.get(r[f]); if (!c) n.kids.set(r[f], c = { k: path, name: r[f], kids: new Map(), m: {} }); n = c; ns.push(n); }
       for (const [m, v] of Object.entries(ym)) for (const x of ns) addV(x, +m, v); }
@@ -7212,15 +7212,16 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (!years.includes(SM.y)) SM.y = years[years.length - 1];
     const chs = [...new Set(D.rows.map(r => r.ch))].sort((a, b) => a.localeCompare(b, 'ko')); if (SM.ch && !chs.includes(SM.ch)) SM.ch = '';
     const root = smTree(SM.ch ? D.rows.filter(r => r.ch === SM.ch) : D.rows, SM.y), mons = [...Array(12)].map((_, i) => i + 1), have = mons.filter(m => root.m[m]);
-    const sumOf = n => { const t = [0, 0, 0, 0, 0, 0, 0]; let any = false; for (const m of mons) if (n.m[m]) { any = true; for (let i = 0; i < 7; i++) t[i] += n.m[m][i]; } return any ? t : null; };
+    const sumOf = n => { const t = [0, 0, 0, 0, 0, 0, 0, 0]; let any = false; for (const m of mons) if (n.m[m]) { any = true; for (let i = 0; i < 8; i++) t[i] += n.m[m][i]; } return any ? t : null; };
     const avgOf = n => { const t = sumOf(n), k = mons.filter(m => n.m[m]).length; return t && k ? t.map(x => x / k) : null; };   // 그 행에 데이터 있는 달 수로 나눔
     const mets = SM_MET.filter((_, i) => SM.ms.includes(i)), part = (D.partial && D.partial.coupang || []).filter(ym => ym.startsWith(SM.y)).map(ym => +ym.slice(5));
     let body = '';
     const walk = (n, lv) => {
       const kids = [...n.kids.values()].sort((a, b) => (a.name[0] === '(') - (b.name[0] === '(') || a.name.localeCompare(b.name, 'ko'));   // 코드순, (분류 없음)·(미배분) 맨 뒤
       const open = !!SM.open[n.k], tot = sumOf(n), avg = avgOf(n);
-      mets.forEach((met, j) => {
-        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${mets.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? `<b>${SM.ch ? esc(SM.ch) : '전체'}</b>` : esc(n.name)}</td>` : '') +
+      const ml = tot && Math.abs(tot[7]) >= 1 && SM.ms.includes(3) ? [...mets.slice(0, mets.findIndex(x => x[1] === 3 && x.length === 2) + 1), ['└ 미배분 고정비', 7], ...mets.slice(mets.findIndex(x => x[1] === 3 && x.length === 2) + 1)] : mets;   // 12/10: 총비용 아래 미배분 고정비 (있는 행만)
+      ml.forEach((met, j) => {
+        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${ml.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? `<b>${SM.ch ? esc(SM.ch) : '전체'}</b>` : esc(n.name)}</td>` : '') +
           `<td class="l sm-met">${met[0]} <small>(${smUnit(met)})</small></td>${mons.map(m => `<td class="n">${smFmt(met, n.m[m])}</td>`).join('')}<td class="n sm-tot"><b>${smFmt(met, tot)}</b></td><td class="n">${smFmt(met, avg)}</td></tr>`;
       });
       if (open) for (const c of kids) walk(c, lv + 1);
