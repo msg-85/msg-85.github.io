@@ -754,6 +754,8 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .ow-t .ow-p { font-size: 11px; line-height: 1.25; }
 .ow-t thead th { position: sticky; top: 0; } .ow-t thead tr:nth-child(2) th { top: 30px; }
 .ow-t td:first-child, .ow-t th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; } .ow-t thead th:first-child { z-index: 3; background: #f2f2f7; }
+#owBar, #smBar { position: relative; z-index: 30; }
+.ow-t .tb { border-left: 2px solid rgba(60,60,67,.35) !important; }
 .sm-t .sm-note { margin-top: 4px; max-width: 220px; white-space: normal; font-weight: 400; font-size: 11px; line-height: 1.35; color: #b25000; }
 .sm-t th, .sm-t td.n { white-space: nowrap; }
 /* 사용량 배터리 (12/4) */
@@ -7313,12 +7315,32 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const sel = OW.dd === d && OW.pend ? OW.pend : OW.f[d], txt = !OW.f[d].length ? '전체' : OW.f[d].length <= 2 ? OW.f[d].join(', ') : OW.f[d][0] + ' 외 ' + (OW.f[d].length - 1);
     return `<details class="pdd${OW.f[d].length ? ' on' : ''}" data-owdd="${d}"${OW.dd === d ? ' open' : ''}><summary><span class="pk">${OW_DIM[d]}</span> <b>${esc(txt)}</b> ▾</summary><div class="pdp sm-pdp"><input type="search" class="sm-q" data-owq="${d}" placeholder="찾기 (↓ 목록 · Space 고르기 · Enter 조회)" autocomplete="off"><div class="sm-list">${vals.map(v => `<label class="sm-o" data-smv2="${esc(v)}"><input type="checkbox" data-owf="${d}" value="${esc(v)}"${sel.includes(v) ? ' checked' : ''}> ${esc(v)}</label>`).join('') || '<p class="muted">후보 없음</p>'}</div><div class="sm-pb"><button type="button" class="btn small" data-owclr="${d}">해제</button><span class="muted" style="font-size:12px">${vals.length}개</span><button type="button" class="btn small primary" data-owok="${d}">조회</button></div></div></details>`;
   }
+  function owOne(d, label, opts, cur) {
+    return `<details class="pdd on" data-owdd="${d}"${OW.dd === d ? ' open' : ''}><summary><span class="pk">${label}</span> <b>${esc((opts.find(o => o[0] === cur) || opts[0])[1])}</b> ▾</summary><div class="pdp sm-pdp" style="width:260px"><div class="sm-list">${opts.map(([v, l]) => `<label class="sm-o"><input type="radio" name="ow${d}" data-owr="${d}" value="${esc(v)}"${v === cur ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div></div></details>`;
+  }
   function owApply() { if (OW.dd && OW.pend) OW.f[OW.dd] = OW.pend; OW.dd = ''; OW.pend = null; owSave(); owRender(); }
+  async function owXlsx(btn) {
+    const D = OW.data; if (!D) return; btn.disabled = true; const old = btn.textContent; btn.textContent = '엑셀 만드는 중…';
+    try {
+      const chs = D.chs.filter(c => !OW.f.team.length || OW.f.team.includes(c.team)), C = D.cell[OW.ym] || {};
+      const ok = s => (!OW.f.big.length || OW.f.big.includes(s.big)) && (!OW.f.sub.length || OW.f.sub.includes(s.sub));
+      const sk = D.skus.filter(s => ok(s) && chs.some(c => C[c.key] && C[c.key][s.id]) && (OW.on !== 'x' || !chs.every(c => C[c.key] && C[c.key][s.id]))).sort((a, b) => a.big.localeCompare(b.big, 'ko') || a.sub.localeCompare(b.sub, 'ko') || a.pg.localeCompare(b.pg, 'ko', { numeric: true }) || a.nm.localeCompare(b.nm, 'ko'));
+      const p1 = [['대분류', '소분류', '가격구분', 'SAP 코드', 'SKU', '입점 채널 수', ...chs.flatMap(c => [c.team + ' ' + c.name + ' 입점', c.name + ' 최고가', c.name + ' 최저가'])]];
+      for (const s of sk) { const xs = chs.map(c => C[c.key] && C[c.key][s.id]); p1.push([s.big, s.sub, s.pg, s.id, s.nm, xs.filter(Boolean).length, ...xs.flatMap(x => x ? ['O', x[0], x[1]] : ['X', '', ''])]); }
+      const raw = [['월', '채널 팀', '채널', '대분류', '소분류', '가격구분', 'SAP 코드', 'SKU', '입점', '최고가', '최저가', '납품 수량']];
+      for (const m of D.months) { const Cm = D.cell[m] || {}; const inM = D.skus.filter(s => Object.values(Cm).some(o => o[s.id]));
+        for (const c of D.chs) for (const s of inM) { const x = Cm[c.key] && Cm[c.key][s.id]; raw.push([m, c.team, c.name, s.big, s.sub, s.pg, s.id, s.nm, x ? 'O' : 'X', x ? x[0] : '', x ? x[1] : '', x ? x[2] : '']); } }
+      const note = [['진열현황 VER 1. 자사 입점현황'], [D.note], ['피벗형 시트 = 화면에서 고른 월(' + OW.ym + ') · 필터 그대로, 원본 시트 = 전 월 · 전 채널 (그달 어느 채널이든 납품된 SKU × 채널, 입점 O/X) — 원본 시트로 엑셀 「삽입 › 피벗 테이블」 바로 만들 수 있어요'], ['받은 시각 ' + new Date().toLocaleString('ko-KR')]];
+      const blob = await buildXlsx([{ name: '피벗형 ' + OW.ym, rows: p1, header: true }, { name: '원본', rows: raw, header: true }, { name: '설명', rows: note }]);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '자사입점현황_' + OW.ym + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { alert('엑셀을 만들지 못했습니다: ' + e.message); } finally { btn.disabled = false; btn.textContent = old; }
+  }
   async function owRender() {
     const B = $('libBody');
     if (!OW.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await owLoad(); } catch (e) { B.innerHTML = `<p class="err">자사 입점 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const D = OW.data; if (!D.months.includes(OW.ym)) OW.ym = D.months[D.months.length - 1];
     const C = D.cell[OW.ym] || {}, chs = D.chs.filter(c => !OW.f.team.length || OW.f.team.includes(c.team));
+    const TB = new Set(chs.filter((c, i) => i === 0 || chs[i - 1].team !== c.team).map(c => c.key)), tb = c => TB.has(c.key) ? ' tb' : '';
     const inAny = s => chs.some(c => C[c.key] && C[c.key][s.id]);
     const base = D.skus.filter(s => Object.values(C).some(o => o[s.id]));   // 그달 어느 채널이든 납품된 SKU
     const pass = (s, skip) => (skip === 'big' || !OW.f.big.length || OW.f.big.includes(s.big)) && (skip === 'sub' || !OW.f.sub.length || OW.f.sub.includes(s.sub));
@@ -7326,41 +7348,41 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const rows = base.filter(s => pass(s) && (OW.on !== 'x' || !chs.every(c => C[c.key] && C[c.key][s.id])) && inAny(s));
     const tree = new Map(); for (const s of rows) { const a = tree.get(s.big) || tree.set(s.big, new Map()).get(s.big), b = a.get(s.sub) || a.set(s.sub, new Map()).get(s.sub); (b.get(s.pg) || b.set(s.pg, []).get(s.pg)).push(s); }
     const cnt = (L, c) => { const o = C[c.key] || {}; const k = L.filter(s => o[s.id]).length; return k ? `<b>${k}</b><span class="muted">/${L.length}</span>` : `<span class="muted">0/${L.length}</span>`; };
-    const grpRow = (lab, L, lv, key) => `<tr class="lv${lv} ow-g" data-owk="${esc(key)}"><td class="l ow-nm" style="padding-left:${8 + lv * 14}px">${OW.open[key] ? '▾' : '▸'} ${esc(lab)} <span class="muted" style="font-weight:400">SKU ${L.length}</span></td>${chs.map(c => `<td class="c">${cnt(L, c)}</td>`).join('')}</tr>`;
+    const grpRow = (lab, L, lv, key) => `<tr class="lv${lv} ow-g" data-owk="${esc(key)}"><td class="l ow-nm" style="padding-left:${8 + lv * 14}px">${OW.open[key] ? '▾' : '▸'} ${esc(lab)} <span class="muted" style="font-weight:400">SKU ${L.length}</span></td>${chs.map(c => `<td class="c${tb(c)}">${cnt(L, c)}</td>`).join('')}</tr>`;
     let body = '';
     for (const [a, A] of [...tree].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LA = [...A.values()].flatMap(m => [...m.values()].flat()), ka = a; body += grpRow(a, LA, 0, ka); if (!OW.open[ka]) continue;
       for (const [b, Bm] of [...A].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LB = [...Bm.values()].flat(), kb = ka + '>' + b; body += grpRow(b, LB, 1, kb); if (!OW.open[kb]) continue;
         for (const [g, L] of [...Bm].sort((x, y) => x[0].localeCompare(y[0], 'ko', { numeric: true }))) { const kg = kb + '>' + g; body += grpRow(g, L, 2, kg); if (!OW.open[kg]) continue;
-          for (const s of L.slice().sort((x, y) => x.nm.localeCompare(y.nm, 'ko'))) body += `<tr class="lv3"><td class="l ow-nm" style="padding-left:58px"><span title="${esc(s.id)}">${esc(s.nm)}</span></td>${chs.map(c => { const x = C[c.key] && C[c.key][s.id]; return x ? `<td class="c ow-o"><b class="ox-o">O</b><div class="ow-p">${x[0] === x[1] ? owN(x[0]) : `<span title="최고">${owN(x[0])}</span><br><span class="muted" title="최저">${owN(x[1])}</span>`}</div></td>` : '<td class="c"><span class="ox-x">X</span></td>'; }).join('')}</tr>`; } } }
+          for (const s of L.slice().sort((x, y) => x.nm.localeCompare(y.nm, 'ko'))) body += `<tr class="lv3"><td class="l ow-nm" style="padding-left:58px"><span title="${esc(s.id)}">${esc(s.nm)}</span></td>${chs.map(c => { const x = C[c.key] && C[c.key][s.id]; return x ? `<td class="c ow-o${tb(c)}"><b class="ox-o">O</b><div class="ow-p">${x[0] === x[1] ? owN(x[0]) : `<span title="최고">${owN(x[0])}</span><br><span class="muted" title="최저">${owN(x[1])}</span>`}</div></td>` : `<td class="c${tb(c)}"><span class="ox-x">X</span></td>`; }).join('')}</tr>`; } } }
     const teams = [...new Set(chs.map(c => c.team))];
     B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">진열현황 VER 1. 자사 입점현황</h2><span class="grow muted" style="font-size:13px">유통 채널별 · O = 그달 납품 있음, 숫자 = 그달 최고 / 최저 납품 단가 (원) · 행을 누르면 펼쳐집니다</span></div>
       <div id="owBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-        <details class="pdd on" data-owdd="ym"${OW.dd === 'ym' ? ' open' : ''}><summary><span class="pk">월</span> <b>${OW.ym.replace('-', '년 ')}월</b> ▾</summary><div class="pdp sm-pdp" style="width:220px">${D.months.map(m => `<button type="button" class="btn small" data-owym="${m}" aria-pressed="${m === OW.ym}" style="margin:2px">${+m.slice(5)}월</button>`).join('')}</div></details>
+        ${owOne('ym', '월', D.months.map(m => [m, m.replace('-', '년 ') + '월']), OW.ym)}
         ${owPill('big', vals('big'))}${owPill('sub', vals('sub'))}${owPill('team', [...new Set(D.chs.map(c => c.team))])}
-        <span class="seg" role="group"><button type="button" class="btn small" data-owon="" aria-pressed="${OW.on === ''}">전체 SKU</button><button type="button" class="btn small" data-owon="x" aria-pressed="${OW.on === 'x'}">미입점 채널 있는 SKU만</button></span>
+        ${owOne('on', '보기', [['', '전체 SKU'], ['x', '미입점 채널 있는 SKU만']], OW.on)}
+        <span class="sp" style="flex:1"></span><button type="button" class="btn small" data-owxl>⬇ 엑셀 받기</button>
         <button type="button" class="btn small" data-owall>모두 펼치기</button><button type="button" class="btn small" data-ownone>모두 접기</button></div></div>
-      <div class="tw sm-tw"><table class="at pr-t sm-t ow-t"><thead><tr><th class="l" rowspan="2">대분류 › 소분류 › 가격구분 › SKU</th>${teams.map(t => `<th colspan="${chs.filter(c => c.team === t).length}">${esc(t)}</th>`).join('')}</tr><tr>${chs.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${chs.length + 1}" class="muted">고른 조건에 SKU가 없습니다.</td></tr>`}</tbody></table></div>
+      <div class="tw sm-tw"><table class="at pr-t sm-t ow-t"><thead><tr><th class="l" rowspan="2">대분류 › 소분류 › 가격구분 › SKU</th>${teams.map(t => `<th class="tb" colspan="${chs.filter(c => c.team === t).length}">${esc(t)}</th>`).join('')}</tr><tr>${chs.map(c => `<th class="${tb(c).trim()}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${chs.length + 1}" class="muted">고른 조건에 SKU가 없습니다.</td></tr>`}</tbody></table></div>
       <p class="muted" style="font-size:12px">${esc(D.note)} · 데이터 ${D.months[0].replace('-', '.')}~${D.months[D.months.length - 1].replace('-', '.')} · SKU = 그달 어느 유통 채널이든 납품된 자사 제품.</p>`;
     if (typeof slicerFold === 'function') slicerFold($('owBar'), 'dsOwn', { label: '필터' });
     const q = OW.dd && B.querySelector(`[data-owq="${OW.dd}"]`); if (q) q.focus();
   }
   $('libBody').addEventListener('input', e => { if (LIBMODE === 'dsOwn' && e.target.dataset && e.target.dataset.owq) smFilterList(e.target); });
   $('libBody').addEventListener('toggle', e => { if (LIBMODE !== 'dsOwn' || !e.target.dataset || !e.target.dataset.owdd) return; const d = e.target.dataset.owdd;
-    if (e.target.open) { if (OW.dd && OW.dd !== d) { const p = $('libBody').querySelector(`[data-owdd="${OW.dd}"]`); if (p) p.open = false; } OW.dd = d; OW.pend = d === 'ym' ? null : [...OW.f[d]]; const q = e.target.querySelector('.sm-q'); if (q) setTimeout(() => q.focus(), 0); }
-    else if (OW.dd === d) { if (d === 'ym') OW.dd = ''; else owApply(); } }, true);
-  $('libBody').addEventListener('change', e => { if (LIBMODE !== 'dsOwn') return; const c = e.target.closest('[data-owf]'); if (c && OW.pend) { const v = c.value; OW.pend = c.checked ? [...new Set([...OW.pend, v])] : OW.pend.filter(x => x !== v); } });
+    if (e.target.open) { if (OW.dd && OW.dd !== d) { const p = $('libBody').querySelector(`[data-owdd="${OW.dd}"]`); if (p) p.open = false; } OW.dd = d; OW.pend = d === 'ym' || d === 'on' ? null : [...OW.f[d]]; const q = e.target.querySelector('.sm-q'); if (q) setTimeout(() => q.focus(), 0); }
+    else if (OW.dd === d) { if (d === 'ym' || d === 'on') OW.dd = ''; else owApply(); } }, true);
+  $('libBody').addEventListener('change', e => { if (LIBMODE !== 'dsOwn') return; const r1 = e.target.closest('[data-owr]'); if (r1) { if (r1.dataset.owr === 'ym') OW.ym = r1.value; else { OW.on = r1.value; owSave(); } OW.dd = ''; OW.pend = null; owRender(); return; } const c = e.target.closest('[data-owf]'); if (c && OW.pend) { const v = c.value; OW.pend = c.checked ? [...new Set([...OW.pend, v])] : OW.pend.filter(x => x !== v); } });
   $('libBody').addEventListener('keydown', e => { if (LIBMODE !== 'dsOwn' || !OW.dd) return; const box = e.target.closest('.sm-pdp'); if (!box) return;
     const opts = [...box.querySelectorAll('.sm-o:not([hidden]) input')];
     if (e.key === 'Escape') { e.preventDefault(); OW.pend = null; OW.dd = ''; owRender(); return; }
     if (e.key === 'Enter') { e.preventDefault(); if (e.target.dataset.owq && opts[0] && OW.pend && !OW.pend.length) OW.pend = [opts[0].value]; owApply(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const i = opts.indexOf(e.target); const n = e.key === 'ArrowDown' ? (i < 0 ? 0 : Math.min(opts.length - 1, i + 1)) : i - 1; if (n < 0) { const s = box.querySelector('.sm-q'); if (s) s.focus(); } else if (opts[n]) opts[n].focus(); } });
-  document.addEventListener('click', e => { if (LIBMODE !== 'dsOwn' || !OW.dd) return; if (!e.target.closest('[data-owdd]')) { if (OW.dd === 'ym') { OW.dd = ''; owRender(); } else owApply(); } });
+  document.addEventListener('click', e => { if (LIBMODE !== 'dsOwn' || !OW.dd) return; if (!e.target.closest('[data-owdd]')) { if (OW.dd === 'ym' || OW.dd === 'on') { OW.dd = ''; owRender(); } else owApply(); } });
   $('libBody').addEventListener('click', e => {
     if (LIBMODE !== 'dsOwn') return;
-    const y = e.target.closest('[data-owym]'); if (y) { OW.ym = y.dataset.owym; OW.dd = ''; owRender(); return; }
+    if (e.target.closest('[data-owxl]')) { owXlsx(e.target.closest('[data-owxl]')); return; }
     if (e.target.closest('[data-owok]')) { owApply(); return; }
     if (e.target.closest('[data-owclr]')) { OW.pend = []; owApply(); return; }
-    const on = e.target.closest('[data-owon]'); if (on) { OW.on = on.dataset.owon; owSave(); owRender(); return; }
     const r = e.target.closest('tr[data-owk]'); if (r) { const k = r.dataset.owk; OW.open[k] = !OW.open[k]; owSave(); owRender(); return; }
     if (e.target.closest('[data-owall]')) { for (const s of OW.data.skus) { OW.open[s.big] = true; OW.open[s.big + '>' + s.sub] = true; OW.open[s.big + '>' + s.sub + '>' + s.pg] = true; } owSave(); owRender(); return; }
     if (e.target.closest('[data-ownone]')) { OW.open = {}; owSave(); owRender(); }
