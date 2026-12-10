@@ -740,6 +740,7 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .sm-tw { overflow: auto; max-height: calc(100vh - 230px); }
 .sm-t thead th { position: sticky; top: 0; z-index: 2; background: #f2f2f7; box-shadow: 0 1px 0 rgba(60,60,67,.2); }
 .sm-t td.sm-met small { color: #8e8e93; font-size: 11px; }
+.sm-t .sm-note { margin-top: 4px; max-width: 220px; white-space: normal; font-weight: 400; font-size: 11px; line-height: 1.35; color: #b25000; }
 .sm-t th, .sm-t td.n { white-space: nowrap; }
 /* 사용량 배터리 (12/4) */
 .batt { display: inline-flex; gap: 8px; margin-right: 8px; vertical-align: middle; }
@@ -7221,7 +7222,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const open = !!SM.open[n.k], tot = sumOf(n), avg = avgOf(n);
       const ml = tot && Math.abs(tot[7]) >= 1 && SM.ms.includes(3) ? [...mets.slice(0, mets.findIndex(x => x[1] === 3 && x.length === 2) + 1), ['└ 미배분 고정비', 7], ...mets.slice(mets.findIndex(x => x[1] === 3 && x.length === 2) + 1)] : mets;   // 12/10: 총비용 아래 미배분 고정비 (있는 행만)
       ml.forEach((met, j) => {
-        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${ml.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? `<b>${SM.ch ? esc(SM.ch) : '전체'}</b>` : esc(n.name)}</td>` : '') +
+        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${ml.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? `<b>${SM.ch ? esc(SM.ch) : '전체'}</b>` : esc(n.name)}${!n.kids.size && D.notes && D.notes[n.name] ? `<div class="sm-note">${esc(D.notes[n.name])}</div>` : ''}</td>` : '') +
           `<td class="l sm-met">${met[0]} <small>(${smUnit(met)})</small></td>${mons.map(m => `<td class="n">${smFmt(met, n.m[m])}</td>`).join('')}<td class="n sm-tot"><b>${smFmt(met, tot)}</b></td><td class="n">${smFmt(met, avg)}</td></tr>`;
       });
       if (open) for (const c of kids) walk(c, lv + 1);
