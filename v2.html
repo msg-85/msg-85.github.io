@@ -1172,15 +1172,20 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
 
   // ---------- GitHub ----------
   class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+  // 12/10: GitHub 시간당 5,000번 한도 — 이미 읽은 파일은 ETag로 「바뀌었니?」만 물음 (304 = 안 바뀜 → 한도에서 안 빠짐)
+  const ETAG = new Map();
   async function api(path, opts = {}) {
-    const res = await fetch('https://api.github.com' + REPO + path, {
-      cache: 'no-store', ...opts,
-      headers: { Authorization: 'Bearer ' + token, Accept: opts.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-    });
+    const get = !opts.method || opts.method === 'GET', key = path + '|' + (opts.accept || ''), c = get ? ETAG.get(key) : null;
+    const headers = { Authorization: 'Bearer ' + token, Accept: opts.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (c) headers['If-None-Match'] = c.etag;
+    const res = await fetch('https://api.github.com' + REPO + path, { cache: 'no-store', ...opts, headers });
+    if (res.status === 304 && c) return new Response(c.body, { status: 200, headers: { 'content-type': c.ct } });
     if (!res.ok) {
       let msg = ''; try { msg = (await res.json()).message || ''; } catch (e) {}
       throw new ApiError(res.status, msg);
     }
+    if (get) { const et = res.headers.get('ETag'), len = +(res.headers.get('content-length') || 0); if (et && len < 4e6) { try { ETAG.set(key, { etag: et, body: await res.clone().arrayBuffer(), ct: res.headers.get('content-type') || '' }); } catch (e) {} } }
+    else ETAG.clear();   /* 쓰기 뒤에는 다시 읽게 */
     return res;
   }
   // 공유 링크 요청함: a separate private repo (msg-85/share-requests) and a token that can only touch it.
@@ -6803,14 +6808,14 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   async function chPoll() {
     if (!token || CH.busy) return; CH.busy = true;
     try {
-      for (const day of [chDay(1), chDay(0)]) {
+      for (const day of CH.polled ? [chDay(0)] : [chDay(1), chDay(0)]) {   /* 어제 것은 처음 한 번만 */
         const list = await api('/contents/chat/' + day).then(r => r.json()).catch(e => { if (e.status === 404) return []; throw e; });
         const fresh = list.filter(f => f.type === 'file' && /\.json$/.test(f.name) && !CH.msgs.has(day + '/' + f.name));
         await Promise.all(fresh.map(async f => { try { const m = JSON.parse(await api('/contents/chat/' + day + '/' + f.name, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); CH.msgs.set(day + '/' + f.name, m); } catch (e) {} }));
       }
       chRender(); chHeartbeat();
     } catch (e) { $('chStat').textContent = '대화를 불러오지 못했습니다. ' + (e.status ? explain(e) : e.message); }
-    CH.busy = false;
+    CH.busy = false; CH.polled = true;
   }
   function chSorted() { return [...CH.msgs.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1); }
   function chRender(force) {
@@ -6836,7 +6841,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     } catch (e) { $('chIn').value = t; $('chStat').textContent = '보내지 못했습니다. ' + (e.status ? explain(e) : e.message); }
     CH.sending = false; $('chSend').disabled = false; $('chIn').focus();
   }
-  function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { await chPoll(); chSchedule(); }, CH.open || CH.wait ? 8000 : 45000); }
+  function chSchedule() { clearTimeout(CH.timer); if (!token) return; CH.timer = setTimeout(async () => { if (!document.hidden) await chPoll(); chSchedule(); }, CH.wait ? 10000 : CH.open ? 20000 : 120000); }   /* 12/10: GitHub 시간당 5,000번 한도 소진 → 간격 늘리고 안 보이는 탭은 쉼 */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token) { chPoll(); chSchedule(); } });
   function chToggle(open) {
     CH.open = open == null ? !CH.open : open; $('chatPane').hidden = !CH.open; document.body.classList.toggle('chat-open', CH.open);
     if (CH.open) { chRender(true); chPoll(); $('chIn').focus(); } chSchedule();
@@ -7521,6 +7527,16 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     } catch (e) {}
   }
   setInterval(battLoad, 5 * 60e3); setTimeout(battLoad, 1500);
+  // 12/10 사용자: GitHub 한도 칸 (남은 횟수 / 5,000 · 리셋 시각) — rate_limit 조회는 한도를 안 씀
+  async function ghRate() {
+    if (!token || token === 'ws') return;
+    try { const j = await fetch('https://api.github.com/rate_limit', { cache: 'no-store', headers: { Authorization: 'Bearer ' + token } }).then(r => r.json()); const c = j.resources && j.resources.core; if (!c) return;
+      let el = $('ghRate'); if (!el) { el = document.createElement('span'); el.id = 'ghRate'; el.className = 'batt'; $('batt').after(el); }
+      const left = c.remaining, rs = new Date(c.reset * 1000).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), col = left < 300 ? '#c9281e' : left < 1000 ? '#e07b00' : '#1f8a3b';
+      el.innerHTML = `<span class="bt" style="color:${col}"><b>GitHub</b> ${left.toLocaleString('ko-KR')}</span>`; el.title = `GitHub 한도: 시간당 ${c.limit.toLocaleString('ko-KR')}번 중 ${left.toLocaleString('ko-KR')}번 남음 · ${rs} 리셋${left < 1000 ? ' · 한도 가까움 — 화면 여러 개 열어두면 빨리 줄어요' : ''}`; el.hidden = false;
+    } catch (e) {}
+  }
+  setInterval(ghRate, 60e3); setTimeout(ghRate, 2000);
   // ---------- 슬라이서 접기/펼치기 (12/8 사용자: 슬라이서가 많으니 모든 화면에 · 앞으로 만드는 화면도 기본) ----------
   // slicerFold(칸, 키, {label, sel}) → 칸 위에 「▾ 필터」 손잡이. 접으면 칸은 숨고 고른 값만 한 줄 요약. 접힘 상태는 화면별로 기억.
   // 새 화면을 만들 때도 슬라이서 묶음에 이걸 붙인다 (design-system 스킬 「선택 칸」).
