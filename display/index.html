@@ -230,7 +230,7 @@ async function loadSurvey(sid, date) { const k = sid + '/' + date; if (!cache.ha
 let TAB = LS.get('tab', 'view');
 function shell() {
   $('#app').innerHTML = `<div class="top"><h1>🪐 진열현황</h1>
-    <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button><button data-t="cat">품목 마스터</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
+    <div class="tabs"><button data-t="view">진열현황</button><button data-t="edit">조사기록</button><button data-t="cat">품목 마스터</button><button data-t="up">사진 업로드</button>${S.role === 'master' ? '<button data-t="admin">관리</button>' : ''}</div>
     <div class="sp"></div><span class="who">${DEV ? '<b>테스트 모드</b> · ' : S.ws ? '<b>예시 데이터</b> (work space) · ' : ''}${S.share ? (S.share.base ? '공유 입장 · 보기 전용' : '<b>팀 공유판</b> · 보기 전용') : (S.role === 'master' ? '<b>관리</b> (work space)' : '공유') + ' 입장'}</span>
     <button class="btn ghost" id="dl">⬇ 원본 받기</button><button class="btn ghost" id="out">나가기</button></div><div class="wrap" id="main"></div>`;
   document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === TAB); b.onclick = () => go(b.dataset.t); });
@@ -241,7 +241,7 @@ async function go(t) {
   if (t === 'edit' && EDIT.dirty.size && TAB === 'edit') { }
   if (TAB === 'edit' && t !== 'edit' && EDIT.dirty.size && !confirm('저장하지 않은 수정이 있어요. 이동할까요?')) return;
   TAB = t; LS.set('tab', t); document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  if (t === 'view') renderView(); else if (t === 'edit') renderEdit(); else if (t === 'cat') renderCat(); else renderAdmin();
+  if (t === 'view') renderView(); else if (t === 'edit') renderEdit(); else if (t === 'cat') renderCat(); else if (t === 'up') renderUpload(); else renderAdmin();
   if (S.share && t !== 'view') {   // 12/9 사용자: 공유본에도 진열현황 메뉴 다 열기 — 지금은 보기 전용 (저장은 최종 운영 배포 때)
     const m = $('#main'); m.insertAdjacentHTML('afterbegin', '<div class="banner new" style="margin-bottom:10px">🔒 보기 전용 — 조사 기록 저장 · 직접입력 정리는 최종 운영 배포 때 열려요. 지금은 내용 확인만 돼요.</div>');
     m.querySelectorAll('#save, #newSv, #addProd, #addStore, [data-a], .btn.primary').forEach(b => { b.disabled = true; b.title = '보기 전용'; });
@@ -798,6 +798,53 @@ async function renderCat() {
           else d.rows.push({ id: 'c' + String(++nx).padStart(5, '0'), ...c.v, judge: c.v.photo && c.v.photo !== '없음' ? '수기 확인' : '', st: '엑셀 등록', src: '엑셀 올리기', at: today() }); }
         d.updated = new Date().toISOString(); return d; }, { rows: [] });
       toast(`반영했어요 (수정 ${upd} · 추가 ${add})`); renderCat(); } catch (e2) { toast(e2.message); } };
+}
+
+// ───────── 기록대상 사진 업로드 (12/10 사용자: 사진은 저장용이 아님 — 인식(품목 · 줄수 · 가격표) 후 삭제, 업로드 내역만 남김) ─────────
+// 올릴 때: 채널(업체) · 조사일자 · 차수(1~3) 고르기 + 점포명 직접 입력 → 사진 여러 장 (브라우저에서 긴 변 2000px JPEG로 줄임)
+// 저장: photos/<id>/<n>.jpg (임시) + photos/index.json {uploads[{id, at, ch, store, date, round, n, status, note}]}
+const UP = { busy: false };
+const shrink = (file, max = 2000) => new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error('사진 변환 실패')), 'image/jpeg', 0.85); };
+  img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(file.name + ': 사진을 읽지 못했어요 (HEIC면 휴대폰에서 JPG로 올려주세요)')); }; img.src = url; });
+const b64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+async function putRaw(path, base64) {
+  const r = await Store.api(path, { method: 'PUT', body: JSON.stringify({ message: 'update', content: base64 }) });
+  if (!r.ok) throw new Error('사진 올리기 실패 (' + r.status + ')');
+}
+async function renderUpload() {
+  const main = $('#main'), can = !S.share && !DEV;
+  let L = { uploads: [] }; try { L = (await Store.get('photos/index.json')).data || L; } catch (e) { }
+  const chs = [...new Set(M.stores.map(s => s.ch))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const ST2 = { '대기': '인식 대기', '처리 중': '인식 중', '완료': '반영 완료 · 사진 삭제됨', '오류': '확인 필요' };
+  main.innerHTML = `<div class="card"><h2>기록대상 사진 업로드 <span class="paren">(인식 후 사진은 바로 삭제 · 원본 보관은 밴드)</span></h2>
+    <p class="muted">채널 · 조사일자 · 차수를 고르고 점포명을 적은 뒤 사진을 올려주세요. 올린 사진은 품목 마스터와 대조해 품목 · 진열 줄수 · 가격표를 읽어 조사기록에 넣고, 끝나면 사진은 지워요.</p>
+    <div class="form" style="margin-top:10px">
+      <label>채널 (업체)<select id="upCh"><option value="">고르기</option>${chs.map(c => `<option>${esc(c)}</option>`).join('')}<option value="__new">직접 입력…</option></select></label>
+      <label id="upChNewL" hidden>새 채널 이름<input id="upChNew" placeholder="예: 이마트"></label>
+      <label>조사일자<input type="date" id="upDate" value="${today()}"></label>
+      <label>차수<select id="upRound"><option value="1">1차</option><option value="2">2차</option><option value="3">3차</option></select></label>
+      <label>점포명<input id="upStore" placeholder="예: 자양점" list="upStores"><datalist id="upStores"></datalist></label>
+      <label style="grid-column:span 2">사진 (여러 장 · 휴대폰은 카메라 바로 열기 가능)<input type="file" id="upFiles" accept="image/*" multiple></label>
+    </div>
+    <div class="bar" style="margin-top:10px"><button class="btn primary" id="upGo"${can ? '' : ' disabled title="보기 전용"'}>올리기</button><span class="muted" id="upMsg"></span></div></div>
+    <div class="card"><h2>업로드 내역 <span class="muted">${L.uploads.length}건</span></h2>
+    ${L.uploads.length ? `<table class="tbl"><thead><tr><th>올린 시각</th><th>채널</th><th>점포</th><th>조사일자</th><th>차수</th><th class="r">사진</th><th>상태</th><th>메모</th></tr></thead><tbody>${L.uploads.slice().sort((a, b) => b.at.localeCompare(a.at)).map(u => `<tr><td>${esc(u.at.replace('T', ' ').slice(0, 16))}</td><td>${esc(u.ch)}</td><td>${esc(u.store)}</td><td>${esc(u.date)}</td><td>${u.round}차</td><td class="r">${u.n}</td><td>${esc(ST2[u.status] || u.status)}</td><td class="muted">${esc(u.note || '')}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 올린 사진이 없어요.</div>'}</div>`;
+  const syncStores = () => { const ch = $('#upCh').value; $('#upChNewL').hidden = ch !== '__new'; $('#upStores').innerHTML = M.stores.filter(s => s.ch === ch).map(s => `<option value="${esc(s.name)}">`).join(''); };
+  $('#upCh').onchange = syncStores;
+  $('#upGo').onclick = async () => {
+    if (UP.busy) return; const msg = $('#upMsg');
+    const ch = $('#upCh').value === '__new' ? $('#upChNew').value.trim() : $('#upCh').value, date = $('#upDate').value, round = +$('#upRound').value, store = $('#upStore').value.trim(), files = [...$('#upFiles').files];
+    if (!ch || !date || !store) { toast('채널 · 조사일자 · 점포명을 넣어주세요'); return; } if (!files.length) { toast('사진을 골라주세요'); return; }
+    UP.busy = true; $('#upGo').disabled = true;
+    const id = date.replace(/-/g, '') + '-' + Date.now().toString(36);
+    try {
+      for (let i = 0; i < files.length; i++) { msg.textContent = `${i + 1} / ${files.length}장 줄여서 올리는 중… 창을 닫지 마세요`; const blob = await shrink(files[i]); await putRaw(`photos/${id}/${String(i + 1).padStart(3, '0')}.jpg`, await b64(blob)); }
+      await update('photos/index.json', d => { d.uploads = d.uploads || []; d.uploads.push({ id, at: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19), ch, store, date, round, n: files.length, status: '대기' }); d.updated = new Date().toISOString(); return d; }, { uploads: [] });
+      toast(`${files.length}장 올렸어요 — 인식 대기로 들어갔어요`); renderUpload();
+    } catch (e) { msg.textContent = ''; toast(e.message, 5000); } finally { UP.busy = false; const b = $('#upGo'); if (b) b.disabled = false; }
+  };
 }
 
 async function renderAdmin() {
