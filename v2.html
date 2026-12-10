@@ -7222,7 +7222,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const open = !!SM.open[n.k], tot = sumOf(n), avg = avgOf(n);
       const ml = tot && Math.abs(tot[7]) >= 1 && SM.ms.includes(3) ? [...mets.slice(0, mets.findIndex(x => x[1] === 3 && x.length === 2) + 1), ['└ 미배분 고정비', 7], ...mets.slice(mets.findIndex(x => x[1] === 3 && x.length === 2) + 1)] : mets;   // 12/10: 총비용 아래 미배분 고정비 (있는 행만)
       ml.forEach((met, j) => {
-        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${ml.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? `<b>${SM.ch ? esc(SM.ch) : '전체'}</b>` : esc(n.name)}${!n.kids.size && D.notes && D.notes[n.name] ? `<div class="sm-note">${esc(D.notes[n.name])}</div>` : ''}</td>` : '') +
+        body += `<tr class="lv${Math.min(lv, 3)}${j === 0 ? ' sm-top' : ''}">` + (j === 0 ? `<td class="l sm-nm${kids.length ? ' dr' : ''}" rowspan="${ml.length}" ${kids.length ? `data-smk="${esc(n.k)}"` : ''} style="padding-left:${8 + lv * 16}px">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${lv === 0 ? `<b>${SM.ch ? esc(SM.ch) : '전체'}</b>` : esc(n.name)}${(!n.kids.size || (lv === 0 && SM.ch === n.name) || (lv === 0 && SM.ch)) && D.notes && D.notes[lv === 0 ? SM.ch : n.name] ? `<div class="sm-note">${esc(D.notes[lv === 0 ? SM.ch : n.name])}</div>` : ''}</td>` : '') +
           `<td class="l sm-met">${met[0]} <small>(${smUnit(met)})</small></td>${mons.map(m => `<td class="n">${smFmt(met, n.m[m])}</td>`).join('')}<td class="n sm-tot"><b>${smFmt(met, tot)}</b></td><td class="n">${smFmt(met, avg)}</td></tr>`;
       });
       if (open) for (const c of kids) walk(c, lv + 1);
@@ -7238,7 +7238,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       <div class="tw sm-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">구분</th><th class="l">항목</th>${mons.map(m => `<th>${m}월${part.includes(m) ? '<sup title="쿠팡 이달은 데이터가 일부 기간">*</sup>' : ''}</th>`).join('')}<th>누계 합계</th><th>월평균<br><small class="muted">(데이터 있는 달)</small></th></tr></thead><tbody>${body}</tbody></table></div>
       <p class="muted" style="font-size:12px">${esc(D.note)}${part.length ? ` · * 쿠팡 ${part.join('·')}월은 일부 기간 데이터.` : ''} 기준 채널: ${[...new Set(D.rows.map(r => r.ch))].length}개 (올라온 채널만).</p>`;
   }
-  $('libBody').addEventListener('change', e => { if (e.target.id === 'smY') { SM.y = e.target.value; smRender(); } if (e.target.id === 'smCh') { SM.ch = e.target.value; SM.open = { '': true }; smSave(); smRender(); } });
+  $('libBody').addEventListener('change', e => { if (e.target.id === 'smY') { SM.y = e.target.value; smRender(); } if (e.target.id === 'smCh') { SM.ch = e.target.value; SM.open = { '': true }; if (SM.ch) { const go = n => { SM.open[n.k] = true; for (const c of n.kids.values()) if (c.kids.size) go(c); }; go(smTree(SM.data.rows.filter(r => r.ch === SM.ch), SM.y)); } smSave(); smRender(); }   /* 채널 하나 고르면 다 펼침 */ });
   $('libBody').addEventListener('click', e => {
     if (LIBMODE !== 'sumMon') return;
     const v = e.target.closest('[data-smv]'); if (v) { SM.view = v.dataset.smv; SM.open = { '': true }; smSave(); smRender(); return; }
