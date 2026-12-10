@@ -822,6 +822,11 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
 #side .sd-gt { min-width: 0; }
 #side .sd-paren { font-size: 11px; font-weight: 500; color: #8e8e93; opacity: 1; }
 #side .sd-sg2 { font-size: 12px; font-weight: 700; color: #8e8e93; margin: 10px 18px 2px; }
+#side .sd-sg2.sd-fold2 { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 24px); margin: 8px 12px 2px; padding: 5px 6px; background: none; border: 0; border-radius: 6px; cursor: pointer; font-family: inherit; text-align: left; }
+#side .sd-sg2.sd-fold2:hover { background: rgba(120,120,128,.08); }
+#side .sd-sg2.sd-fold2[hidden] { display: none; }
+#side .sd-sg2.sd-fold2 .sd-ch { width: 6px; height: 6px; }
+#side .sd-sg2.sd-fold2[aria-expanded="true"] .sd-ch { transform: rotate(-135deg); margin-bottom: -3px; }
 #side .sd-i { display: block; width: calc(100% - 12px); margin: 1px 6px; color: #1c1c1e; font-size: 14px; padding: 8px 12px 8px 28px; border-radius: 8px; }
 #side .sd-i.l0 { font-size: 15px; font-weight: 700; padding: 12px 12px; border-bottom: 1px solid rgba(60,60,67,.12); border-radius: 0; }
 #side .sd-i:hover:not(:disabled) { background: rgba(120,120,128,.1); }
@@ -6376,12 +6381,14 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   const NAVC_KEY = 'dw-nav-fold2'; let NAVC = {}; try { NAVC = JSON.parse(localStorage.getItem(NAVC_KEY) || '{}'); } catch (e) {}
   const navT = t => esc(t).replace(/\s*\(([^)]*)\)\s*$/, ' <small class="sd-paren">($1)</small>');
   const navGroupOf = id => { let g = ''; for (const n of NAV) { if (n[0] === 'g') g = n[1]; else if (n[0] === id) return g; } return ''; };
+  const navSubOf = id => { let g = '', s = ''; for (const n of NAV) { if (n[0] === 'g') { g = n[1]; s = ''; } else if (n[0] === 'sg2') s = g + '›' + n[1]; else if (n[0] === id) return s; } return ''; };   // 12/10 사용자: 소제목도 접기/펴기
+  const navSubCnt = sk => { let g = '', s = '', c = 0; for (const n of NAV) { if (n[0] === 'g') { g = n[1]; s = ''; } else if (n[0] === 'sg2') s = g + '›' + n[1]; else if (s === sk) c++; } return c; };
   function navBuild() {
-    const cg = navGroupOf(NAVCUR); let g = '', open = true; const out = [];
+    const cg = navGroupOf(NAVCUR), cs = navSubOf(NAVCUR); let g = '', open = true, sk = '', sopen = true; const out = [];
     for (const [id, t, lv, dis] of NAV) {
-      if (id === 'g') { g = t; open = NAVC[g] !== undefined ? NAVC[g] : g === cg; out.push(`<button type="button" class="sd-g sd-fold${g === cg ? ' cur' : ''}" data-fold="${esc(g)}" aria-expanded="${open}"><span class="sd-gt">${navT(t)}</span><span class="sd-ch"></span></button>`); continue; }
-      const hid = g && !open ? ' hidden' : '';
-      if (id === 'sg2') { out.push(`<div class="sd-sg2"${hid}>${esc(t)}</div>`); continue; }
+      if (id === 'g') { g = t; sk = ''; sopen = true; open = NAVC[g] !== undefined ? NAVC[g] : g === cg; out.push(`<button type="button" class="sd-g sd-fold${g === cg ? ' cur' : ''}" data-fold="${esc(g)}" aria-expanded="${open}"><span class="sd-gt">${navT(t)}</span><span class="sd-ch"></span></button>`); continue; }
+      if (id === 'sg2') { sk = g + '›' + t; sopen = NAVC[sk] !== undefined ? NAVC[sk] : (sk === cs || navSubCnt(sk) <= 2); out.push(`<button type="button" class="sd-sg2 sd-fold2" data-fold="${esc(sk)}" aria-expanded="${sopen}"${g && !open ? ' hidden' : ''}><span>${esc(t)}</span><span class="sd-ch"></span></button>`); continue; }
+      const hid = (g && !open) || (sk && !sopen) ? ' hidden' : '';
       out.push(`<button type="button" class="sd-i ${g ? 'l1' : 'l0'}" data-nav="${id}"${dis ? ' disabled title="준비 중"' : ''}${hid}>${navT(t)}</button>`);
     }
     $('side').innerHTML = out.join('');
@@ -6389,7 +6396,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   }
   $('side').addEventListener('click', e => { const f = e.target.closest('[data-fold]'); if (!f) return; const k = f.dataset.fold; NAVC[k] = f.getAttribute('aria-expanded') !== 'true'; try { localStorage.setItem(NAVC_KEY, JSON.stringify(NAVC)); } catch (x) {} navBuild(); });
   let navLastCur = null;   // 12/9 사용자: 지금 화면이 든 대분류도 접히게 — 자동 펼침은 화면을 옮겼을 때만
-  function navMark() { const cg = navGroupOf(NAVCUR), moved = NAVCUR !== navLastCur; navLastCur = NAVCUR; if (moved && cg && NAVC[cg] === false) { NAVC[cg] = true; return navBuild(); } let hid = false; for (const b of $('side').querySelectorAll('[data-nav]')) { b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); if (b.dataset.nav === NAVCUR && b.hidden) hid = true; } for (const f of $('side').querySelectorAll('.sd-g')) f.classList.toggle('cur', f.dataset.fold === cg); if (hid) navBuild(); }
+  function navMark() { const cg = navGroupOf(NAVCUR), moved = NAVCUR !== navLastCur; navLastCur = NAVCUR; if (moved && cg && NAVC[cg] === false) { NAVC[cg] = true; return navBuild(); } const cs = navSubOf(NAVCUR); if (moved && cs && NAVC[cs] === false) { NAVC[cs] = true; return navBuild(); } let hid = false; for (const b of $('side').querySelectorAll('[data-nav]')) { b.setAttribute('aria-current', String(b.dataset.nav === NAVCUR)); if (b.dataset.nav === NAVCUR && b.hidden) hid = true; } for (const f of $('side').querySelectorAll('.sd-g')) f.classList.toggle('cur', f.dataset.fold === cg); if (hid) navBuild(); }
   function navGo(id) {
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id === 'sharePw') { if (window.openPwDlg) window.openPwDlg(); return; }   // 12/9 기타 › 공유 비밀번호
