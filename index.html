@@ -7204,7 +7204,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       for (const [m, v] of Object.entries(ym)) for (const x of ns) addV(x, +m, v); }
     return root;
   }
-  const smFmt = (met, v) => { if (!v) return '–'; if (met.length === 2 && met[1] === 0 && !v[0]) return '–';   // 판매가 기준 매출: 매익률 없는 채널은 빈칸 if (met.length === 3) return v[met[2]] ? (v[met[1]] / v[met[2]] * 100).toFixed(1) : '–'; return Math.round(v[met[1]] / 1e6).toLocaleString('ko-KR'); };
+  const smFmt = (met, v) => { if (!v) return '–'; if (met.length === 2 && met[1] === 0 && !v[0]) return '–'; /* 판매가 기준 매출: 매익률 없는 채널은 빈칸 */ if (met.length === 3) return v[met[2]] ? (v[met[1]] / v[met[2]] * 100).toFixed(1) : '–'; return Math.round(v[met[1]] / 1e6).toLocaleString('ko-KR'); };
   async function smRender() {
     const B = $('libBody');
     if (!SM.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await smLoad(); } catch (e) { B.innerHTML = `<p class="err">현황 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
