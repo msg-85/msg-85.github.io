@@ -6399,7 +6399,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['perf', '실적표', 1],
     // 12/8 사용자: 가격 추적 · 수익율 분석 · 판매 예측 · 월간 비용 예측을 같은 단계(대분류)로, 수익율 · 예측은 부문(회색 소제목) › 채널, 행사 캘린더는 가격 추적 묶음
     ['g', '가격 추적'], ['track', '가격 추적', 1], ['verify', '행사 결과 검증', 1], ['cal', '행사 캘린더 ↗', 1],
-    ['g', '수익율 분석 (POS 기준)'], ['sumMon', '채널별 월별 현황 (요약)', 1], ['sg2', '03.E커머스'], ['p:coupang', '쿠팡', 1], ['sg2', '02.유통 · Hyper'], ['r:emart', '이마트', 1], ['r:lotte', '롯데마트', 1], ['r:c3', '홈플러스', 1], ['r:c4mega', 'H기타 (메가)', 1], ['r:c4kims', 'H기타 (킴스)', 1], ['sg2', '02.유통 · SSM'], ['r:nh', '농협', 1], ['r:d2', 'GS슈퍼', 1], ['r:d3', '롯데슈퍼', 1], ['r:d4', '이마트에브리', 1], ['r:d5', '익스프레스', 1], ['r:d6', '코스트코', 1], ['r:d7', '트레이더스', 1], ['r:d8', 'VIC', 1], ['r:d9', '서원유통', 1], ['sg2', '02.유통 · CVS'], ['r:e1', 'CU', 1], ['r:e2', 'GS25', 1], ['r:e3', '세븐일레븐', 1], ['r:e4', '이마트24', 1],
+    ['g', '수익율 분석 (POS 기준)'], ['sumMon', '채널별 월별 현황 (요약)', 1], ['sg2', '03.E커머스'], ['p:coupang', '쿠팡', 1], ['nv', '네이버 (E-2)', 1], ['sg2', '02.유통 · Hyper'], ['r:emart', '이마트', 1], ['r:lotte', '롯데마트', 1], ['r:c3', '홈플러스', 1], ['r:c4mega', 'H기타 (메가)', 1], ['r:c4kims', 'H기타 (킴스)', 1], ['sg2', '02.유통 · SSM'], ['r:nh', '농협', 1], ['r:d2', 'GS슈퍼', 1], ['r:d3', '롯데슈퍼', 1], ['r:d4', '이마트에브리', 1], ['r:d5', '익스프레스', 1], ['r:d6', '코스트코', 1], ['r:d7', '트레이더스', 1], ['r:d8', 'VIC', 1], ['r:d9', '서원유통', 1], ['sg2', '02.유통 · CVS'], ['r:e1', 'CU', 1], ['r:e2', 'GS25', 1], ['r:e3', '세븐일레븐', 1], ['r:e4', '이마트24', 1],
     ['g', '판매 예측 (POS 기준)'], ['sg2', '03.E커머스'], ['fc', '쿠팡', 1], ['f:naver', '네이버 (E-2)', 1], ['sg2', '02.유통 · Hyper'], ['f:emart', '이마트', 1], ['f:lotte', '롯데마트', 1], ['f:c3', '홈플러스', 1], ['f:c4mega', 'H기타 (메가)', 1], ['f:c4kims', 'H기타 (킴스)', 1], ['sg2', '02.유통 · SSM'], ['f:nh', '농협', 1], ['f:d2', 'GS슈퍼', 1], ['f:d3', '롯데슈퍼', 1], ['f:d4', '이마트에브리', 1], ['f:d5', '익스프레스', 1], ['f:d6', '코스트코', 1], ['f:d7', '트레이더스', 1], ['f:d8', 'VIC', 1], ['f:d9', '서원유통', 1], ['sg2', '02.유통 · CVS'], ['f:e1', 'CU', 1], ['f:e2', 'GS25', 1], ['f:e3', '세븐일레븐', 1], ['f:e4', '이마트24', 1],
     ['g', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 1, 1],
     // 12/9 사용자: 거래처 진열현황 별도 카테고리 — 독립 페이지 msg-85.github.io/display/ (워크스페이스에서 열면 마스터)
@@ -6434,6 +6434,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id.startsWith('disp:')) { window.open((document.body.classList.contains('ws') ? '/display/?share&tab=' : '/display/?ws&tab=') + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
+    if (id === 'nv') { LIBMODE = 'nv'; NAVCUR = id; tab('lib'); return; }   // 12/10 수익율 분석 · 네이버
     if (id === 'dsOwn') { LIBMODE = 'dsOwn'; NAVCUR = id; tab('lib'); return; }   // 12/10 진열현황 VER 1. 자사
     if (id === 'sumMon') { LIBMODE = 'sumMon'; NAVCUR = id; tab('lib'); return; }   // 12/10 채널별 월별 현황
     if (id === 'fc' || id.startsWith('f:')) { if (window.fcSetKey) window.fcSetKey(id === 'fc' ? 'coupang' : id.slice(2)); LIBMODE = 'fc'; NAVCUR = id; tab('lib'); return; }   // 12/10 유통 채널 판매 예측
@@ -6500,6 +6501,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (LIBMODE === 'fc') { await fcRender(); return; }
     if (LIBMODE === 'sumMon') { await smRender(); return; }
     if (LIBMODE === 'dsOwn') { await owRender(); return; }
+    if (LIBMODE === 'nv') { await nvRender(); return; }
     if (LIBMODE === 'verify') { await vfRender(force); return; }
     if (LIBMODE === 'libCov') { await covRender(force); return; }
     if (LIBMODE === 'libStore') {   // 12/8: 저장소 용량은 홈에서 도서관으로 (사용자)
@@ -7305,6 +7307,34 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const r = e.target.closest('[data-smk]'); if (r) { const k = r.dataset.smk; SM.open[k] = !SM.open[k]; smSave(); smRender(); return; }
     if (e.target.id === 'smAll' || e.target.id === 'smNone') { SM.open = { '': true }; if (e.target.id === 'smAll') { const go = n => { SM.open[n.k] = true; for (const c of n.kids.values()) if (c.kids.size) go(c); }; go(smTree(smRows(''), SM.y)); } smSave(); smRender(); }
   });
+  // ---------- 수익율 분석 · 네이버 (E-2) (12/10 사용자) — price-data retail/sum/naver.json: 대분류 › 소분류 › SKU, 셀아웃 기준 매출 · 비용 · 공헌이익 ----------
+  const NV = { data: null, ym: '', open: {} };
+  async function nvRender() {
+    const B = $('libBody');
+    if (!NV.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { NV.data = JSON.parse(await api('/contents/retail/sum/naver.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { B.innerHTML = `<p class="err">네이버 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    const D = NV.data, yms = Object.keys(D.months).sort(); if (!yms.includes(NV.ym)) NV.ym = yms[yms.length - 1];
+    const M = D.months[NV.ym], R = M.rows;
+    const sum = L => L.reduce((t, r) => { r.v.forEach((x, i) => t[i] += x); return t; }, new Array(10).fill(0));
+    const mn = v => (v / 1e6).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
+    const cells = t => { const g = t[3], cost = t[4] + t[5] + t[6]; return `<td>${Math.round(t[0]).toLocaleString('ko-KR')}</td><td>${mn(t[1])}</td><td>${mn(t[2])}</td><td><b>${mn(g)}</b></td><td>${mn(t[4])}</td><td>${mn(t[5])}</td><td>${mn(t[6])}</td><td><b>${mn(cost)}</b></td><td>${pc(cost, g)}</td><td>${pc(t[7], g)}</td><td>${pc(t[8], g)}</td><td><b>${mn(t[9])}</b></td><td><b>${pc(t[9], g)}</b></td>`; };
+    const tree = new Map(); for (const r of R) { const a = tree.get(r.big) || tree.set(r.big, new Map()).get(r.big); (a.get(r.sub) || a.set(r.sub, []).get(r.sub)).push(r); }
+    let body = `<tr class="lv0"><td class="l"><b>네이버 합계</b></td>${cells(sum(R))}</tr>`;
+    for (const [a, A] of [...tree].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LA = [...A.values()].flat(); body += `<tr class="lv0 ow-g" data-nvk="${esc(a)}"><td class="l">${NV.open[a] ? '▾' : '▸'} ${esc(a)}</td>${cells(sum(LA))}</tr>`; if (!NV.open[a]) continue;
+      for (const [b, L] of [...A].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const kb = a + '>' + b; body += `<tr class="lv1 ow-g" data-nvk="${esc(kb)}"><td class="l" style="padding-left:22px">${NV.open[kb] ? '▾' : '▸'} ${esc(b)}</td>${cells(sum(L))}</tr>`; if (!NV.open[kb]) continue;
+        for (const r of L.slice().sort((x, y) => y.v[3] - x.v[3])) body += `<tr class="lv3"><td class="l" style="padding-left:40px" title="${esc(r.code)}">${esc(r.nm)}${r.est ? ' <span class="muted" title="원가·물류 네이버 평균">*</span>' : ''}</td>${cells(r.v)}</tr>`; } }
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">수익율 분석 · 네이버 (E-2)</h2><span class="grow muted" style="font-size:13px">셀아웃 기준 · 단위 백만원, % = 공장도가 매출 대비 · 행을 누르면 펼쳐집니다</span></div>
+      <div id="nvBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${yms.map(m => `<button type="button" class="btn small" data-nvym="${m}" aria-pressed="${m === NV.ym}">${esc(D.months[m].label)}</button>`).join('')}<span class="sp" style="flex:1"></span><button type="button" class="btn small" data-nvall>모두 펼치기</button><button type="button" class="btn small" data-nvnone>모두 접기</button></div></div>
+      <div class="banner" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff4e5;color:#8a4b00;font-size:13px">⚠ 11월 주문내역 일부(주문일 10/29~11/23)만 들어 있어요. 11월 나머지 · 이전 달 받으면 채워요.</div>
+      <div class="tw sm-tw nv-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">대분류 › 소분류 › SKU</th><th>수량 (개)</th><th>판매가 매출</th><th>실 매출</th><th>공장도가 매출</th><th>DC</th><th>수수료</th><th>광고비</th><th>총비용</th><th>비용율</th><th>원가율</th><th>물류비율</th><th>공헌이익</th><th>공헌이익율</th></tr></thead><tbody>${body}</tbody></table></div>
+      <p class="muted" style="font-size:12px">${esc(D.note)} * = 원가·물류 네이버 평균으로 채운 코드.</p>`;
+  }
+  $('libBody').addEventListener('click', e => {
+    if (LIBMODE !== 'nv') return;
+    const y = e.target.closest('[data-nvym]'); if (y) { NV.ym = y.dataset.nvym; nvRender(); return; }
+    const r = e.target.closest('tr[data-nvk]'); if (r) { const k = r.dataset.nvk; NV.open[k] = !NV.open[k]; const tw = $('libBody').querySelector('.nv-tw'), st = tw ? tw.scrollTop : 0; nvRender().then(() => { const t2 = $('libBody').querySelector('.nv-tw'); if (t2) t2.scrollTop = st; }); return; }
+    if (e.target.closest('[data-nvall]')) { for (const x of NV.data.months[NV.ym].rows) { NV.open[x.big] = true; NV.open[x.big + '>' + x.sub] = true; } nvRender(); return; }
+    if (e.target.closest('[data-nvnone]')) { NV.open = {}; nvRender(); }
+  });
   // ---------- 진열현황 VER 1. 자사 입점현황 (12/10 사용자): 열 = 유통 채널, 행 = 대분류 › 소분류 › 가격구분 › SKU, 월별 O/X + 그달 최고 · 최저가 — price-data retail/sum/own.json ----------
   const OW = { data: null, loading: null, ym: '', f: { big: [], sub: [], team: [] }, on: '', open: {}, dd: '', pend: null };
   try { const s = JSON.parse(localStorage.getItem('data-window-own') || '{}'); if (s.f) OW.f = Object.assign(OW.f, s.f); if (s.open) OW.open = s.open; if (s.on) OW.on = s.on; } catch (e) {}
@@ -7338,9 +7368,13 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '자사입점현황_원본_' + D.months[0].slice(2).replace('-', '') + '-' + D.months[D.months.length - 1].slice(5) + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) { alert('엑셀을 만들지 못했습니다: ' + e.message); } finally { btn.disabled = false; btn.textContent = old; }
   }
+  /* 표 높이를 화면 남은 높이에 맞춤 → 바깥(페이지)은 안 움직이고 표 안에서만 스크롤 · 방향키도 표 기준 */
+  function owFit() { const tw = $('libBody').querySelector('.ow-tw'); if (!tw) return; tw.style.maxHeight = Math.max(260, window.innerHeight - tw.getBoundingClientRect().top - 24) + 'px'; }
+  window.addEventListener('resize', () => { if (LIBMODE === 'dsOwn') owFit(); });
   async function owRender() {
     const B = $('libBody');
     if (!OW.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await owLoad(); } catch (e) { B.innerHTML = `<p class="err">자사 입점 데이터를 불러오지 못했습니다. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    const tw0 = B.querySelector('.ow-tw'), keep = tw0 ? [tw0.scrollTop, tw0.scrollLeft] : null, hadF = tw0 && document.activeElement === tw0;   /* 12/10 사용자: 펼쳐도 표 안 스크롤 위치 유지 */
     const D = OW.data; if (!D.months.includes(OW.ym)) OW.ym = D.months[D.months.length - 1];
     const C = D.cell[OW.ym] || {}, chs = D.chs.filter(c => !OW.f.team.length || OW.f.team.includes(c.team));
     const TB = new Set(chs.filter((c, i) => i === 0 || chs[i - 1].team !== c.team).map(c => c.key)), tb = c => TB.has(c.key) ? ' tb' : '';
@@ -7365,9 +7399,10 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         ${owOne('on', '보기', [['', '전체 SKU'], ['x', '미입점 채널 있는 SKU만']], OW.on)}
         <span class="sp" style="flex:1"></span><button type="button" class="btn small" data-owxl>⬇ 엑셀 받기</button>
         <button type="button" class="btn small" data-owall>모두 펼치기</button><button type="button" class="btn small" data-ownone>모두 접기</button></div></div>
-      <div class="tw sm-tw"><table class="at pr-t sm-t ow-t"><thead><tr><th class="l" rowspan="2">대분류 › 소분류 › 가격구분 › SKU</th>${teams.map(t => `<th class="tb" colspan="${chs.filter(c => c.team === t).length}">${esc(t)}</th>`).join('')}</tr><tr>${chs.map(c => `<th class="${tb(c).trim()}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${chs.length + 1}" class="muted">고른 조건에 SKU가 없습니다.</td></tr>`}</tbody></table></div>
+      <div class="tw sm-tw ow-tw" tabindex="0"><table class="at pr-t sm-t ow-t"><thead><tr><th class="l" rowspan="2">대분류 › 소분류 › 가격구분 › SKU</th>${teams.map(t => `<th class="tb" colspan="${chs.filter(c => c.team === t).length}">${esc(t)}</th>`).join('')}</tr><tr>${chs.map(c => `<th class="${tb(c).trim()}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${chs.length + 1}" class="muted">고른 조건에 SKU가 없습니다.</td></tr>`}</tbody></table></div>
       <p class="muted" style="font-size:12px">${esc(D.note)} · 데이터 ${D.months[0].replace('-', '.')}~${D.months[D.months.length - 1].replace('-', '.')} · SKU = 그달 어느 유통 채널이든 납품된 자사 제품.</p>`;
     if (typeof slicerFold === 'function') slicerFold($('owBar'), 'dsOwn', { label: '필터' });
+    owFit(); const tw = B.querySelector('.ow-tw'); if (tw) { if (keep) { tw.scrollTop = keep[0]; tw.scrollLeft = keep[1]; } if (hadF || OW.focusTw) tw.focus({ preventScroll: true }); OW.focusTw = false; }
     const q = OW.dd && B.querySelector(`[data-owq="${OW.dd}"]`); if (q) q.focus();
   }
   $('libBody').addEventListener('input', e => { if (LIBMODE === 'dsOwn' && e.target.dataset && e.target.dataset.owq) smFilterList(e.target); });
@@ -7386,7 +7421,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (e.target.closest('[data-owxl]')) { owXlsx(e.target.closest('[data-owxl]')); return; }
     if (e.target.closest('[data-owok]')) { owApply(); return; }
     if (e.target.closest('[data-owclr]')) { OW.pend = []; owApply(); return; }
-    const r = e.target.closest('tr[data-owk]'); if (r) { const k = r.dataset.owk; OW.open[k] = !OW.open[k]; owSave(); owRender(); return; }
+    const r = e.target.closest('tr[data-owk]'); if (r) { const k = r.dataset.owk; OW.open[k] = !OW.open[k]; OW.focusTw = true; owSave(); owRender(); return; }
     if (e.target.closest('[data-owall]')) { for (const s of OW.data.skus) { OW.open[s.big] = true; OW.open[s.big + '>' + s.sub] = true; OW.open[s.big + '>' + s.sub + '>' + s.pg] = true; } owSave(); owRender(); return; }
     if (e.target.closest('[data-ownone]')) { OW.open = {}; owSave(); owRender(); }
   });
