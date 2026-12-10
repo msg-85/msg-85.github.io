@@ -1174,8 +1174,14 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
   // 12/10: GitHub 시간당 5,000번 한도 — 이미 읽은 파일은 ETag로 「바뀌었니?」만 물음 (304 = 안 바뀜 → 한도에서 안 빠짐)
   const ETAG = new Map();
+  // 12/10 17:25: 새로고침해도 남도록 브라우저 저장소(IndexedDB)에 파일 + ETag 보관 → 안 바뀐 파일은 304 (한도 안 씀)
+  const IDB = (() => { let p = null; const open = () => p || (p = new Promise(res => { try { const r = indexedDB.open('dw-etag', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
+    return { async get(k) { const db = await open(); if (!db) return null; return new Promise(res => { try { const q = db.transaction('f').objectStore('f').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }); },
+      async put(k, v) { const db = await open(); if (!db) return; try { db.transaction('f', 'readwrite').objectStore('f').put(v, k); } catch (e) {} },
+      async clear() { const db = await open(); if (!db) return; try { db.transaction('f', 'readwrite').objectStore('f').clear(); } catch (e) {} } }; })();
   async function api(path, opts = {}) {
-    const get = !opts.method || opts.method === 'GET', key = path + '|' + (opts.accept || ''), c = get ? ETAG.get(key) : null;
+    const get = !opts.method || opts.method === 'GET', key = REPO + path + '|' + (opts.accept || '');
+    let c = get ? ETAG.get(key) : null; if (get && !c) { c = await IDB.get(key); if (c) ETAG.set(key, c); }
     const headers = { Authorization: 'Bearer ' + token, Accept: opts.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
     if (c) headers['If-None-Match'] = c.etag;
     const res = await fetch('https://api.github.com' + REPO + path, { cache: 'no-store', ...opts, headers });
@@ -1184,8 +1190,8 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       let msg = ''; try { msg = (await res.json()).message || ''; } catch (e) {}
       throw new ApiError(res.status, msg);
     }
-    if (get) { const et = res.headers.get('ETag'), len = +(res.headers.get('content-length') || 0); if (et && ((len && len < 4e6) || path.startsWith('/contents/chat') || path.startsWith('/contents/usage'))) { const ct = res.headers.get('content-type') || ''; res.clone().arrayBuffer().then(body => ETAG.set(key, { etag: et, body, ct })).catch(() => {}); } }   /* 큰 파일은 안 담음 · 기다리지 않음 */
-    else ETAG.clear();   /* 쓰기 뒤에는 다시 읽게 */
+    if (get) { const et = res.headers.get('ETag'), len = +(res.headers.get('content-length') || 0); if (et && (!len || len < 40e6)) { const ct = res.headers.get('content-type') || ''; res.clone().arrayBuffer().then(body => { const v = { etag: et, body, ct }; ETAG.set(key, v); IDB.put(key, v); }).catch(() => {}); } }   /* 기다리지 않음 */
+    else { const k0 = REPO + path; for (const k of [...ETAG.keys()]) if (k.startsWith(k0 + '|') || k.startsWith(REPO + path.replace(/\/[^/]*$/, '') + '|')) ETAG.delete(k); }   /* 쓴 파일 · 그 폴더 목록만 다시 확인 (304 확인은 어차피 최신 보장) */
     return res;
   }
   // 공유 링크 요청함: a separate private repo (msg-85/share-requests) and a token that can only touch it.
