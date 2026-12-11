@@ -7754,7 +7754,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // ---------- 가격 추적 · 프로모션 결과 점검 (12/11 사용자: 로드맵 1~4단계, 쿠팡 먼저): price-data promo/<ch>.json (claude-discord/promo/mk-coupang.ts) ----------
   // 1 계획 대비 실적(판매가 · 판매량 · 달성률 · 상승 효과 · 행사 후 반동) 2 경쟁사 가격(가격 추적 로켓배송, 같은 품목군) 3 인사이트(할인율 구간 · 가격 지수 · 대분류 · 공헌이익) 4 이 화면
   const PM_CH = [['coupang', '쿠팡'], ['emart', '이마트'], ['lotte', '롯데마트'], ['nh', '농협'], ['mega', '메가마트'], ['kims', '킴스클럽'], ['gssm', 'GS슈퍼'], ['lsm', '롯데슈퍼'], ['every', '이마트에브리'], ['seowon', '서원유통'], ['hex', '익스프레스'], ['costco', '코스트코'], ['traders', '트레이더스'], ['vic', 'VIC'], ['cu', 'CU'], ['gs25', 'GS25'], ['seven', '세븐일레븐'], ['e24', '이마트24']];   /* 12/11 사용자: 이마트부터 채널 하나씩 추가 (유통 = 셀인 기준) */
-  const PM = { data: null, key: 'coupang', cache: {}, view: 'ana', from: '', to: '', m: '', ev: '', cl: '', band: '', q: '', unit: false, sort: 'lift', desc: true, pg: 1 };
+  const PM_FC = { coupang: 'coupang', emart: 'emart', lotte: 'lotte', nh: 'nh', mega: 'c4mega', kims: 'c4kims', gssm: 'd2', lsm: 'd3', every: 'd4', hex: 'd5', costco: 'd6', traders: 'd7', vic: 'd8', seowon: 'd9', cu: 'e1', gs25: 'e2', seven: 'e3', e24: 'e4' };   /* 기간 비교용 일자별 데이터 = forecast/<key>.json */
+  const PM = { fc: {}, cb: ['', ''], cc: ['', ''], cq: '', csel: [], data: null, key: 'coupang', cache: {}, view: 'ana', from: '', to: '', m: '', ev: '', cl: '', band: '', q: '', unit: false, sort: 'lift', desc: true, pg: 1 };
   const pmN = v => v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString('ko-KR');
   const pmP = (v, sign) => v == null || !isFinite(v) ? '–' : (sign && v > 0 ? '+' : '') + (v * 100).toFixed(0) + '%';
   const pmX = v => v == null || !isFinite(v) ? '–' : v.toFixed(2) + '배';
@@ -7768,6 +7769,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       try { PM.cache[PM.key] = JSON.parse(await api(`/contents/promo/${PM.key}.json`, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); }
       catch (e) { B.innerHTML = `<p class="err">프로모션 결과 데이터를 불러오지 못했습니다. ${esc(e.message || '')}</p>`; return; }
     }
+    if (PM.view !== 'verify' && !PM.fc[PM.key] && PM_FC[PM.key]) { try { PM.fc[PM.key] = JSON.parse(await api(`/contents/forecast/${PM_FC[PM.key]}.json`, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { PM.fc[PM.key] = { err: e.message || String(e.status || '') }; } }
     PM.data = PM.cache[PM.key]; const J = PM.data, ALL = J.rows, SI = !!J.sellin, CHN = (PM_CH.find(c => c[0] === PM.key) || [, ''])[1];
     const months = [...new Set(ALL.map(r => r.m))].sort().reverse();
     let R = ALL.filter(r => (!PM.m || r.m === PM.m));
@@ -7805,17 +7807,42 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       ${SI ? `<td>${pmN(r.dlvPlan)}<div class="muted sm">${r.mkPlan != null ? '매익률 ' + (r.mkPlan * 100).toFixed(1) + '%' : ''}</div></td><td>${pmN(r.dlv)}<div class="muted sm">${r.dlvGap == null ? '' : pmP(r.dlvGap, true)}</div></td><td>${r.pre7U == null ? '–' : pmN(r.pre7U) + '/일'}${r.tmpDate ? '<div class="muted sm">원데이 일자 임시</div>' : ''}</td></tr>` : `<td class="l">${r.trk ? `${r.trk.minAt ? `<b>${pmN(r.trk.minAt)}</b> <span class="muted sm">같은 수량 환산</span>` : pmN(r.trk.minP) + ` <span class="muted sm">(${esc(r.trk.basis)})</span>`}<div class="muted sm">${esc(r.trk.minNm)}${r.trk.minAt ? ' · ' + esc(r.trk.basis) + ' ' + pmN(r.trk.minP) : ''}</div>` : '<span class="muted">–</span>'}</td><td>${r.trk && r.trk.idx != null ? `<b style="color:${r.trk.idx <= 1 ? '#248a3d' : '#c93400'}">${r.trk.idx.toFixed(2)}</b>` : '–'}${r.trk && r.trk.promoN ? `<div class="muted sm">경쟁 행사 ${r.trk.promoN}</div>` : ''}</td>
       <td>${r.cm && r.cm.ev != null ? (r.cm.ev * 100).toFixed(1) + '%' : '–'}<div class="muted sm">${r.cm && r.cm.normal != null ? '평소 ' + (r.cm.normal * 100).toFixed(1) + '%' : ''}</div></td></tr>`}`).join('');
     const pager = NP > 1 ? `<div class="pm-pg">${Array.from({ length: NP }, (_, i) => i + 1).filter(p => p === 1 || p === NP || Math.abs(p - PM.pg) <= 2).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button type="button" data-pmpg="${p}" class="${p === PM.pg ? 'on' : ''}">${p}</button>`).join('')}</div>` : '';
-    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">프로모션 분석 · ${esc(CHN)}${SI ? ' <small class="muted">(셀인 기준)</small>' : ''}</h2><span class="grow muted" style="font-size:12.5px">${esc(J.basis)} · 갱신 ${esc(String(J.made).slice(0, 10))}</span><button class="btn" type="button" data-pmcsv="1">엑셀(CSV) 받기</button></div>
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">프로모션 분석${SI ? ' <small class="muted">(유통 = 셀인 기준)</small>' : ''}</h2><span class="grow muted" style="font-size:12.5px">${esc(J.basis)} · 갱신 ${esc(String(J.made).slice(0, 10))}</span><button class="btn" type="button" data-pmcsv="1">엑셀(CSV) 받기</button></div>
       <div class="pm-fs">${pmSel('key', '채널', PM_CH, PM.key)}${pmSel('m', '월', [['', '전체'], ...months.map(m => [m, m.replace('-', '년 ') + '월'])], PM.m)}${pmSel('ev', '행사', [['', '전체'], ...evs.map(e => [e, e])], PM.ev)}${pmSel('cl', '대분류', [['', '전체'], ...cls.map(c => [c, c])], PM.cl)}${pmSel('band', '할인율', [['', '전체'], ...['10% 미만', '10~20%', '20~30%', '30% 이상'].map(b => [b, b])], PM.band)}
         <label class="pm-f"><span>기간</span><input type="date" data-pmd="from" value="${esc(PM.from)}"> ~ <input type="date" data-pmd="to" value="${esc(PM.to)}">${PM.from || PM.to ? ' <button type="button" class="psx" data-pmdclr="1" title="기간 지우기">✕</button>' : ''}</label>
         <label class="pm-f"><span>찾기</span><input type="search" id="pmQ" value="${esc(PM.q)}" placeholder="제품명 · 코드"></label>${chk ? `<label class="pm-f pm-ck"><input type="checkbox" data-pmunit="1"${PM.unit ? ' checked' : ''}> 입수 확인 필요 ${chk}건 포함</label>` : ''}</div>
       <div class="pm-tiles">${tiles.map(([a, b, c]) => `<div class="pm-tile"><div class="muted sm">${a}</div><b>${b}</b><div class="muted sm">${c}</div></div>`).join('')}</div>
+      ${pmCmpHtml()}
       <div class="pm-ins"><h3>인사이트 <small class="muted">전체 ${esc(CHN)} 행사 기준</small></h3><ul>${(J.insight.text || []).map(t => `<li>${esc(t)}</li>`).join('') || '<li class="muted">데이터가 더 쌓이면 나와요.</li>'}</ul></div>
       <div class="pm-grid"><div class="pm-card"><h3>할인율 구간별 <small class="muted">지금 고른 행사</small></h3><table class="at pm-t"><thead><tr><th class="l">구간</th><th>행사</th><th class="l">상승 효과 (중앙)</th><th>달성률</th></tr></thead><tbody>${bands.map(([k, o]) => barRow(k, o)).join('') || '<tr><td colspan="4" class="muted">없음</td></tr>'}</tbody></table>
         <h3 style="margin-top:12px">대분류별</h3><table class="at pm-t"><thead><tr><th class="l">대분류</th><th>행사</th><th class="l">상승 효과 (중앙)</th><th>달성률</th></tr></thead><tbody>${cats.map(([k, o]) => barRow(k, o)).join('')}</tbody></table></div>
         <div class="pm-card"><h3>할인율 vs 상승 효과 <small class="muted">● 경쟁 최저가 이하 · ● 경쟁보다 비쌈 · ● 비교 없음</small></h3>${svg}<p class="muted sm">점선 = 평소와 같음(1배). 점에 마우스를 올리면 제품 · 행사가 보여요.</p></div></div>
       <div class="tw"><table class="at pm-t pm-main"><thead><tr>${th('s', '행사')}<th class="l">제품</th><th>정상가 · 계획가</th>${th('disc', '할인율')}${th('gap', SI ? '판매가(추정)' : '실제 ASP')}${th('u', SI ? '셀인 수량' : '판매량')}${th('lift', '상승 효과 (행사 전 14일 대비)')}<th>행사 후</th>${SI ? '<th>계획 납품가</th><th>실제 납품가</th><th>행사 전 7일</th>' : `<th class="l">경쟁 최저가</th>${th('idx', '가격 지수')}<th>공헌이익율</th>`}</tr></thead><tbody>${rows || '<tr><td colspan="11" class="muted">고른 조건에 맞는 행사가 없어요.</td></tr>'}</tbody></table></div>${pager}
       <p class="muted sm">상승 효과 = 행사 기간 일평균 ÷ 기준 시기(행사 시작 전 14일, 칸 아래 날짜) 일평균 · 쿠팡 실제 ASP 아래 「기준」 = 같은 기준 시기 ASP 대비 변화 · 경쟁 최저가 = 같은 품목군 경쟁 최저 단가를 이 행사의 자사 수량(실제 ASP 단위)으로 환산한 값 · 행사 후 = 끝난 뒤 14일 ÷ 행사 전 · 달성률 = 실제 ÷ 예상(쿠팡 11월 = 월 수량, 12월 = 일평균) · 가격 지수 = 자사 추적 단가 ÷ 경쟁 최저 단가(같은 품목군 · 같은 단계, 로켓배송/프레시) · 공헌이익율 = 수익율 점검 계산식, 그 SKU의 행사 달 vs 행사 없는 달 · |ASP ÷ 계획가 − 1| > 30%는 입수(단위) 확인 필요로 요약에서 뺌.</p>`;
+  }
+  // 기간 비교 (12/11 사용자): 기준 기간 vs 비교 기간을 직접 고르고 품목을 골라 일평균 판매량 · 단가 변화
+  function pmCmpHtml() {
+    const F = PM.fc[PM.key]; if (!F) return ''; if (F.err) return '<p class="err">일자별 데이터를 불러오지 못했어요.</p>';
+    const D = F.days, last = D[D.length - 1], ago = n => new Date(Date.parse(last) - n * 864e5).toISOString().slice(0, 10);
+    if (!PM.cb[0]) { PM.cb = [ago(55), ago(28)]; PM.cc = [ago(27), last]; }
+    const ix = d => { let lo = 0, hi = D.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (D[m] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+    const rng = ([a, b]) => { const j = ix(a), i0 = Math.max(0, j >= 0 && D[j] === a ? j : j + 1), i1 = ix(b); return i1 >= i0 ? [i0, i1] : null; };
+    const rb = rng(PM.cb), rc = rng(PM.cc), sum = (x, r, k) => { let t = 0; if (!r || !x[k]) return 0; for (let i = r[0]; i <= r[1]; i++) t += +x[k][i] || 0; return t; };
+    const amt = x => x.a && x.a.some(v => v) ? 'a' : 'g', q = PM.cq.toLowerCase();
+    const cand = F.skus.filter(x => !q || (x.name + ' ' + x.id + ' ' + (x.sub || '')).toLowerCase().includes(q));
+    const sel = PM.csel.length ? F.skus.filter(x => PM.csel.includes(String(x.id))) : cand;
+    const nb = rb ? rb[1] - rb[0] + 1 : 0, nc = rc ? rc[1] - rc[0] + 1 : 0;
+    const rows = sel.map(x => { const ub = sum(x, rb, 'u'), uc = sum(x, rc, 'u'), gb = sum(x, rb, amt(x)), gc = sum(x, rc, amt(x)); return { x, db: nb ? ub / nb : 0, dc: nc ? uc / nc : 0, pb: ub ? gb * 1000 / ub : null, pc: uc ? gc * 1000 / uc : null, uc }; }).filter(r => r.db || r.dc).sort((a, b) => b.uc - a.uc);
+    const T = rows.reduce((t, r) => (t.db += r.db, t.dc += r.dc, t), { db: 0, dc: 0 }), chg = (a, b) => a && b != null ? b / a : null, shown = rows.slice(0, 60);
+    const unitTxt = (F.unit && F.unit.u ? '수량 ' + F.unit.u : '') + (F.gLabel ? ' · 금액 ' + F.gLabel : '');
+    const hint = PM.csel.length ? '<button type="button" class="btn small" data-pmcclr="1">고른 품목 ' + PM.csel.length + '개 해제</button>' : '<span class="muted sm">품목을 안 고르면 찾기 결과 전체 (판매 많은 순 60개)</span>';
+    const body = shown.map(r => '<tr><td><input type="checkbox" data-pmcsku="' + esc(String(r.x.id)) + '"' + (PM.csel.includes(String(r.x.id)) ? ' checked' : '') + '></td><td class="l">' + esc(r.x.name) + '<div class="muted sm">' + esc(String(r.x.id)) + (r.x.sub ? ' · ' + esc(r.x.sub) : '') + '</div></td><td>' + pmN(r.db) + '</td><td>' + pmN(r.dc) + '</td><td><b>' + pmX(chg(r.db, r.dc)) + '</b></td><td>' + pmN(r.pb) + '</td><td>' + pmN(r.pc) + '</td><td>' + (r.pb && r.pc ? pmP(r.pc / r.pb - 1, true) : '–') + '</td></tr>').join('') || '<tr><td colspan="8" class="muted">고른 기간에 판매가 없어요.</td></tr>';
+    return '<div class="pm-card" style="margin:10px 0"><h3>기간 비교 <small class="muted">기준 기간 대비 비교 기간 · 일평균 판매량과 단가 (' + esc(unitTxt) + ')</small></h3>'
+      + '<div class="pm-fs"><label class="pm-f"><span>기준</span><input type="date" data-pmc="cb0" value="' + PM.cb[0] + '"> ~ <input type="date" data-pmc="cb1" value="' + PM.cb[1] + '"></label><label class="pm-f"><span>비교</span><input type="date" data-pmc="cc0" value="' + PM.cc[0] + '"> ~ <input type="date" data-pmc="cc1" value="' + PM.cc[1] + '"></label>'
+      + '<label class="pm-f"><span>품목 찾기</span><input type="search" id="pmcQ" value="' + esc(PM.cq) + '" placeholder="이름 · 코드 · 소분류"></label>' + hint + '</div>'
+      + '<p class="muted sm" style="margin:2px 0 6px">기준 ' + nb + '일 · 비교 ' + nc + '일 (데이터 ' + D[0] + ' ~ ' + last + ') · 합계: 일평균 ' + pmN(T.db) + ' → ' + pmN(T.dc) + ' (' + pmX(chg(T.db, T.dc)) + ')</p>'
+      + '<div class="tw" style="max-height:420px;overflow:auto"><table class="at pm-t"><thead><tr><th></th><th class="l">품목</th><th>기준 일평균</th><th>비교 일평균</th><th>변화</th><th>기준 단가</th><th>비교 단가</th><th>단가 변화</th></tr></thead><tbody>' + body + '</tbody></table></div>'
+      + '<p class="muted sm">변화 = 비교 기간 일평균 ÷ 기준 기간 일평균 · 단가 = 금액 ÷ 수량 (쿠팡 = AMV, 유통 = 셀인 납품 단가 · EA 기준) · 품목 칸을 체크하면 고른 품목만 보여요.</p></div>';
   }
   function pmFilters(SI, months, evs, cls, chk) { return `<div class="pm-fs">${pmSel('key', '채널', PM_CH, PM.key)}${pmSel('m', '월', [['', '전체'], ...months.map(m => [m, m.replace('-', '년 ') + '월'])], PM.m)}${pmSel('ev', '행사', [['', '전체'], ...evs.map(e => [e, e])], PM.ev)}${pmSel('cl', '대분류', [['', '전체'], ...cls.map(c => [c, c])], PM.cl)}<label class="pm-f"><span>기간</span><input type="date" data-pmd="from" value="${esc(PM.from)}"> ~ <input type="date" data-pmd="to" value="${esc(PM.to)}">${PM.from || PM.to ? ' <button type="button" class="psx" data-pmdclr="1" title="기간 지우기">✕</button>' : ''}</label><label class="pm-f"><span>찾기</span><input type="search" id="pmQ" value="${esc(PM.q)}" placeholder="제품명 · 코드"></label>${chk ? `<label class="pm-f pm-ck"><input type="checkbox" data-pmunit="1"${PM.unit ? ' checked' : ''}> 확인 필요 ${chk}건 포함</label>` : ''}</div>`; }
   function pmVerifyHtml(J, R, S, SI, CHN, months, evs, cls, chk) {
@@ -7831,11 +7858,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   }
   $('libBody').addEventListener('change', e => { if (LIBMODE !== 'promo' && LIBMODE !== 'verify') return; const t = e.target;
     if (t.dataset.pmd) { PM[t.dataset.pmd] = t.value; PM.pg = 1; pmRender(); return; }
-    if (t.dataset.pm) { PM[t.dataset.pm] = t.value; if (t.dataset.pm === 'm') PM.ev = ''; if (t.dataset.pm === 'key') { PM.m = ''; PM.ev = ''; PM.cl = ''; } PM.pg = 1; pmRender(); }
+    if (t.dataset.pmc) { const k = t.dataset.pmc; (k[1] === 'b' ? PM.cb : PM.cc)[+k[2]] = t.value; pmRender(); return; }
+    if (t.dataset.pmcsku) { const id = t.dataset.pmcsku; PM.csel = t.checked ? [...new Set([...PM.csel, id])] : PM.csel.filter(x => x !== id); pmRender(); return; }
+    if (t.id === 'pmcQ') { PM.cq = t.value.trim(); pmRender(); return; }
+    if (t.dataset.pm) { PM[t.dataset.pm] = t.value; if (t.dataset.pm === 'm') PM.ev = ''; if (t.dataset.pm === 'key') { PM.m = ''; PM.ev = ''; PM.cl = ''; PM.csel = []; PM.cb = ['', '']; PM.cc = ['', '']; } PM.pg = 1; pmRender(); }
     else if (t.dataset.pmunit) { PM.unit = t.checked; pmRender(); }
     else if (t.id === 'pmQ') { PM.q = t.value.trim(); PM.pg = 1; pmRender(); } });
-  $('libBody').addEventListener('click', e => { if (LIBMODE !== 'promo' && LIBMODE !== 'verify') return; const s = e.target.closest('[data-pmsort],[data-pmpg],[data-pmcsv],[data-pmdclr]'); if (!s) return;
+  $('libBody').addEventListener('click', e => { if (LIBMODE !== 'promo' && LIBMODE !== 'verify') return; const s = e.target.closest('[data-pmsort],[data-pmpg],[data-pmcsv],[data-pmdclr],[data-pmcclr]'); if (!s) return;
     if (s.dataset.pmdclr) { PM.from = PM.to = ''; PM.pg = 1; pmRender(); return; }
+    if (s.dataset.pmcclr) { PM.csel = []; pmRender(); return; }
     if (s.dataset.pmsort) { const k = s.dataset.pmsort; if (PM.sort === k) PM.desc = !PM.desc; else { PM.sort = k; PM.desc = k !== 's' ? true : true; } PM.pg = 1; pmRender(); }
     else if (s.dataset.pmpg) { PM.pg = +s.dataset.pmpg; pmRender(); }
     else if (s.dataset.pmcsv) { const H = ['행사', '시작', '종료', '제품코드', '제품명', '대분류', '정상가', '계획가', '할인율', '실제 ASP', 'ASP 계획 대비', '예상수량', '판매량', '달성률', '행사 전 일평균', '행사 일평균', '상승 효과', '행사 후', '경쟁 최저 업체', '경쟁 최저 단가', '자사 추적 단가', '단가 기준', '가격 지수', '경쟁 행사 수', '행사 달 공헌이익율', '평소 공헌이익율', '입수 확인'];
