@@ -7761,6 +7761,9 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   const pmX = v => v == null || !isFinite(v) ? '–' : v.toFixed(2) + '배';
   const pmBand = d => d == null ? '?' : d < 0.1 ? '10% 미만' : d < 0.2 ? '10~20%' : d < 0.3 ? '20~30%' : '30% 이상';
   const pmMed = a => { const s = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
+  function pmMulti(k, label, opts, cur) { const c = PMA(cur), txt = !c.length ? '전체' : c.length <= 2 ? c.map(v => (opts.find(o => String(o[0]) === String(v)) || [, v])[1]).join(', ') : ((opts.find(o => String(o[0]) === String(c[0])) || [, c[0]])[1]) + ' 외 ' + (c.length - 1);
+    return `<details class="pdd pm-dd${c.length ? ' on' : ''}" data-pmdd="${k}"${PM.dd === k ? ' open' : ''}><summary><span class="pk">${label}</span> <b>${esc(txt)}</b> ▾</summary><div class="pdp sm-pdp" style="width:280px"><input type="search" class="sm-q" data-pmq="${k}" placeholder="찾기"><div class="sm-list" style="max-height:280px;overflow:auto">${opts.map(([v, l]) => `<label class="sm-o" data-pml="${esc(String(l).toLowerCase())}"><input type="checkbox" data-pmm="${k}" value="${esc(String(v))}"${c.includes(String(v)) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn small" data-pmmall="${k}">전체</button><button type="button" class="btn small" data-pmmclose="1">닫기</button></div></div></details>`; }
   const pmSel = (id, label, opts, cur) => `<label class="pm-f"><span>${label}</span><select data-pm="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   async function pmRender(force) {
     const B = $('libBody');
@@ -7772,11 +7775,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (PM.view !== 'verify' && !PM.fc[PM.key] && PM_FC[PM.key]) { try { PM.fc[PM.key] = JSON.parse(await api(`/contents/forecast/${PM_FC[PM.key]}.json`, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { PM.fc[PM.key] = { err: e.message || String(e.status || '') }; } }
     PM.data = PM.cache[PM.key]; const J = PM.data, ALL = J.rows, SI = !!J.sellin, CHN = (PM_CH.find(c => c[0] === PM.key) || [, ''])[1];
     const months = [...new Set(ALL.map(r => r.m))].sort().reverse();
-    let R = ALL.filter(r => (!PM.m || r.m === PM.m));
-    const evs = [...new Set(R.map(r => r.ev))].sort(); if (PM.ev && !evs.includes(PM.ev)) PM.ev = '';
-    if (PM.ev) R = R.filter(r => r.ev === PM.ev);
-    const cls = [...new Set(R.map(r => r.catL || '(없음)'))].sort(); if (PM.cl && !cls.includes(PM.cl)) PM.cl = '';
-    if (PM.cl) R = R.filter(r => (r.catL || '(없음)') === PM.cl);
+    PM.m = PMA(PM.m); PM.ev = PMA(PM.ev); PM.cl = PMA(PM.cl);
+    let R = ALL.filter(r => (!PM.m.length || PM.m.includes(r.m)));
+    const evs = [...new Set(R.map(r => r.ev))].sort(); PM.ev = PM.ev.filter(e => evs.includes(e));
+    if (PM.ev.length) R = R.filter(r => PM.ev.includes(r.ev));
+    const cls = [...new Set(R.map(r => r.catL || '(없음)'))].sort(); PM.cl = PM.cl.filter(c => cls.includes(c));
+    if (PM.cl.length) R = R.filter(r => PM.cl.includes(r.catL || '(없음)'));
     if (PM.band) R = R.filter(r => pmBand(r.disc) === PM.band);
     if (PM.q) { const q = PM.q.toLowerCase(); R = R.filter(r => (r.nm + ' ' + r.code).toLowerCase().includes(q)); }
     if (PM.from) R = R.filter(r => r.e >= PM.from); if (PM.to) R = R.filter(r => r.s <= PM.to);   /* 12/11 사용자: 특정 날짜 범위 (행사 기간이 겹치면 포함) */
@@ -7845,7 +7849,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       + '<div class="tw" style="max-height:420px;overflow:auto"><table class="at pm-t"><thead><tr><th></th><th class="l">품목</th><th>기준 일평균</th><th>비교 일평균</th><th>변화</th><th>기준 단가</th><th>비교 단가</th><th>단가 변화</th></tr></thead><tbody>' + body + '</tbody></table></div>'
       + '<p class="muted sm">변화 = 비교 기간 일평균 ÷ 기준 기간 일평균 · 단가 = 금액 ÷ 수량 (쿠팡 = AMV, 유통 = 셀인 납품 단가 · EA 기준) · 품목 칸을 체크하면 고른 품목만 보여요.</p></div>';
   }
-  function pmFilters(SI, months, evs, cls, chk) { return `<div class="pm-fs">${pmSel('key', '채널', PM_CH, PM.key)}${pmSel('m', '월', [['', '전체'], ...months.map(m => [m, m.replace('-', '년 ') + '월'])], PM.m)}${pmSel('ev', '행사', [['', '전체'], ...evs.map(e => [e, e])], PM.ev)}${pmSel('cl', '대분류', [['', '전체'], ...cls.map(c => [c, c])], PM.cl)}<label class="pm-f"><span>기간</span><input type="date" data-pmd="from" value="${esc(PM.from)}"> ~ <input type="date" data-pmd="to" value="${esc(PM.to)}">${PM.from || PM.to ? ' <button type="button" class="psx" data-pmdclr="1" title="기간 지우기">✕</button>' : ''}</label><label class="pm-f"><span>찾기</span><input type="search" id="pmQ" value="${esc(PM.q)}" placeholder="제품명 · 코드"></label>${chk ? `<label class="pm-f pm-ck"><input type="checkbox" data-pmunit="1"${PM.unit ? ' checked' : ''}> 확인 필요 ${chk}건 포함</label>` : ''}</div>`; }
+  function pmFilters(SI, months, evs, cls, chk) { return `<div class="pm-fs">${pmSel('key', '채널', PM_CH, PM.key)}${pmMulti('m', '월', months.map(m => [m, m.replace('-', '년 ') + '월']), PM.m)}${pmMulti('ev', '행사', evs.map(e => [e, e]), PM.ev)}${pmMulti('cl', '대분류', cls.map(c => [c, c]), PM.cl)}<label class="pm-f"><span>기간</span><input type="date" data-pmd="from" value="${esc(PM.from)}"> ~ <input type="date" data-pmd="to" value="${esc(PM.to)}">${PM.from || PM.to ? ' <button type="button" class="psx" data-pmdclr="1" title="기간 지우기">✕</button>' : ''}</label><label class="pm-f"><span>찾기</span><input type="search" id="pmQ" value="${esc(PM.q)}" placeholder="제품명 · 코드"></label>${chk ? `<label class="pm-f pm-ck"><input type="checkbox" data-pmunit="1"${PM.unit ? ' checked' : ''}> 확인 필요 ${chk}건 포함</label>` : ''}</div>`; }
   function pmVerifyHtml(J, R, S, SI, CHN, months, evs, cls, chk) {
     const tiles = [['행사', R.length.toLocaleString() + '건', `실적 연결 ${S.length}건`], [SI ? '판매가(추정) vs 계획' : '실제 판매가 vs 계획', pmP(pmMed(S.map(r => r.aspGap)), true), '중앙값'], ['달성률 (중앙)', pmP(pmMed(S.map(r => r.ach))), '계획 수량 대비'], ['계획 미달 (80% 미만)', S.filter(r => r.ach != null && r.ach < 0.8).length + '건', `초과(120%↑) ${S.filter(r => r.ach != null && r.ach > 1.2).length}건`]];
     if (SI) tiles.push(['실제 납품가 vs 계획', pmP(pmMed(S.map(r => r.dlvGap)), true), `5%↑ 차이 ${S.filter(r => r.dlvGap != null && Math.abs(r.dlvGap) > 0.05).length}건`]);
@@ -7858,17 +7862,21 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     return `<div class="bar"><h2 style="margin:0;font-size:17px">행사 결과 검증 · ${esc(CHN)}${SI ? ' <small class="muted">(셀인 기준)</small>' : ''}</h2><span class="grow muted" style="font-size:12.5px">계획 대비 차이만 · 인사이트는 「프로모션 분석」 · ${esc(J.basis)}</span><button class="btn" type="button" data-pmcsv="1">엑셀(CSV) 받기</button></div>${pmFilters(SI, months, evs, cls, chk)}<div class="pm-tiles">${tiles.map(([a, b, c]) => `<div class="pm-tile"><div class="muted sm">${a}</div><b>${b}</b><div class="muted sm">${c}</div></div>`).join('')}</div><div class="tw"><table class="at pm-t pm-main"><thead><tr>${th('s', '행사')}<th class="l">제품</th><th>계획 판매가</th>${th('gap', SI ? '판매가(추정)' : '실제 판매가')}${SI ? `<th>계획 납품가</th>${th('dg', '실제 납품가')}` : ''}<th>계획 수량</th>${th('u', SI ? '셀인 수량' : '실제 수량')}${th('ach', '달성률')}<th class="l">비고</th></tr></thead><tbody>${rows || `<tr><td colspan="${SI ? 10 : 8}" class="muted">고른 조건에 맞는 행사가 없어요.</td></tr>`}</tbody></table></div>${pager}<p class="muted sm">기간 = 행사 기간이 고른 날짜와 겹치면 포함 · 달성률 = 실제 ÷ 계획 수량(진행 중이면 지난 날수만큼) · ${SI ? '셀인은 행사 전에 미리 들어오는 물량이 있어요 · 판매가(추정) = 실제 납품 단가 ÷ (1 − 계획 매익률) × 과세' : '실제 판매가 = AMV ÷ 수량'}</p>`;
   }
   $('libBody').addEventListener('change', e => { if (LIBMODE !== 'promo' && LIBMODE !== 'verify') return; const t = e.target;
+    if (t.dataset.pmm) { const k = t.dataset.pmm, tgt = k === 'code' ? PA : PM, cur = PMA(tgt[k]).map(String); tgt[k] = t.checked ? [...new Set([...cur, t.value])] : cur.filter(v => v !== t.value); if (k === 'm') PM.ev = []; PM.dd = k; PM.pg = 1; pmRender(); return; }
     if (t.dataset.pmd) { PM[t.dataset.pmd] = t.value; PM.pg = 1; pmRender(); return; }
     if (t.dataset.pa) { const k = t.dataset.pa, v = t.value; if (k === 'ev') { if (v === '__direct') { PA.direct = true; PA.ev = ''; PA.code = ''; PM.csel = []; if (!PM.cc[0]) { PM.cb = ['', '']; } } else { PA.direct = false; PA.ev = v; PA.code = ''; } } else if (k === 'code') PA.code = v; else if (k === 'cl') PM.cl = v; pmRender(); return; }
     if (t.dataset.pmc) { const k = t.dataset.pmc; (k[1] === 'b' ? PM.cb : PM.cc)[+k[2]] = t.value; pmRender(); return; }
     if (t.dataset.pmcsku) { const id = t.dataset.pmcsku; PM.csel = t.checked ? [...new Set([...PM.csel, id])] : PM.csel.filter(x => x !== id); pmRender(); return; }
     if (t.id === 'pmcQ') { PM.cq = t.value.trim(); pmRender(); return; }
-    if (t.dataset.pm) { PM[t.dataset.pm] = t.value; if (t.dataset.pm === 'm') PM.ev = ''; if (t.dataset.pm === 'key') { PM.m = ''; PM.ev = ''; PM.cl = ''; PM.csel = []; PM.cb = ['', '']; PM.cc = ['', '']; PA.ev = ''; PA.code = ''; PA.direct = false; } PM.pg = 1; pmRender(); }
+    if (t.dataset.pm) { PM[t.dataset.pm] = t.value; if (t.dataset.pm === 'm') PM.ev = ''; if (t.dataset.pm === 'key') { PM.m = []; PM.ev = []; PM.cl = []; PM.csel = []; PM.cb = ['', '']; PM.cc = ['', '']; PA.ev = ''; PA.code = []; PA.direct = false; } PM.pg = 1; pmRender(); }
     else if (t.dataset.pmunit) { PM.unit = t.checked; pmRender(); }
     else if (t.id === 'pmQ') { PM.q = t.value.trim(); PM.pg = 1; pmRender(); } });
-  $('libBody').addEventListener('click', e => { if (LIBMODE !== 'promo' && LIBMODE !== 'verify') return; const s = e.target.closest('[data-pmsort],[data-pmpg],[data-pmcsv],[data-pmdclr],[data-pmcclr],[data-pmcmp],[data-parow]'); if (!s) return;
+  $('libBody').addEventListener('click', e => { if (LIBMODE !== 'promo' && LIBMODE !== 'verify') return; if (!e.target.closest('.pm-dd') && PM.dd) { PM.dd = ''; for (const d of document.querySelectorAll('.pm-dd[open]')) d.open = false; }
+    const s = e.target.closest('[data-pmsort],[data-pmpg],[data-pmcsv],[data-pmdclr],[data-pmcclr],[data-pmcmp],[data-parow],[data-pmmall],[data-pmmclose]'); if (!s) return;
     if (s.dataset.pmdclr) { PM.from = PM.to = ''; PM.pg = 1; pmRender(); return; }
     if (s.dataset.pmcclr) { PM.csel = []; pmRender(); return; }
+    if (s.dataset.pmmall) { const k = s.dataset.pmmall; (k === 'code' ? PA : PM)[k] = []; PM.dd = k; pmRender(); return; }
+    if (s.dataset.pmmclose) { PM.dd = ''; pmRender(); return; }
     if (s.dataset.parow) { const [ev, code] = s.dataset.parow.split('|'); PA.direct = false; PA.ev = ev; PA.code = code; pmRender().then(() => { const b = document.querySelector('[data-pa="ev"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }); return; }
     if (s.dataset.pmcmp) { const [a, b, c, d, ids] = s.dataset.pmcmp.split('|'); PM.cc = [a, b]; PM.cb = [c || a, d || b]; PM.csel = ids.split(','); PM.cq = ''; pmRender().then(() => { const k = document.querySelector('[data-pmc="cb0"]'); if (k && k.scrollIntoView) k.scrollIntoView({ block: 'center' }); }); return; }
     if (s.dataset.pmsort) { const k = s.dataset.pmsort; if (PM.sort === k) PM.desc = !PM.desc; else { PM.sort = k; PM.desc = k !== 's' ? true : true; } PM.pg = 1; pmRender(); }
@@ -7883,17 +7891,17 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   const PA = { ev: '', code: '', direct: false };
   function paScope(J) {
     const ALL = J.rows; let ctx = [], sel = [];
-    if (!PA.direct && PA.ev) { ctx = ALL.filter(r => r.ev === PA.ev); sel = PA.code ? ctx.filter(r => r.code === PA.code) : ctx; }
+    if (!PA.direct && PA.ev) { ctx = ALL.filter(r => r.ev === PA.ev); const cs = PMA(PA.code); sel = cs.length ? ctx.filter(r => cs.includes(r.code)) : ctx; }
     else { const [a, b] = PM.cc; ctx = a && b ? ALL.filter(r => r.e >= a && r.s <= b) : []; sel = PM.csel.length ? ctx.filter(r => PM.csel.includes(String(r.code)) || (r.skuIds || []).some(id => PM.csel.includes(String(id)))) : ctx; }
-    if (PM.cl) { ctx = ctx.filter(r => (r.catL || '(없음)') === PM.cl); sel = sel.filter(r => (r.catL || '(없음)') === PM.cl); }
+    const CLA = PMA(PM.cl); if (CLA.length) { ctx = ctx.filter(r => CLA.includes(r.catL || '(없음)')); sel = sel.filter(r => CLA.includes(r.catL || '(없음)')); }
     if (!PM.unit) { ctx = ctx.filter(r => !r.unitChk); sel = sel.filter(r => !r.unitChk); }
     return { ctx, sel };
   }
   function paApply(J) {   // 행사 선택 → 기간 · 품목 자동
-    if (PA.direct || !PA.ev) return; if (!PA.code) { const all = J.rows.filter(r => r.ev === PA.ev); if (new Set(all.map(r => r.s + r.e)).size > 1) { const top = all.filter(r => r.u != null).sort((a, b) => (b.u || 0) - (a.u || 0))[0] || all[0]; if (top) PA.code = top.code; } }   /* 같은 행사명인데 날짜가 다르면(원데이 등) 품목 하나를 골라서 */
-    const rs = J.rows.filter(r => r.ev === PA.ev && (!PA.code || r.code === PA.code)); if (!rs.length) return;
+    if (PA.direct || !PA.ev) return; PA.code = PMA(PA.code); if (!PA.code.length) { const all = J.rows.filter(r => r.ev === PA.ev); if (new Set(all.map(r => r.s + r.e)).size > 1) { const top = all.filter(r => r.u != null).sort((a, b) => (b.u || 0) - (a.u || 0))[0] || all[0]; if (top) PA.code = [top.code]; } }   /* 같은 행사명인데 날짜가 다르면(원데이 등) 품목 하나를 골라서 */
+    const rs = J.rows.filter(r => r.ev === PA.ev && (!PA.code.length || PA.code.includes(r.code))); if (!rs.length) return;
     const s = rs.reduce((a, r) => r.s < a ? r.s : a, '9999'), e = rs.reduce((a, r) => r.e > a ? r.e : a, '0000'), d = t => new Date(Date.parse(s) + t * 864e5).toISOString().slice(0, 10);
-    PM.cc = [s, e]; PM.cb = [d(-14), d(-1)]; PM.csel = PA.code ? [...new Set(rs.flatMap(r => r.skuIds && r.skuIds.length ? r.skuIds.map(String) : [String(r.code)]))] : [];
+    PM.cc = [s, e]; PM.cb = [d(-14), d(-1)]; PM.csel = PA.code.length ? [...new Set(rs.flatMap(r => r.skuIds && r.skuIds.length ? r.skuIds.map(String) : [String(r.code)]))] : [];
   }
   function paSeries(F, ids, a, b) {   // 고른 SKU 일자별 합계 (a~b)
     const D = F.days, out = []; if (!F || !D) return out; const set = ids && ids.length ? new Set(ids.map(String)) : null;
@@ -7938,7 +7946,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     // 인사이트 (선택 기준)
     const ins = [], fmt = d => d ? d.slice(5).replace('-', '/') : '';
     if (db && dc) ins.push(`기준 기간(${fmt(PM.cb[0])}~${fmt(PM.cb[1])}) 대비 비교 기간(${fmt(PM.cc[0])}~${fmt(PM.cc[1])}) 일평균 판매량이 ${pmN(db)} → ${pmN(dc)}개로 ${pmX(dc / db)}${pb && pc ? `, 단가는 ${pmN(pb)} → ${pmN(pc)}원(${pmP(pc / pb - 1, true)})` : ''}예요.`);
-    if (F && !F.err && ids.length !== 1 && PM.cb[0]) { const per = (F.skus.filter(x => !ids.length || ids.includes(String(x.id)))).map(x => { const b = paSeries({ days: F.days, skus: [x] }, null, PM.cb[0], PM.cb[1]), c = paSeries({ days: F.days, skus: [x] }, null, PM.cc[0], PM.cc[1]); const ab = avg(b, 1), ac = avg(c, 1); return { nm: x.name, ab, ac, r: ab ? ac / ab : null }; }).filter(o => o.ab >= 3 && o.r != null).sort((a, b) => b.r - a.r);
+    if (F && !F.err && ids.length !== 1 && PM.cb[0] && true) { const per = (F.skus.filter(x => !ids.length || ids.includes(String(x.id)))).map(x => { const b = paSeries({ days: F.days, skus: [x] }, null, PM.cb[0], PM.cb[1]), c = paSeries({ days: F.days, skus: [x] }, null, PM.cc[0], PM.cc[1]); const ab = avg(b, 1), ac = avg(c, 1); return { nm: x.name, ab, ac, r: ab ? ac / ab : null }; }).filter(o => o.ab >= 3 && o.r != null).sort((a, b) => b.r - a.r);
       if (per.length >= 2) ins.push(`가장 많이 오른 품목: ${per.slice(0, 3).map(o => `${o.nm} ${pmX(o.r)}`).join(' · ')}. 가장 덜 오른 품목: ${per.slice(-2).map(o => `${o.nm} ${pmX(o.r)}`).join(' · ')}.`); }
     const ach = pmMed(S.map(r => r.ach)); if (ach != null) ins.push(`고른 행사 ${S.length}건의 계획 수량 대비 달성률은 중앙값 ${pmP(ach)}예요${ach < 0.8 ? ' — 계획보다 적게 팔렸어요' : ach > 1.2 ? ' — 계획보다 많이 팔렸어요' : ''}.`);
     if (wT.length) { const m = pmMed(wT.map(r => r.trk.idx - 1)); ins.push(`같은 기간 경쟁 최저가 대비 자사 가격은 중앙값 ${pmP(m, true)}이에요${m > 0 ? ' (경쟁보다 비쌈)' : ' (경쟁보다 쌈)'}${wT[0].trk.minNm ? ` · 예: ${wT[0].trk.minNm} ${pmN(wT[0].trk.minAt || wT[0].trk.minP)}원` : ''}.`); }
@@ -7947,7 +7955,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     // 직접 기간 품목 고르기 (일자별 데이터 품목)
     const q = PM.cq.toLowerCase(), cand = PA.direct && F && !F.err ? F.skus.filter(x => !q || (x.name + ' ' + x.id).toLowerCase().includes(q)).slice(0, 40) : [];
     const sel1 = (id, label, opts, cur) => `<label class="pm-f"><span>${label}</span><select data-pa="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-    const bar = `<div class="pm-fs">${pmSel('key', '채널', PM_CH, PM.key)}${sel1('ev', '행사', [['', '— 고르기 —'], ['__direct', '직접 기간'], ...evs.map(e => [e, e])], PA.direct ? '__direct' : PA.ev)}${!PA.direct && PA.ev ? sel1('code', '품목', [['', `전체 (${prods.length})`], ...prods], PA.code) : ''}${sel1('cl', '대분류', [['', '전체'], ...cls.map(c => [c, c])], PM.cl)}</div>
+    const bar = `<div class="pm-fs">${pmSel('key', '채널', PM_CH, PM.key)}${sel1('ev', '행사', [['', '— 고르기 —'], ['__direct', '직접 기간'], ...evs.map(e => [e, e])], PA.direct ? '__direct' : PA.ev)}${!PA.direct && PA.ev ? pmMulti('code', '품목', prods, PA.code) : ''}${pmMulti('cl', '대분류', cls.map(c => [c, c]), PM.cl)}</div>
       <div class="pm-fs"><label class="pm-f"><span>기준</span><input type="date" data-pmc="cb0" value="${PM.cb[0]}"${PA.direct ? '' : ' disabled'}> ~ <input type="date" data-pmc="cb1" value="${PM.cb[1]}"${PA.direct ? '' : ' disabled'}></label><label class="pm-f"><span>비교</span><input type="date" data-pmc="cc0" value="${PM.cc[0]}"${PA.direct ? '' : ' disabled'}> ~ <input type="date" data-pmc="cc1" value="${PM.cc[1]}"${PA.direct ? '' : ' disabled'}></label>${PA.direct ? `<label class="pm-f"><span>품목 찾기</span><input type="search" id="pmcQ" value="${esc(PM.cq)}" placeholder="이름 · 코드"></label>${PM.csel.length ? `<button type="button" class="btn small" data-pmcclr="1">고른 품목 ${PM.csel.length}개 해제</button>` : ''}` : '<span class="muted sm">행사를 고르면 비교 = 행사 기간, 기준 = 행사 전 14일로 자동 · 날짜를 바꾸려면 「직접 기간」</span>'}</div>
       ${cand.length ? `<div class="pm-chips">${cand.map(x => `<label class="pm-chip${PM.csel.includes(String(x.id)) ? ' on' : ''}"><input type="checkbox" data-pmcsku="${esc(String(x.id))}"${PM.csel.includes(String(x.id)) ? ' checked' : ''}> ${esc(x.name)}</label>`).join('')}</div>` : ''}`;
     // 표: 같은 범위(ctx) 행사, 고른 것 강조, 줄 누르면 그 품목으로
@@ -7962,6 +7970,9 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       <div class="tw"><table class="at pm-t pm-main"><thead><tr><th class="l">행사</th><th class="l">제품</th><th>계획 판매가</th><th>${SI ? '판매가(추정)' : '실제 ASP'}</th><th>상승 효과 (행사 전 14일 대비)</th><th>달성률</th><th class="l">${SI ? '납품가 계획 → 실제' : '경쟁 최저가 (같은 수량)'}</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="muted">위에서 행사나 기간을 고르면 같은 범위의 행사가 나와요.</td></tr>'}</tbody></table></div>
       <p class="muted sm">줄을 누르면 그 행사 · 품목으로 맨 위 선택이 바뀌어요 · 상승 효과 = 행사 기간 일평균 ÷ 행사 전 14일 일평균 · 경쟁 최저가 = 같은 품목군 최저 단가를 자사 같은 수량으로 환산</p>`;
   }
+
+  $('libBody').addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.pmq) return; const q = t.value.trim().toLowerCase(); for (const l of t.closest('.pdp').querySelectorAll('[data-pml]')) l.style.display = !q || l.dataset.pml.includes(q) ? '' : 'none'; });   /* 찾기 = 목록만 숨김 (입력칸 다시 안 만듦) */
+  $('libBody').addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('.pm-dd')) { if (d.open) PM.dd = d.dataset.pmdd; else if (PM.dd === d.dataset.pmdd) PM.dd = ''; } }, true);
   // ---------- 가격 추적 · 행사 결과 검증 (12/8 사용자): price-data verify/<ch>.json ----------
   // 보기: 행사(계획 판매가 vs 실제) / 정상가(행사 없는 날 실제 vs 정상가). 실제 ASP = AMV ÷ 수량, 캘린더 입수 단위로 환산.
   // 필터: 채널 · 월 · (행사) · 대분류 · 소분류 · 찾기. 표: 소분류 › 가격 그룹(행사 캘린더 pgOf 규칙) 줄 → 누르면 제품 펼침 → 제품 누르면 일자별 그래프.
