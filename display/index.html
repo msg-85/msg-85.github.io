@@ -25,6 +25,8 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
 .btn{border:0;background:var(--blue);color:#fff;font-size:13px;padding:7px 14px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:600}
 .btn.gray{background:var(--gbg);color:#1d1d1f;font-weight:500}
 .btn.ghost{background:rgba(255,255,255,.12);color:#fff;font-weight:500}
+.card .btn.ghost,.banner .btn.ghost{background:var(--gbg);color:#1d1d1f}   /* 12/11 사용자: 흰 카드 안 회색 바탕 흰 글자 안 보임 */
+.pager{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:10px}.pager button{border:0;background:var(--gbg);color:#1d1d1f;min-width:32px;padding:6px 9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px}.pager button.on{background:var(--blue);color:#fff;font-weight:600}.pager button:disabled{opacity:.35;cursor:default}.pager span{padding:6px 4px;color:var(--g2)}
 .btn:disabled{opacity:.45;cursor:default}
 .wrap{max-width:1500px;margin:0 auto;padding:16px 18px 60px;position:relative}
 .card{background:rgba(255,255,255,.94);border-radius:14px;border:.5px solid rgba(255,255,255,.6);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:14px}
@@ -729,11 +731,13 @@ function addStoreModal() {
 // ───────── 관리 (마스터) : 직접입력 정리 ─────────
 // ───────── 품목 마스터 (12/10 사용자: 진열 사진 대조용 전사 품목 — 목록 · 수기 등록 · 사진 URL/없음 · 엑셀(CSV) 내려받기/올리기) ─────────
 // 데이터 catalog-master.json {updated, rows[{id, cat1, cat2, maker, sku, flavor, size, pack, photo(URL | '없음' | ''), judge, pname, st, src, at, by}]}
-const CM = { q: '', c1: [], ph: [], st: [], fx: [], n: 100, edit: null, pend: {} };   // 12/11 사용자: 수정 필요 체크 + 메모 → 저장 → 「점검해줘」 하면 Claude가 체크된 것만 다시 확인 (fix · fixNote · rv)
+const CM = { q: '', c1: [], ph: [], st: [], fx: [], pg: 1, edit: null, pend: {} };   // 12/11 사용자: 수정 필요 체크 + 메모 → 저장 → 「점검해줘」 하면 Claude가 체크된 것만 다시 확인 (fix · fixNote · rv)
 const cmFx = r => r.fix ? '수정 필요' : (r.rv ? '점검 완료' : '');
 const CM_F = [['cat1', '대분류'], ['cat2', '소분류'], ['maker', '제조사'], ['sku', '제품'], ['flavor', '맛'], ['size', '용량'], ['pack', '포장']];
 const cmPh = r => !r.photo || r.photo === '없음' ? '사진 없음' : (r.judge || '사진 있음');
 let CMD = null;
+const CM_PS = 100;   // 12/11 사용자: 더 보기 대신 1 · 2 · 3 페이지
+function cmPager(total) { const N = Math.ceil(total / CM_PS); if (N <= 1) return ''; if (CM.pg > N) CM.pg = N; const p = CM.pg, set = new Set([1, N, p - 2, p - 1, p, p + 1, p + 2].filter(x => x >= 1 && x <= N)), arr = [...set].sort((a, b) => a - b); let h = `<div class="pager"><button data-pg="${p - 1}"${p === 1 ? ' disabled' : ''}>‹</button>`, prev = 0; for (const x of arr) { if (x - prev > 1) h += '<span>…</span>'; h += `<button data-pg="${x}" class="${x === p ? 'on' : ''}">${x}</button>`; prev = x; } return h + `<button data-pg="${p + 1}"${p === N ? ' disabled' : ''}>›</button><span>${((p - 1) * CM_PS + 1).toLocaleString()}–${Math.min(p * CM_PS, total).toLocaleString()} / ${total.toLocaleString()}</span></div>`; }
 async function cmLoad(force) { if (CMD && !force) return; CMD = (await Store.get('catalog-master.json')).data || { rows: [] }; }
 function cmCsv(rows) {
   const H = ['id', ...CM_F.map(f => f[1]), '사진(URL 또는 없음)', '사진 판정', '상태', '출처', '수정 필요', '수정 메모', '점검 결과'], q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -760,16 +764,16 @@ async function renderCat() {
       ${can ? `<button class="btn primary" id="cmFxSave"${Object.keys(CM.pend).length ? '' : ' disabled'}>체크 저장${Object.keys(CM.pend).length ? ' (' + Object.keys(CM.pend).length + ')' : ''}</button><button class="btn primary" id="cmAdd">+ 품목 등록</button>` : ''}<button class="btn ghost" id="cmDl">⬇ 엑셀(CSV) 받기</button>${can ? '<label class="btn ghost" style="cursor:pointer">⬆ 엑셀(CSV) 올리기<input type="file" id="cmUp" accept=".csv,.txt,.tsv" hidden></label>' : ''}</div>
       <div class="pills" id="cmPills" style="margin:8px 0"></div><div id="cmForm"></div>
       <table class="tbl"><thead><tr><th style="width:64px">사진</th><th>대분류</th><th>소분류</th><th>제조사</th><th>제품</th><th>맛</th><th>용량</th><th>사진 판정</th><th>상태</th><th style="min-width:170px">수정 필요 · 메모</th>${can ? '<th></th>' : ''}</tr></thead><tbody>
-      ${list.slice(0, CM.n).map(r => `<tr data-cid="${esc(r.id)}"><td>${r.photo && r.photo !== '없음' ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" loading="lazy" referrerpolicy="no-referrer" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff"></a>` : '<span class="muted">없음</span>'}</td>
+      ${list.slice((CM.pg - 1) * CM_PS, CM.pg * CM_PS).map(r => `<tr data-cid="${esc(r.id)}"><td>${r.photo && r.photo !== '없음' ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" loading="lazy" referrerpolicy="no-referrer" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff"></a>` : '<span class="muted">없음</span>'}</td>
         <td>${esc(r.cat1)}</td><td>${esc(r.cat2)}</td><td>${esc(r.maker)}</td><td>${esc(r.sku)}${r.pname && r.pname !== r.sku ? `<div class="muted" style="font-size:11.5px">${esc(r.pname)}</div>` : ''}</td><td>${esc(r.flavor)}</td><td>${esc(r.size)}</td><td>${esc(cmPh(r))}</td><td>${esc(r.st || '')}${r.src ? `<div class="muted" style="font-size:11px">${esc(r.src)}</div>` : ''}</td><td>${(() => { const p = CM.pend[r.id], f = p ? p.fix : !!r.fix, n = p ? p.note : (r.fixNote || ''); return can ? `<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-fx="${esc(r.id)}"${f ? ' checked' : ''}> 수정 필요</label>${f ? `<input data-fxn="${esc(r.id)}" value="${esc(n)}" placeholder="틀린 점 · 바꿀 내용" style="width:100%;margin-top:4px;font-size:12px">` : ''}` : (f ? `<b style="color:var(--red)">수정 필요</b><div style="font-size:12px">${esc(n)}</div>` : ''); })()}${r.rv ? `<div class="muted" style="font-size:11.5px;margin-top:4px">점검: ${esc(r.rv)}</div>` : ''}</td>${can ? `<td><button class="btn ghost" data-ce="${esc(r.id)}">수정</button></td>` : ''}</tr>`).join('')}</tbody></table>
-      ${list.length > CM.n ? `<div style="text-align:center;margin-top:10px"><button class="btn ghost" id="cmMore">더 보기 (${(list.length - CM.n).toLocaleString()}개 남음)</button></div>` : ''}</div>`;
+      ${cmPager(list.length)}</div>`;
   const ph = $('#cmPills');
-  pill(ph, { key: 'cmc1', label: '대분류', options: opts('c1', r => r.cat1), sel: () => CM.c1, onChange: v => { CM.c1 = v; CM.n = 100; renderCat(); } });
-  pill(ph, { key: 'cmph', label: '사진', options: opts('ph', cmPh), sel: () => CM.ph, onChange: v => { CM.ph = v; CM.n = 100; renderCat(); } });
-  pill(ph, { key: 'cmfx', label: '수정 필요', options: opts('fx', cmFx), sel: () => CM.fx, onChange: v => { CM.fx = v; CM.n = 100; renderCat(); } });
-  pill(ph, { key: 'cmst', label: '상태', options: opts('st', r => r.st || ''), sel: () => CM.st, onChange: v => { CM.st = v; CM.n = 100; renderCat(); } });
-  let qt; $('#cmQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { CM.q = e.target.value; CM.n = 100; renderCat().then(() => { const i = $('#cmQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 350); };
-  if ($('#cmMore')) $('#cmMore').onclick = () => { CM.n += 200; renderCat(); };
+  pill(ph, { key: 'cmc1', label: '대분류', options: opts('c1', r => r.cat1), sel: () => CM.c1, onChange: v => { CM.c1 = v; CM.pg = 1; renderCat(); } });
+  pill(ph, { key: 'cmph', label: '사진', options: opts('ph', cmPh), sel: () => CM.ph, onChange: v => { CM.ph = v; CM.pg = 1; renderCat(); } });
+  pill(ph, { key: 'cmfx', label: '수정 필요', options: opts('fx', cmFx), sel: () => CM.fx, onChange: v => { CM.fx = v; CM.pg = 1; renderCat(); } });
+  pill(ph, { key: 'cmst', label: '상태', options: opts('st', r => r.st || ''), sel: () => CM.st, onChange: v => { CM.st = v; CM.pg = 1; renderCat(); } });
+  let qt; $('#cmQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { CM.q = e.target.value; CM.pg = 1; renderCat().then(() => { const i = $('#cmQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 350); };
+  main.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { CM.pg = +b.dataset.pg; renderCat().then(() => $('#main').scrollIntoView({ block: 'start' })); });
   $('#cmDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cmCsv(list)], { type: 'text/csv;charset=utf-8' })); a.download = `품목마스터_${today()}.csv`; a.click(); };
   if (!can) return;
   const form = r => { const isNew = !r.id; $('#cmForm').innerHTML = `<div class="card" style="background:var(--gbg);margin:8px 0"><h2 style="margin:0 0 8px">${isNew ? '품목 등록' : '품목 수정'}</h2><div class="form">${CM_F.map(([k, l]) => `<label>${l}<input data-k="${k}" value="${esc(r[k] || '')}"></label>`).join('')}
