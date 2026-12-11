@@ -534,7 +534,7 @@ details.memo > summary { cursor: pointer; color: var(--muted); }
   .kpis { grid-template-columns: repeat(3, 1fr); }
   .kpi, .card, .items article, .summary { break-inside: avoid; }
 }
-</style>
+/* 12/11 가격 추적 필터 (슬라이서 대신) */#trkPvBar.psg{display:flex;flex-wrap:wrap;gap:6px;max-height:none;overflow:visible}#trkPvBar .pf{position:relative;display:inline-block;border:0;padding:0;background:none;min-width:0;width:auto;height:auto}#trkPvBar .pf>summary{list-style:none;cursor:pointer;background:rgba(118,118,128,.12);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}#trkPvBar .pf>summary::-webkit-details-marker{display:none}#trkPvBar .pf>summary .pk{color:#6e6e73;margin-right:2px}#trkPvBar .pf[open]>summary{background:#007aff;color:#fff}#trkPvBar .pf[open]>summary .pk{color:rgba(255,255,255,.8)}#trkPvBar .pfp{position:absolute;z-index:40;top:calc(100% + 4px);left:0;width:250px;background:#fff;color:#1d1d1f;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px}#trkPvBar .pfp .psh{display:flex;gap:6px;align-items:center;margin-bottom:6px}#trkPvBar .pfp .psq{flex:1;min-width:0}#trkPvBar .pfp .psb{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:2px}#trkPvBar .pfp .psb button{text-align:left;width:100%}</style>
 
 <style>/* ===== 아이폰풍 밝은 테마 (v2) — 다크 모드에서도 밝게 고정 ===== */
 :root, :root:root {
@@ -1016,23 +1016,23 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   <section class="pane" id="trackPane" hidden>
     <div class="bar">
       <span class="grow" id="trkInfo"></span>
-      <span class="trk-seg" id="trkViewSeg" role="group" aria-label="보기"><span class="muted">보기</span><button type="button" class="btn" data-view="prod" aria-pressed="true">제품별</button><button type="button" class="btn" data-view="pv" aria-pressed="false" title="슬라이서로 고르고 업체·채널별 평균 개당 단가를 봅니다 (엑셀 피벗 차트처럼)">업체 비교</button></span>
+      <span class="trk-seg" id="trkViewSeg" role="group" aria-label="보기"><span class="muted">보기</span><button type="button" class="btn" data-view="prod" aria-pressed="true">제품별</button><button type="button" class="btn" data-view="pv" aria-pressed="false" title="필터로 고르고 업체·채널별 평균 개당 단가를 봅니다">업체 비교</button><button type="button" class="btn" data-view="stat" aria-pressed="false" title="품목 × 입수량별로 지금 잡히는지 봅니다">추적 현황</button></span>
       <span class="trk-seg" id="trkLay" role="group" aria-label="배치"><span class="muted" style="font-size:13px;margin-right:6px">배치</span><button type="button" class="btn" data-lay="h" aria-pressed="true">좌우</button><button type="button" class="btn" data-lay="v" aria-pressed="false">위아래</button></span>
       <button class="btn" id="trkRefresh" type="button">새로고침</button>
       <button class="btn" id="trkShare" type="button" title="지금 보는 화면 그대로 HTML 파일이나 비밀번호 링크로 공유합니다.">공유하기</button>
       <button class="btn" id="trkList" type="button" title="지금 수집 중인 품목을 정리된 양식(브랜드·구분·용량·입수·입수량)으로 받습니다. 이 양식으로 품목을 추가해서 올리면 됩니다.">품목 리스트 받기</button>
       <button class="btn primary" id="trkXlsx" type="button">엑셀로 내려받기</button>
     </div>
-    <details class="trk-stat" id="trkReq"><summary id="trkReqSum">요청 · 수정</summary><div id="trkReqBody"></div></details>
-    <details class="trk-stat" id="trkStat"><summary id="trkStatSum">추적 현황</summary><div id="trkStatBody"></div></details>
+    <details class="trk-stat" id="trkReq" hidden><summary id="trkReqSum">요청 · 수정</summary><div id="trkReqBody"></div></details>
+    <details class="trk-stat" id="trkStat" hidden><summary id="trkStatSum">추적 현황</summary><div id="trkStatBody"></div></details>
     <div class="trk-pv" id="trkPv" hidden>
       <div class="trk-ctl">
         <b>업체 비교 그래프</b>
         <span>선 나누기 <select id="trkPvBy" aria-label="선 나누기"><option value="mg">업체 · 채널</option><option value="mc">업체 · 세부 채널</option><option value="m">업체</option><option value="pg">제품 · 채널</option><option value="pc">제품 · 세부 채널</option><option value="p">제품</option></select></span>
         <span>기간 <select id="trkPvPer" aria-label="기간"><option value="1">최근 1개월</option><option value="3">최근 3개월</option><option value="6">최근 6개월</option><option value="12">최근 1년</option><option value="0">전체</option></select></span>
         <span>단위 <select id="trkPvStep" aria-label="날짜 단위"><option value="d">일</option><option value="w">주</option><option value="m">월</option></select></span>
-        <button type="button" class="btn small" id="trkPvClr">슬라이서 모두 해제</button>
-        <button type="button" class="btn small" id="trkPvFold">슬라이서 접기 ▴</button>
+        <button type="button" class="btn small" id="trkPvClr">필터 모두 해제</button>
+        <button type="button" class="btn small" id="trkPvFold">필터 접기 ▴</button>
         <span class="muted grow" id="trkPvInfo" style="font-size:13px"></span>
       </div>
       <div class="psg" id="trkPvBar"></div>
@@ -2791,7 +2791,8 @@ html, body { height: auto; }
     const M = TRK.pvm, f = F[k], q = (M.q[k] || '').toLowerCase();
     let vs = M.vals[k]; if (q) vs = vs.filter(v => v.toLowerCase().includes(q));
     if (M.vals[k].length > 30) vs = vs.slice().sort((a, b) => (f && f.has(b) ? 1 : 0) - (f && f.has(a) ? 1 : 0) || avail[k].has(b) - avail[k].has(a));   // 고른 것, 기록 있는 것 먼저
-    return `<div class="ps${M.vals[k].length > 12 ? ' w2' : ''}" data-k="${k}"><div class="psh"><b>${esc(name)}</b><span class="muted">${f ? f.size + '개 선택' : '전체'}</span>${M.vals[k].length > 30 ? `<input type="search" class="psq" placeholder="찾기 (${M.vals[k].length})" value="${esc(M.q[k] || '')}">` : ''}${f ? `<button type="button" class="psx" data-clr="${k}" title="이 슬라이서 해제">✕</button>` : ''}</div><div class="psb">${vs.map(v => `<button type="button" data-v="${esc(v)}" class="${f && f.has(v) ? 'on' : ''}${avail[k].has(v) ? '' : ' off'}" title="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`;
+    const lab = f ? (f.size === 1 ? [...f][0] : f.size + '개') : '전체';   /* 12/11 사용자: 슬라이서 → 필터 (드롭다운) */
+    return `<details class="ps pf" data-k="${k}"${TRK.pvOpen === k ? ' open' : ''}><summary><span class="pk">${esc(name)}</span> <b>${esc(lab)}</b> ▾</summary><div class="pfp"><div class="psh"><span class="muted">${f ? f.size + '개 선택' : '전체'}</span>${M.vals[k].length > 30 ? `<input type="search" class="psq" placeholder="찾기 (${M.vals[k].length})" value="${esc(M.q[k] || '')}">` : ''}${f ? `<button type="button" class="psx" data-clr="${k}" title="이 슬라이서 해제">✕</button>` : ''}</div><div class="psb">${vs.map(v => `<button type="button" data-v="${esc(v)}" class="${f && f.has(v) ? 'on' : ''}${avail[k].has(v) ? '' : ' off'}" title="${esc(v)}">${esc(v)}</button>`).join('')}</div></div></details>`;
   }
   function trkPvRender() {
     if (!TRK.cfg || $('trkPv').hidden) return;
@@ -2801,7 +2802,7 @@ html, body { height: auto; }
     $('trkPvPer').value = S.per; const cut = +S.per ? trkAgo(+S.per) : '';
     const { gm, recs } = TRK.pvm, bar = $('trkPvBar'), box = $('trkPvChart');
     $('trkPvBy').value = S.by; $('trkPvStep').value = S.step;
-    $('trkPv').classList.toggle('fold', !!S.fold); $('trkPvFold').textContent = S.fold ? '슬라이서 펼치기 ▾' : '슬라이서 접기 ▴';
+    $('trkPv').classList.toggle('fold', !!S.fold); $('trkPvFold').textContent = S.fold ? '필터 펼치기 ▾' : '필터 접기 ▴';
     const F = {}; for (const [k] of PV_DIMS) if (S.f[k] && S.f[k].length) F[k] = new Set(S.f[k]);
     const fk = Object.keys(F), avail = {}; for (const [k] of PV_DIMS) avail[k] = new Set();
     const pass = [];
@@ -2819,7 +2820,7 @@ html, body { height: auto; }
     box.replaceChildren();
     const nG = new Set(pass.map(r => r.gi)).size;
     $('trkPvInfo').textContent = pass.length ? `기록 ${pass.length.toLocaleString()}건 · 제품 ${nG}개` : '';
-    if (!pass.length) { box.appendChild(el('p', 'muted', '고른 조건에 맞는 기록이 없습니다. 슬라이서를 줄여 보세요.')); return; }
+    if (!pass.length) { box.appendChild(el('p', 'muted', '고른 조건에 맞는 기록이 없습니다. 필터나 기간을 넓혀 보세요 (유통 채널 역산 판매가는 26년 1~10월 · 기간 「전체」).')); return; }
     const by = S.by, grpCh = by === 'mg' || by === 'pg', sk = r => { const g = gm[r.gi], c = grpCh ? r.cg : r.ch; return by === 'mc' || by === 'mg' ? g.mk + ' · ' + c : by === 'm' ? g.mk : by === 'pc' || by === 'pg' ? `${g.mk} ${g.br} ${g.vn} · ${c}` : `${g.mk} ${g.br} ${g.vn}`; };
     // 채널 묶음으로 볼 때: 한 제품·입수·날짜는 묶음 안 세부 채널 중 가장 싼 값 하나 (같은 상품이 로켓배송·로켓프레시에 겹쳐 두 번 세이지 않게)
     let use = pass;
@@ -2850,6 +2851,8 @@ html, body { height: auto; }
     const k = b.closest('.ps').dataset.k, v = b.dataset.v;
     trkPvSet(S => { const a = new Set(S.f[k] || []); a.has(v) ? a.delete(v) : a.add(v); if (a.size) S.f[k] = [...a]; else delete S.f[k]; });
   });
+  $('trkPvBar').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.pf')) return; if (d.open) { TRK.pvOpen = d.dataset.k; for (const x of $('trkPvBar').querySelectorAll('details.pf[open]')) if (x !== d) x.open = false; } else if (TRK.pvOpen === d.dataset.k) TRK.pvOpen = null; }, true);
+  document.addEventListener('click', e => { if (!TRK.pvOpen || e.target.closest('#trkPvBar')) return; TRK.pvOpen = null; for (const x of $('trkPvBar').querySelectorAll('details.pf[open]')) x.open = false; });
   $('trkPvBar').addEventListener('input', e => {
     const t = e.target; if (!t.classList.contains('psq') || !TRK.pvm) return;
     const k = t.closest('.ps').dataset.k; TRK.pvm.q[k] = t.value;
@@ -2862,8 +2865,8 @@ html, body { height: auto; }
   $('trkPvClr').addEventListener('click', () => trkPvSet(S => { S.f = {}; }));
   $('trkPvFold').addEventListener('click', () => trkPvSet(S => { S.fold = !S.fold; }));
   function trkViewApply() {
-    const pv = TRK.view === 'pv';
-    $('trkPv').hidden = !pv; $('trkView').hidden = pv; $('trkLay').hidden = pv;
+    const pv = TRK.view === 'pv', st = TRK.view === 'stat';   /* 12/11 사용자: 요청·수정 삭제, 추적 현황은 위에서 빼고 별도 보기로 */
+    $('trkPv').hidden = !pv; $('trkView').hidden = pv || st; $('trkLay').hidden = pv || st; $('trkStat').hidden = !st; if (st) $('trkStat').open = true;
     for (const b of document.querySelectorAll('#trkViewSeg .btn')) b.setAttribute('aria-pressed', String(b.dataset.view === (TRK.view || 'prod')));
     if (pv) trkPvRender();
   }
