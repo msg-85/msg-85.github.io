@@ -7753,7 +7753,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
 
   // ---------- 가격 추적 · 프로모션 결과 점검 (12/11 사용자: 로드맵 1~4단계, 쿠팡 먼저): price-data promo/<ch>.json (claude-discord/promo/mk-coupang.ts) ----------
   // 1 계획 대비 실적(판매가 · 판매량 · 달성률 · 상승 효과 · 행사 후 반동) 2 경쟁사 가격(가격 추적 로켓배송, 같은 품목군) 3 인사이트(할인율 구간 · 가격 지수 · 대분류 · 공헌이익) 4 이 화면
-  const PM_CH = [['coupang', '쿠팡'], ['emart', '이마트'], ['lotte', '롯데마트'], ['nh', '농협'], ['mega', '메가마트'], ['kims', '킴스클럽'], ['gssm', 'GS슈퍼'], ['lsm', '롯데슈퍼'], ['every', '이마트에브리']];   /* 12/11 사용자: 이마트부터 채널 하나씩 추가 (유통 = 셀인 기준) */
+  const PM_CH = [['coupang', '쿠팡'], ['emart', '이마트'], ['lotte', '롯데마트'], ['nh', '농협'], ['mega', '메가마트'], ['kims', '킴스클럽'], ['gssm', 'GS슈퍼'], ['lsm', '롯데슈퍼'], ['every', '이마트에브리'], ['seowon', '서원유통'], ['hex', '익스프레스'], ['costco', '코스트코'], ['traders', '트레이더스'], ['vic', 'VIC'], ['cu', 'CU'], ['gs25', 'GS25'], ['seven', '세븐일레븐'], ['e24', '이마트24']];   /* 12/11 사용자: 이마트부터 채널 하나씩 추가 (유통 = 셀인 기준) */
   const PM = { data: null, key: 'coupang', cache: {}, view: 'ana', from: '', to: '', m: '', ev: '', cl: '', band: '', q: '', unit: false, sort: 'lift', desc: true, pg: 1 };
   const pmN = v => v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString('ko-KR');
   const pmP = (v, sign) => v == null || !isFinite(v) ? '–' : (sign && v > 0 ? '+' : '') + (v * 100).toFixed(0) + '%';
