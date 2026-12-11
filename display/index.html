@@ -729,14 +729,15 @@ function addStoreModal() {
 // ───────── 관리 (마스터) : 직접입력 정리 ─────────
 // ───────── 품목 마스터 (12/10 사용자: 진열 사진 대조용 전사 품목 — 목록 · 수기 등록 · 사진 URL/없음 · 엑셀(CSV) 내려받기/올리기) ─────────
 // 데이터 catalog-master.json {updated, rows[{id, cat1, cat2, maker, sku, flavor, size, pack, photo(URL | '없음' | ''), judge, pname, st, src, at, by}]}
-const CM = { q: '', c1: [], ph: [], st: [], n: 100, edit: null };
+const CM = { q: '', c1: [], ph: [], st: [], fx: [], n: 100, edit: null, pend: {} };   // 12/11 사용자: 수정 필요 체크 + 메모 → 저장 → 「점검해줘」 하면 Claude가 체크된 것만 다시 확인 (fix · fixNote · rv)
+const cmFx = r => r.fix ? '수정 필요' : (r.rv ? '점검 완료' : '');
 const CM_F = [['cat1', '대분류'], ['cat2', '소분류'], ['maker', '제조사'], ['sku', '제품'], ['flavor', '맛'], ['size', '용량'], ['pack', '포장']];
 const cmPh = r => !r.photo || r.photo === '없음' ? '사진 없음' : (r.judge || '사진 있음');
 let CMD = null;
 async function cmLoad(force) { if (CMD && !force) return; CMD = (await Store.get('catalog-master.json')).data || { rows: [] }; }
 function cmCsv(rows) {
-  const H = ['id', ...CM_F.map(f => f[1]), '사진(URL 또는 없음)', '사진 판정', '상태', '출처'], q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  return '\ufeff' + [H, ...rows.map(r => [r.id, ...CM_F.map(f => r[f[0]] || ''), r.photo || '', r.judge || '', r.st || '', r.src || ''])].map(l => l.map(q).join(',')).join('\r\n');
+  const H = ['id', ...CM_F.map(f => f[1]), '사진(URL 또는 없음)', '사진 판정', '상태', '출처', '수정 필요', '수정 메모', '점검 결과'], q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return '\ufeff' + [H, ...rows.map(r => [r.id, ...CM_F.map(f => r[f[0]] || ''), r.photo || '', r.judge || '', r.st || '', r.src || '', r.fix ? 'O' : '', r.fixNote || '', r.rv || ''])].map(l => l.map(q).join(',')).join('\r\n');
 }
 function cmParse(text) {   // CSV(엑셀 저장) 또는 엑셀에서 복사한 표(탭)
   text = text.replace(/^\ufeff/, ''); const tab = text.split('\n')[0].includes('\t'), out = []; let row = [], cell = '', inq = false;
@@ -750,21 +751,22 @@ async function renderCat() {
   const main = $('#main'); main.innerHTML = '<div class="card empty">불러오는 중…</div>';
   try { await cmLoad(); } catch (e) { main.innerHTML = `<div class="card empty">품목 마스터를 불러오지 못했어요. ${esc(e.message)}</div>`; return; }
   const R = CMD.rows, can = S.role === 'master' && !S.share, ql = CM.q.trim().toLowerCase();
-  const pass = (r, skip) => (skip === 'c1' || !CM.c1.length || CM.c1.includes(r.cat1)) && (skip === 'ph' || !CM.ph.length || CM.ph.includes(cmPh(r))) && (skip === 'st' || !CM.st.length || CM.st.includes(r.st || '')) && (!ql || [r.maker, r.sku, r.flavor, r.size, r.cat2, r.pname].join(' ').toLowerCase().includes(ql));
+  const pass = (r, skip) => (skip === 'c1' || !CM.c1.length || CM.c1.includes(r.cat1)) && (skip === 'ph' || !CM.ph.length || CM.ph.includes(cmPh(r))) && (skip === 'st' || !CM.st.length || CM.st.includes(r.st || '')) && (skip === 'fx' || !CM.fx.length || CM.fx.includes(cmFx(r))) && (!ql || [r.maker, r.sku, r.flavor, r.size, r.cat2, r.pname].join(' ').toLowerCase().includes(ql));
   const list = R.filter(r => pass(r)), noPh = R.filter(r => cmPh(r) === '사진 없음').length;
   const opts = (skip, f) => [...new Set(R.filter(r => pass(r, skip)).map(f))].sort((a, b) => String(a).localeCompare(String(b), 'ko')).map(v => ({ v, l: v || '(없음)' }));
   main.innerHTML = `<div class="banner" style="margin-bottom:10px;background:#fff4e5;color:#8a4b00;border:1px solid #ffd8a8">⚠ 사진이 없는 품목은 진열 사진에서 인식이 안 될 수 있어요 (지금 ${noPh}개). 확인된 사진 주소를 넣거나, 정말 없으면 「없음」으로 두세요.</div>
     <div class="card"><div class="bar" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">품목 마스터 <span class="muted">${list.length.toLocaleString()} / ${R.length.toLocaleString()}개</span></h2><div class="sp"></div>
       <input type="search" id="cmQ" placeholder="찾기 (제조사 · 제품 · 맛 · 용량)" value="${esc(CM.q)}" style="min-width:220px">
-      ${can ? '<button class="btn primary" id="cmAdd">+ 품목 등록</button>' : ''}<button class="btn ghost" id="cmDl">⬇ 엑셀(CSV) 받기</button>${can ? '<label class="btn ghost" style="cursor:pointer">⬆ 엑셀(CSV) 올리기<input type="file" id="cmUp" accept=".csv,.txt,.tsv" hidden></label>' : ''}</div>
+      ${can ? `<button class="btn primary" id="cmFxSave"${Object.keys(CM.pend).length ? '' : ' disabled'}>체크 저장${Object.keys(CM.pend).length ? ' (' + Object.keys(CM.pend).length + ')' : ''}</button><button class="btn primary" id="cmAdd">+ 품목 등록</button>` : ''}<button class="btn ghost" id="cmDl">⬇ 엑셀(CSV) 받기</button>${can ? '<label class="btn ghost" style="cursor:pointer">⬆ 엑셀(CSV) 올리기<input type="file" id="cmUp" accept=".csv,.txt,.tsv" hidden></label>' : ''}</div>
       <div class="pills" id="cmPills" style="margin:8px 0"></div><div id="cmForm"></div>
-      <table class="tbl"><thead><tr><th style="width:64px">사진</th><th>대분류</th><th>소분류</th><th>제조사</th><th>제품</th><th>맛</th><th>용량</th><th>사진 판정</th><th>상태</th>${can ? '<th></th>' : ''}</tr></thead><tbody>
+      <table class="tbl"><thead><tr><th style="width:64px">사진</th><th>대분류</th><th>소분류</th><th>제조사</th><th>제품</th><th>맛</th><th>용량</th><th>사진 판정</th><th>상태</th><th style="min-width:170px">수정 필요 · 메모</th>${can ? '<th></th>' : ''}</tr></thead><tbody>
       ${list.slice(0, CM.n).map(r => `<tr data-cid="${esc(r.id)}"><td>${r.photo && r.photo !== '없음' ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" loading="lazy" referrerpolicy="no-referrer" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff"></a>` : '<span class="muted">없음</span>'}</td>
-        <td>${esc(r.cat1)}</td><td>${esc(r.cat2)}</td><td>${esc(r.maker)}</td><td>${esc(r.sku)}${r.pname && r.pname !== r.sku ? `<div class="muted" style="font-size:11.5px">${esc(r.pname)}</div>` : ''}</td><td>${esc(r.flavor)}</td><td>${esc(r.size)}</td><td>${esc(cmPh(r))}</td><td>${esc(r.st || '')}${r.src ? `<div class="muted" style="font-size:11px">${esc(r.src)}</div>` : ''}</td>${can ? `<td><button class="btn ghost" data-ce="${esc(r.id)}">수정</button></td>` : ''}</tr>`).join('')}</tbody></table>
+        <td>${esc(r.cat1)}</td><td>${esc(r.cat2)}</td><td>${esc(r.maker)}</td><td>${esc(r.sku)}${r.pname && r.pname !== r.sku ? `<div class="muted" style="font-size:11.5px">${esc(r.pname)}</div>` : ''}</td><td>${esc(r.flavor)}</td><td>${esc(r.size)}</td><td>${esc(cmPh(r))}</td><td>${esc(r.st || '')}${r.src ? `<div class="muted" style="font-size:11px">${esc(r.src)}</div>` : ''}</td><td>${(() => { const p = CM.pend[r.id], f = p ? p.fix : !!r.fix, n = p ? p.note : (r.fixNote || ''); return can ? `<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-fx="${esc(r.id)}"${f ? ' checked' : ''}> 수정 필요</label>${f ? `<input data-fxn="${esc(r.id)}" value="${esc(n)}" placeholder="틀린 점 · 바꿀 내용" style="width:100%;margin-top:4px;font-size:12px">` : ''}` : (f ? `<b style="color:var(--red)">수정 필요</b><div style="font-size:12px">${esc(n)}</div>` : ''); })()}${r.rv ? `<div class="muted" style="font-size:11.5px;margin-top:4px">점검: ${esc(r.rv)}</div>` : ''}</td>${can ? `<td><button class="btn ghost" data-ce="${esc(r.id)}">수정</button></td>` : ''}</tr>`).join('')}</tbody></table>
       ${list.length > CM.n ? `<div style="text-align:center;margin-top:10px"><button class="btn ghost" id="cmMore">더 보기 (${(list.length - CM.n).toLocaleString()}개 남음)</button></div>` : ''}</div>`;
   const ph = $('#cmPills');
   pill(ph, { key: 'cmc1', label: '대분류', options: opts('c1', r => r.cat1), sel: () => CM.c1, onChange: v => { CM.c1 = v; CM.n = 100; renderCat(); } });
   pill(ph, { key: 'cmph', label: '사진', options: opts('ph', cmPh), sel: () => CM.ph, onChange: v => { CM.ph = v; CM.n = 100; renderCat(); } });
+  pill(ph, { key: 'cmfx', label: '수정 필요', options: opts('fx', cmFx), sel: () => CM.fx, onChange: v => { CM.fx = v; CM.n = 100; renderCat(); } });
   pill(ph, { key: 'cmst', label: '상태', options: opts('st', r => r.st || ''), sel: () => CM.st, onChange: v => { CM.st = v; CM.n = 100; renderCat(); } });
   let qt; $('#cmQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { CM.q = e.target.value; CM.n = 100; renderCat().then(() => { const i = $('#cmQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 350); };
   if ($('#cmMore')) $('#cmMore').onclick = () => { CM.n += 200; renderCat(); };
@@ -782,6 +784,13 @@ async function renderCat() {
         toast('저장했어요'); renderCat(); } catch (e) { toast(e.message); $('#cmSave').disabled = false; } };
     if ($('#cmDel')) $('#cmDel').onclick = async () => { if (!confirm('이 품목을 마스터에서 지울까요?')) return; try { CMD = await update('catalog-master.json', d => { d.rows = d.rows.filter(y => y.id !== r.id); d.updated = new Date().toISOString(); return d; }, { rows: [] }); toast('지웠어요'); renderCat(); } catch (e) { toast(e.message); } };
     $('#cmForm').scrollIntoView({ block: 'nearest' }); };
+  const fxBtn = () => { const b = $('#cmFxSave'), k = Object.keys(CM.pend).length; if (b) { b.disabled = !k; b.textContent = '체크 저장' + (k ? ' (' + k + ')' : ''); } };
+  const fxSet = (id, ch) => { const r = R.find(x => x.id === id) || {}; const cur = CM.pend[id] || { fix: !!r.fix, note: r.fixNote || '' }; Object.assign(cur, ch); if (cur.fix === !!r.fix && cur.note === (r.fixNote || '')) delete CM.pend[id]; else CM.pend[id] = cur; fxBtn(); };
+  main.querySelectorAll('[data-fx]').forEach(c => c.onchange = () => { fxSet(c.dataset.fx, { fix: c.checked }); renderCat(); });
+  main.querySelectorAll('[data-fxn]').forEach(i => i.oninput = () => fxSet(i.dataset.fxn, { note: i.value.trim() }));
+  $('#cmFxSave').onclick = async () => { const P = CM.pend, ids = Object.keys(P); if (!ids.length) return; $('#cmFxSave').disabled = true;
+    try { CMD = await update('catalog-master.json', d => { d.rows = d.rows || []; for (const id of ids) { const x = d.rows.find(y => y.id === id); if (!x) continue; if (P[id].fix) { x.fix = true; x.fixNote = P[id].note || ''; x.fixAt = today(); delete x.rv; } else { delete x.fix; delete x.fixNote; delete x.fixAt; } } d.updated = new Date().toISOString(); return d; }, { rows: [] });
+      CM.pend = {}; toast(`저장했어요 (${ids.length}개) — 창구에 「점검해줘」라고 남겨 주세요`, 4000); renderCat(); } catch (e) { toast(e.message); fxBtn(); } };
   $('#cmAdd').onclick = () => form({});
   main.querySelectorAll('[data-ce]').forEach(b => b.onclick = () => form(R.find(x => x.id === b.dataset.ce) || {}));
   $('#cmUp').onchange = async e => { const f = e.target.files[0]; if (!f) return; const rows = cmParse(await f.text()); e.target.value = '';
