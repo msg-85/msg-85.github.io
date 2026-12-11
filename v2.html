@@ -7452,7 +7452,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   document.addEventListener('click', e => { if (LIBMODE !== 'sio' || !SIO.dd2 || e.target.closest('[data-siodd2]')) return; SIO.dd2 = false; const d = document.querySelector('[data-siodd2]'); if (d) d.open = false; });
   $('libBody').addEventListener('toggle', e => { if (LIBMODE === 'sio' && e.target.matches && e.target.matches('[data-siodd]')) SIO.dd = e.target.open; if (LIBMODE === 'sio' && e.target.matches && e.target.matches('[data-siodd2]')) SIO.dd2 = e.target.open; if (LIBMODE === 'sio' && e.target.matches && e.target.matches('[data-sioddp]')) SIO.ddp = e.target.open ? e.target.dataset.sioddp : (SIO.ddp === e.target.dataset.sioddp ? '' : SIO.ddp); }, true);
   // ---------- 기타 · 자폭 (12/11 사용자): 온라인 데이터 + 워크스페이스 + GitHub 저장소 전부 삭제. 본체 PC(작업 폴더 · 바탕화면 백업)는 안 지움 ----------
-  // 조건: price-data backup/last.json 이 24시간 안 · 비밀번호(PBKDF2 값만 보관, 원문 없음) · 「전부 삭제」 입력 → price-data Actions nuke.yml 실행 (숨긴 열쇠 NUKE_TOKEN · SUPABASE_DB_URL 로만 삭제)
+  // 조건: price-data backup/last.json 이 24시간 안 · 비밀번호(PBKDF2 값만 보관, 원문 없음) · 「전부 삭제」 입력 → price-data Actions nuke.yml 실행 (숨긴 열쇠 NUKE_TOKEN · SUPABASE_SECRET 로만 삭제)
   const NK = {"salt":"0a9ad0989a16508412fa3ead752b2030","hash":"f2ad0da0f38763b7827b766af3fabb860d608c6f9980fca501ba051416419007","it":300000};
   const nkHex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   async function nkCheck(pw) { const salt = new Uint8Array(NK.salt.match(/../g).map(h => parseInt(h, 16))); const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return nkHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: NK.it, hash: 'SHA-256' }, key, 256)) === NK.hash; }
@@ -7461,12 +7461,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     let bk = null, wf = false, sec = null;
     try { const r = await api('/contents/backup/last.json', { accept: 'application/vnd.github.raw+json' }); bk = JSON.parse(await r.text()); } catch (e) {}
     try { await api('/contents/.github/workflows/nuke.yml'); wf = true; } catch (e) {}
-    try { const r = await api('/actions/secrets'); const j = await r.json(); const ns = (j.secrets || []).map(s => s.name); sec = ns.includes('NUKE_TOKEN') && ns.includes('SUPABASE_DB_URL'); } catch (e) { sec = null; }
+    try { const r = await api('/actions/secrets'); const j = await r.json(); const ns = (j.secrets || []).map(s => s.name); sec = ns.includes('NUKE_TOKEN') && ns.includes('SUPABASE_SECRET'); } catch (e) { sec = null; }
     const age = bk ? (Date.now() - Date.parse(bk.at)) / 36e5 : null, okB = age != null && age < 24, ready = okB && wf && sec !== false;
     const row = (ok, t, d) => `<li style="margin:4px 0">${ok === true ? '✅' : ok === false ? '❌' : '❔'} <b>${t}</b> <span class="muted">${d}</span></li>`;
     B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px;color:#c9302c">자폭 (전부 삭제)</h2></div>
       <div class="pm-ins" style="border:1px solid rgba(255,59,48,.35)"><p style="margin:0 0 8px">누르면 <b>온라인 데이터(Supabase 캘린더 · 체크 표) + 워크스페이스 화면 + GitHub 저장소 전부(price-data · msg-85.github.io · share · share-requests)</b>가 지워져요. <b>되돌릴 수 없어요.</b> 본체 PC의 작업 폴더와 바탕화면 「Claude 백업」은 남아요 — 그걸로 다시 세워요.</p>
-      <ul style="list-style:none;padding:0;margin:0">${row(okB, '최근 백업 24시간 안', bk ? `${String(bk.stamp || bk.at)} · ${age.toFixed(1)}시간 전 · ${bk.sizeGB || '?'}GB` : '백업 기록 없음 — 본체에 「백업해줘」')}${row(wf, '삭제 자동 작업', wf ? '준비됨' : '없음')}${row(sec, '삭제용 숨긴 열쇠 (NUKE_TOKEN · SUPABASE_DB_URL)', sec === true ? '들어 있음' : sec === false ? '아직 없음 — 설정 안내 받기' : '확인 권한 없음 (실행 때 확인)')}</ul></div>
+      <ul style="list-style:none;padding:0;margin:0">${row(okB, '최근 백업 24시간 안', bk ? `${String(bk.stamp || bk.at)} · ${age.toFixed(1)}시간 전 · ${bk.sizeGB || '?'}GB` : '백업 기록 없음 — 본체에 「백업해줘」')}${row(wf, '삭제 자동 작업', wf ? '준비됨' : '없음')}${row(sec, '삭제용 숨긴 열쇠 (NUKE_TOKEN · SUPABASE_SECRET)', sec === true ? '들어 있음' : sec === false ? '아직 없음 — 설정 안내 받기' : '확인 권한 없음 (실행 때 확인)')}</ul></div>
       <p><button class="btn" type="button" data-nuke="1" style="background:#ff3b30;color:#fff"${ready ? '' : ' disabled'}>자폭</button> <span class="muted sm">${ready ? '누르면 비밀번호를 물어봐요.' : '위 조건이 모두 ✅이어야 눌려요.'}</span></p><p id="nkMsg" class="muted"></p>`;
   }
   $('libBody').addEventListener('click', async e => {
