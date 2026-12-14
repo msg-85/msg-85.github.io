@@ -2774,7 +2774,7 @@ html, body { height: auto; }
     const hm = TRK.hmeta || new Map(), ok = v => v && v !== '0' && v !== '#N/A' ? v : '(없음)';
     const MKA = { '일동후디스': '일동', '매일유업': '매일', '서울우유': '서울', '동원F&B': '동원', '라라스튓': '라라스윗' };   // 같은 회사 다른 표기 → 하나로
     const mkOf = g => { const m = String(g.brand.maker || '').replace(/\s*\(자사\)$/, '').trim(); return MKA[m] || m || (g.brand.name === '루비락' ? '루비락' : '(업체 미지정)'); };
-    const gm = TRK.groups.map(g => { const it = hm.get(g.id) || {}; return { mk: mkOf(g), br: g.brand.name, vn: g.name, grp: g.brand.group || '(없음)', mid: ok(it.mid), sub: g.sub || (it.sub ? ok(it.sub) : (String(g.name).match(/\d단계/) || ['(없음)'])[0]), form: g.form || '(없음)', per: g.per || 1 }; });   // 자동 수집 기본 품목은 분류표가 없어 단계만 이름에서
+    const gm = TRK.groups.map(g => { const it = hm.get(g.id) || {}; return { mk: mkOf(g), br: g.brand.name, vn: g.name, grp: g.brand.group || '(없음)', mid: ok(it.mid) !== '(없음)' ? ok(it.mid) : ok(g.brand.mid), sub: g.sub || (it.sub ? ok(it.sub) : (String(g.name).match(/\d단계/) || ['(없음)'])[0]), form: g.form || '(없음)', per: g.per || 1 }; });   // 자동 수집 기본 품목은 분류표가 없어 단계만 이름에서
     const keyOf = new Map(), recs = [];
     TRK.groups.forEach((g, gi) => {
       const x = TRK.idx[g.id]; if (!x) return;
@@ -2832,11 +2832,19 @@ html, body { height: auto; }
     let use = pass;
     if (by !== 'mc' && by !== 'pc') { const mm = new Map(); for (const r of pass) { const k = r.gi + '|' + r.q + '|' + r.d + '|' + (grpCh ? r.cg : ''); const o = mm.get(k); if (!o || r.u < o.u) mm.set(k, r); } use = [...mm.values()]; }
     const bk = d => S.step === 'm' ? d.slice(0, 7) : S.step === 'w' ? pvWeek(d) : d;
-    const agg = new Map(), xs = new Set(), own = new Map();
+    // 12/14 사용자: 소분류(0단계 · 1단계 …)를 여러 개 고르면 소분류마다 선을 따로 (섞어서 평균 X), 세부 채널로 볼 때는 그 세부 채널의 그날 최저가
+    const subSplit = (by === 'm' || by === 'mg' || by === 'mc') && new Set(use.map(r => gm[r.gi].sub)).size > 1, minMode = by === 'mc' || by === 'pc';
+    const sk2 = r => subSplit ? sk(r) + ' · ' + gm[r.gi].sub : sk(r);
+    const dayV = new Map(), own = new Map();
     for (const r of use) {
-      const s = sk(r), x = bk(r.d); xs.add(x);
-      let m = agg.get(s); if (!m) { m = new Map(); agg.set(s, m); own.set(s, gm[r.gi].mk === '남양'); }
-      const a = m.get(x); if (a) { a[0] += r.u; a[1]++; } else m.set(x, [r.u, 1]);
+      const s = sk2(r), k = s + '\t' + r.d; if (!own.has(s)) own.set(s, gm[r.gi].mk === '남양');
+      const a = dayV.get(k); if (!a) dayV.set(k, [r.u, 1]); else if (minMode) a[0] = Math.min(a[0], r.u); else { a[0] += r.u; a[1]++; }
+    }
+    const agg = new Map(), xs = new Set();
+    for (const [k, a] of dayV) {
+      const [s, d] = k.split('\t'), x = bk(d), v = minMode ? a[0] : a[0] / a[1]; xs.add(x);
+      let m = agg.get(s); if (!m) { m = new Map(); agg.set(s, m); }
+      const b = m.get(x); if (b) { b[0] += v; b[1]++; } else m.set(x, [v, 1]);
     }
     const X = [...xs].sort(), MAXS = 12;
     const names = [...agg.keys()].sort((a, b) => own.get(b) - own.get(a) || agg.get(b).size - agg.get(a).size || a.localeCompare(b, 'ko'));
@@ -2847,7 +2855,7 @@ html, body { height: auto; }
     const sel = PV_DIMS.filter(([k]) => F[k]).map(([k]) => { const a = [...F[k]]; return a.length > 2 ? `${a[0]} 외 ${a.length - 1}` : a.join('·'); });
     const byT = { mg: '업체·채널별', mc: '업체·세부 채널별', m: '업체별', pg: '제품·채널별', pc: '제품·세부 채널별', p: '제품별' }[by];
     const cw = box.clientWidth || 800;
-    box.appendChild(chart({ w: Math.max(560, Math.round(cw * 240 / 340)), type: 'line', zero: false, unit: '원', x: X.map(lab), series, title: `${sel.join(' · ') || '전체'} — ${byT} 평균 개당 단가`, note: notes.join(' · ') }));
+    box.appendChild(chart({ w: Math.max(560, Math.round(cw * 240 / 340)), type: 'line', zero: false, unit: '원', x: X.map(lab), series, title: `${sel.join(' · ') || '전체'} — ${byT}${subSplit ? ' · 소분류별' : ''} ${minMode ? '최저' : '평균'} 개당 단가`, note: notes.join(' · ') }));
   }
   function trkPvSet(fn) { fn(TRK.pvs); trkSave(); trkPvRender(); }
   $('trkPvBar').addEventListener('click', e => {
