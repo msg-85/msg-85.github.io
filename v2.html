@@ -378,6 +378,12 @@ td.num { text-align: right; font-family: var(--mono); }
 .psb button.on { background: var(--out); border-color: var(--out); color: #fff; font-weight: 600; }
 .psb button.off { opacity: .38; }
 .psb button.drag { background: var(--out); border-color: var(--out); color: #fff; opacity: .75; }
+/* 12/14 가격 추적 필터: 이름 = 하나만, ☐ 체크 후 「선택」 = 여러 개 */
+.psb button .ck { display: inline-block; margin-right: 4px; padding: 0 2px; opacity: .7; }
+.psb button .ck:hover { opacity: 1; }
+.psb button.pend { box-shadow: inset 0 0 0 2px var(--out); }
+.pfgo { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; }
+.pfgo .muted { flex: 1; }
 .psb button { user-select: none; }
 .psb .more { font-size: 12px; color: var(--muted); padding: 1px 4px; }
 .pmore > summary { cursor: pointer; font-size: 13px; color: var(--muted); }
@@ -2788,11 +2794,11 @@ html, body { height: auto; }
   }
   const pvWeek = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); };
   function pvBoxHtml(k, name, F, avail) {
-    const M = TRK.pvm, f = F[k], q = (M.q[k] || '').toLowerCase();
+    const M = TRK.pvm, f = F[k], q = (M.q[k] || '').toLowerCase(), pd = TRK.pvPend && TRK.pvPend.k === k ? TRK.pvPend.s : null;   /* 12/14 사용자: 누르면 하나만, 여러 개는 열어서 ☐ 체크 → 「선택」 */
     let vs = M.vals[k]; if (q) vs = vs.filter(v => v.toLowerCase().includes(q));
     if (M.vals[k].length > 30) vs = vs.slice().sort((a, b) => (f && f.has(b) ? 1 : 0) - (f && f.has(a) ? 1 : 0) || avail[k].has(b) - avail[k].has(a));   // 고른 것, 기록 있는 것 먼저
     const lab = f ? (f.size === 1 ? [...f][0] : f.size + '개') : '전체';   /* 12/11 사용자: 슬라이서 → 필터 (드롭다운) */
-    return `<details class="ps pf" data-k="${k}"${TRK.pvOpen === k ? ' open' : ''}><summary><span class="pk">${esc(name)}</span> <b>${esc(lab)}</b> ▾</summary><div class="pfp"><div class="psh"><span class="muted">${f ? f.size + '개 선택' : '전체'}</span>${M.vals[k].length > 30 ? `<input type="search" class="psq" placeholder="찾기 (${M.vals[k].length})" value="${esc(M.q[k] || '')}">` : ''}${f ? `<button type="button" class="psx" data-clr="${k}" title="이 슬라이서 해제">✕</button>` : ''}</div><div class="psb">${vs.map(v => `<button type="button" data-v="${esc(v)}" class="${f && f.has(v) ? 'on' : ''}${avail[k].has(v) ? '' : ' off'}" title="${esc(v)}">${esc(v)}</button>`).join('')}</div></div></details>`;
+    return `<details class="ps pf" data-k="${k}"${TRK.pvOpen === k ? ' open' : ''}><summary><span class="pk">${esc(name)}</span> <b>${esc(lab)}</b> ▾</summary><div class="pfp"><div class="psh"><span class="muted">${f ? f.size + '개 선택' : '전체'}</span>${M.vals[k].length > 30 ? `<input type="search" class="psq" placeholder="찾기 (${M.vals[k].length})" value="${esc(M.q[k] || '')}">` : ''}${f ? `<button type="button" class="psx" data-clr="${k}" title="이 슬라이서 해제">✕</button>` : ''}</div>${pd ? `<div class="pfgo"><span class="muted">☑ ${pd.size}개 체크</span><button type="button" class="btn small" data-apply="${k}">선택</button></div>` : ''}<div class="psb">${vs.map(v => { const ck = pd ? pd.has(v) : !!(f && f.has(v)); return `<button type="button" data-v="${esc(v)}" class="${f && f.has(v) ? 'on' : ''}${pd && pd.has(v) ? ' pend' : ''}${avail[k].has(v) ? '' : ' off'}" title="${esc(v)} — 누르면 이것만 · 왼쪽 ☐ 체크 후 「선택」은 여러 개"><span class="ck" data-ck="1">${ck ? '☑' : '☐'}</span>${esc(v)}</button>`; }).join('')}</div></div></details>`;
   }
   function trkPvRender() {
     if (!TRK.cfg || $('trkPv').hidden) return;
@@ -2846,13 +2852,19 @@ html, body { height: auto; }
   function trkPvSet(fn) { fn(TRK.pvs); trkSave(); trkPvRender(); }
   $('trkPvBar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !TRK.pvs) return;
-    if (b.dataset.clr) return trkPvSet(S => { delete S.f[b.dataset.clr]; });
+    const pvClose = () => { TRK.pvPend = null; TRK.pvOpen = null; };
+    if (b.dataset.clr) { TRK.pvPend = null; return trkPvSet(S => { delete S.f[b.dataset.clr]; }); }
+    if (b.dataset.apply) { const k = b.dataset.apply, a = TRK.pvPend && TRK.pvPend.k === k ? [...TRK.pvPend.s] : null; pvClose(); return trkPvSet(S => { if (a && a.length) S.f[k] = a; else if (a) delete S.f[k]; }); }
     if (b.dataset.v == null) return;
     const k = b.closest('.ps').dataset.k, v = b.dataset.v;
-    trkPvSet(S => { const a = new Set(S.f[k] || []); a.has(v) ? a.delete(v) : a.add(v); if (a.size) S.f[k] = [...a]; else delete S.f[k]; });
+    if (e.target.closest('[data-ck]')) {   /* 체크칸: 바로 적용하지 않고 모아 두기 → 「선택」 */
+      if (!TRK.pvPend || TRK.pvPend.k !== k) TRK.pvPend = { k, s: new Set(TRK.pvs.f[k] || []) };
+      const s = TRK.pvPend.s; s.has(v) ? s.delete(v) : s.add(v); TRK.pvOpen = k; return trkPvRender();
+    }
+    pvClose(); trkPvSet(S => { S.f[k] = [v]; });   /* 이름 누르기 = 이것만 */
   });
-  $('trkPvBar').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.pf')) return; if (d.open) { TRK.pvOpen = d.dataset.k; for (const x of $('trkPvBar').querySelectorAll('details.pf[open]')) if (x !== d) x.open = false; } else if (TRK.pvOpen === d.dataset.k) TRK.pvOpen = null; }, true);
-  document.addEventListener('click', e => { if (!TRK.pvOpen || e.target.closest('#trkPvBar')) return; TRK.pvOpen = null; for (const x of $('trkPvBar').querySelectorAll('details.pf[open]')) x.open = false; });
+  $('trkPvBar').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.pf')) return; if (d.open) { TRK.pvOpen = d.dataset.k; for (const x of $('trkPvBar').querySelectorAll('details.pf[open]')) if (x !== d) x.open = false; } else if (TRK.pvOpen === d.dataset.k) { TRK.pvOpen = null; if (TRK.pvPend && TRK.pvPend.k === d.dataset.k) { TRK.pvPend = null; trkPvRender(); } } }, true);
+  document.addEventListener('click', e => { if (!TRK.pvOpen || e.target.closest('#trkPvBar')) return; TRK.pvOpen = null; const had = !!TRK.pvPend; TRK.pvPend = null; for (const x of $('trkPvBar').querySelectorAll('details.pf[open]')) x.open = false; if (had) trkPvRender(); });
   $('trkPvBar').addEventListener('input', e => {
     const t = e.target; if (!t.classList.contains('psq') || !TRK.pvm) return;
     const k = t.closest('.ps').dataset.k; TRK.pvm.q[k] = t.value;
