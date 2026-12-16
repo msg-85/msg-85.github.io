@@ -3714,6 +3714,8 @@ html, body { height: auto; }
         const m = buildModel(text, c.extra && c.extra.model);
         if (m.error) throw new Error(m.error);
         if (cut) m.cut = true;
+        const fp = c.extra && c.extra.factors;
+        if (fp) { try { const J = await api('/contents/' + fp.split('/').map(encodeURIComponent).join('/'), { accept: 'application/vnd.github.raw+json' }).then(r => r.json()); if (my !== AS) return; m.fac = facBuild(m, J); } catch (e) { m.facErr = true; } }
         my.model = m; my.s = initState(m, c);
       } catch (e) { if (my === AS) my.error = e.status ? explain(e) : (e.message || String(e)); }
       if (my === AS && cur === c) view(curView);
@@ -3766,7 +3768,7 @@ html, body { height: auto; }
     if (o.jl === '*') s.jl = M.dims.length; else if (o.jl && di(o.jl) >= 0) s.jl = di(o.jl);   // 판정표 단위
     if (typeof o.thr === 'number') s.thr = o.thr;
     if ([1, 1e3, 1e6, 1e8].includes(o.div)) s.div = o.div;
-    if (o.br && typeof o.br === 'object') s.br = { mode: o.br.mode === 'prod' ? 'prod' : 'div', div: String(o.br.div || ''), cat: String(o.br.cat || ''), sub: String(o.br.sub || ''), top: [5, 6, 8, 10, 12, 15].includes(o.br.top) ? o.br.top : 8 };
+    if (o.br && typeof o.br === 'object') s.br = { mode: o.br.mode === 'prod' ? 'prod' : o.br.mode === 'fac' && M.fac ? 'fac' : 'div', fb: String(o.br.fb || ''), fc: String(o.br.fc || ''), div: String(o.br.div || ''), cat: String(o.br.cat || ''), sub: String(o.br.sub || ''), top: [5, 6, 8, 10, 12, 15].includes(o.br.top) ? o.br.top : 8 };
   }
 
   // ---------- numbers ----------
@@ -4041,6 +4043,185 @@ html, body { height: auto; }
     } catch (e) { host.innerHTML = `<p class="err">화면을 그리지 못했습니다: ${esc(e.message)}</p>`; console.error(e); }
   }
 
+  // ---------- 변동사유 (12/16): 비용율 증감 = ASP + 저가 단계 + 고정비 부담 + 채널 내 PMIX + 채널 비중 + 거래조건·편성 ----------
+  // analysis/<name>.json 의 factors 경로에 있는 파일을 씀: rows [채널, 소분류, SKU 코드('' = 신설·단종 묶음), ASP, 저가, 고정비, 조건·편성 (원), 가격자료 1/0]
+  // 원 단위 영향액은 어떤 묶음으로 더해도 되고, ÷ 묶음의 비교 기간 매출 = 그 묶음의 비용율 영향. 나머지(실제 증감 − 합)가 PMIX · 채널 비중.
+  const FAC = [['fA', '① ASP'], ['fT', '② 저가 단계'], ['fF', '② 고정비 부담'], ['fM', '③ PMIX'], ['fW', '채널 비중'], ['fE', '거래조건·편성']];
+  function facBuild(M, J) {
+    const di = re => M.dims.findIndex(d => re.test(d)), ci = di(/^채널$/), si = di(/^소분류$/), ki = di(/^SKU$/);
+    if (ci < 0 || si < 0 || ki < 0) return null;
+    const pi = n => { const [y, p] = n.split('|'), a = M.years.indexOf(y), b = M.periods.indexOf(p); return a >= 0 && b >= 0 ? a * M.nP + b : -1; };
+    const rg = [...J.base, ...J.comp].map(pi); if (rg.some(i => i < 0)) return null;
+    const A = [0, 1, 2, 3].map(() => new Float64Array(M.nL)), P = new Uint8Array(M.nL), by = new Map(), grp = new Map(), S1 = new Float64Array(M.nL), hit = new Uint8Array(M.nL);
+    for (let l = 0; l < M.nL; l++) {
+      const g = M.vals[ci][M.leafDim[ci][l]] + '|' + M.vals[si][M.leafDim[si][l]];
+      by.set(g + '|' + String(M.vals[ki][M.leafDim[ki][l]]).split(' ')[0], l);
+      if (!grp.has(g)) grp.set(g, []); grp.get(g).push(l);
+      for (let i = rg[2]; i <= rg[3]; i++) S1[l] += M.data[((l * M.nY + Math.floor(i / M.nP)) * M.nP + i % M.nP) * NM];
+    }
+    const lumps = []; let miss = 0;
+    for (const r of J.rows) {
+      if (!r[2]) { lumps.push(r); continue; }
+      const l = by.get(r[0] + '|' + r[1] + '|' + r[2]); if (l == null) { miss++; continue; }
+      hit[l] = 1; P[l] = r[7]; for (let k = 0; k < 4; k++) A[k][l] += r[3 + k];
+    }
+    for (const r of lumps) {
+      const ls = (grp.get(r[0] + '|' + r[1]) || []).filter(l => !hit[l] && S1[l] > 0), t = ls.reduce((x, l) => x + S1[l], 0);
+      if (!(t > 0)) { miss++; continue; }
+      for (const l of ls) for (let k = 0; k < 4; k++) A[k][l] += r[3 + k] * S1[l] / t;
+    }
+    return { A, P, ci, si, rg, cause: J.cause || [], miss };
+  }
+  const facOn = () => { const M = AS && AS.model, s = AS && AS.s; return !!(M && M.fac && s.a0 === M.fac.rg[0] && s.a1 === M.fac.rg[1] && s.b0 === M.fac.rg[2] && s.b1 === M.fac.rg[3]); };
+  const facNote = () => AS.model.fac && !facOn() ? `<p class="muted">변동사유(ASP · 행사강도 · PMIX · 거래조건)는 ${esc(AS.model.years[0])} 1~12월 → ${esc(AS.model.years[1])} 1~12월로 볼 때만 나옵니다. 위 기준 · 비교 기간을 1~12월로 맞춰 주세요.</p>` : '';
+  // the factor effects of one group on its own cost rate, kept on the stat object
+  function facOf(st, leaves) {
+    if (st._fx) return st;
+    st._fx = true; st.fw = '';
+    for (const [k] of FAC) st[k] = null;
+    if (!facOn() || !leaves || !(st.S0 > 0) || !(st.S1 > 0) || st.dc == null) return st;
+    const F = AS.model.fac, M = AS.model, T = AS.T, sum = [0, 0, 0, 0], ch = new Map(); let cov = 0;
+    for (const l of leaves) {
+      for (let k = 0; k < 4; k++) sum[k] += F.A[k][l];
+      if (F.P[l]) cov += T[l * NT + NM];
+      const c = M.leafDim[F.ci][l]; let o = ch.get(c); if (!o) ch.set(c, o = [0, 0, 0, 0, 0]);
+      o[0] += T[l * NT]; o[1] += T[l * NT + NM]; o[2] += T[l * NT + 3]; o[3] += T[l * NT + NM + 3]; o[4] += F.A[0][l] + F.A[1][l] + F.A[2][l] + F.A[3][l];
+    }
+    const own = (sum[0] + sum[1] + sum[2] + sum[3]) / st.S1; let mix = 0;
+    if (ch.size === 1) mix = st.dc - own;
+    else for (const o of ch.values()) if (o[0] > 0 && o[1] > 0) mix += (o[3] - o[2] / o[0] * o[1] - o[4]) / st.S1;
+    st.fcov = cov / st.S1;
+    st.fA = cov > 0 ? sum[0] / st.S1 : null; st.fT = cov > 0 ? sum[1] / st.S1 : null; st.fF = sum[2] / st.S1; st.fE = sum[3] / st.S1; st.fM = mix; st.fW = st.dc - own - mix;
+    const big = FAC.map(([k, n]) => [n, st[k]]).filter(x => x[1] != null && x[1] * st.dc > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    st.fw = Math.abs(st.dc) < 5e-4 || !big ? '변화 작음' : big[0].replace(/^[①②③]\s*/, '');
+    return st;
+  }
+  // rows = items of one level; every item's share of the whole change, split by factor (sums to the change exactly)
+  function facRows(gs, st, leaves) {
+    const F = AS.model.fac, pz = puzzle(gs, 'c'), rows = [];
+    for (const r of pz.rows) {
+      const o = { name: r.name, g: r.g, S0: r.S0, S1: r.S1, r0: r.r0, r1: r.r1, tot: r.tot, A: 0, T: 0, F: 0, E: 0, adj: !!r.adj };
+      if (r.g) for (const l of r.g.leaves) { o.A += F.A[0][l]; o.T += F.A[1][l]; o.F += F.A[2][l]; o.E += F.A[3][l]; }
+      for (const k of 'ATFE') o[k] /= st.S1;
+      o.M = o.tot - o.A - o.T - o.F - o.E; rows.push(o);
+    }
+    void leaves;
+    return rows.sort((a, b) => (a.adj - b.adj) || Math.abs(b.tot) - Math.abs(a.tot));
+  }
+  const facShort = s => String(s).replace(/^[A-Za-z]\d*[.)]\s*/, '');
+  // INSIGHT: sentence per factor + table + 원인 1~3 · 전략
+  function facCard(C, t, I) {
+    if (!AS.model.fac) return '';
+    if (!facOn()) return facNote();
+    const M = AS.model, F = M.fac, st = facOf(t.s, t.leaves);
+    if (st.fE == null) return '';
+    const subs = groupsOf(C, t.leaves, F.si), pk = { fA: 0, fT: 1, fF: 2, fE: 3 };
+    const cls = v => sgc(v), B = [];
+    const say = { fA: '판매가가 공장도가 인상을 따라갔는지', fT: '저가 행사 비중이 늘었는지', fF: '매출 변화로 고정비 부담이 바뀐 정도', fM: '채널 안에서 비용율 높은 품목 비중이 바뀐 정도 (신설·단종 포함)', fW: '채널끼리 매출 비중이 바뀐 정도', fE: '위 요인으로 설명되지 않는 DC · 장려금 · 판관비 계획' };
+    for (const [k, n] of FAC) {
+      const v = st[k]; if (v == null) { if (k === 'fA') B.push('<b>① ASP · ② 저가 단계</b>: 비교할 판매가 자료가 없어 거래조건·편성에 들어 있습니다.'); continue; }
+      if (k === 'fW' && Math.abs(v) < 5e-5) continue;
+      let who = '';
+      if (pk[k] != null) {
+        const xs = subs.map(g => [facShort(g.name), g.leaves.reduce((x, l) => x + F.A[pk[k]][l], 0) / st.S1]).filter(x => Math.abs(x[1]) >= 5e-5);
+        const up = xs.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3), dn = xs.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
+        const f = L => L.map(x => `${esc(x[0])} <span class="${cls(x[1])}">${fPP(x[1], 2)}</span>`).join(', ');
+        who = (up.length ? ` 올린 품목: ${f(up)}.` : '') + (dn.length ? ` 내린 품목: ${f(dn)}.` : '');
+      }
+      B.push(`<b>${n}</b> <span class="${cls(v)}">${fPP(v, 2)}</span> <span class="muted">(${say[k]})</span>${who}`);
+    }
+    const rows = facRows(I.subs, st, t.leaves), show = rows.slice(0, 15), rest = rows.slice(15);
+    if (rest.length) { const o = { name: `기타 ${rest.length}개`, S0: 0, S1: 0, r0: null, r1: null, tot: 0, A: 0, T: 0, F: 0, M: 0, E: 0, adj: true }; for (const r of rest) for (const k of ['S0', 'S1', 'tot', 'A', 'T', 'F', 'M', 'E']) o[k] += r[k]; show.push(o); }
+    const td = v => `<td class="n ${cls(v)}">${Math.abs(v) < 5e-6 ? '–' : fPP(v, 2)}</td>`;
+    let h = `<div><h4>🧩 비용율 변동사유 <small class="muted">비용율 ${fP(st.c0)} → ${fP(st.c1)} (${fPP(st.dc, 2)}) · 가격 자료가 있는 매출 ${fP(st.fcov)}</small></h4><ul class="bul">${B.map(b => `<li>${b}</li>`).join('')}</ul>`;
+    h += `<div class="tw"><table class="at"><thead><tr><th class="l">${esc(I.dn)}</th><th>매출 증감</th><th>비용율</th><th>기여 합계</th><th>① ASP</th><th>② 저가 단계</th><th>② 고정비</th><th>③ PMIX·비중</th><th>거래조건·편성</th></tr></thead><tbody>`;
+    for (const r of show) h += `<tr><td class="l">${r.g ? `<a href="#" data-drill="${I.dim}:${r.g.code}">${esc(r.name)}</a>` : esc(r.name)}</td><td class="n ${sg(r.S1 - r.S0)}">${fD(r.S1 - r.S0)}</td><td class="n">${r.r0 == null && r.r1 == null ? '' : `${fP(r.r0)} → ${fP(r.r1)}`}</td>${[r.tot, r.A, r.T, r.F, r.M, r.E].map(td).join('')}</tr>`;
+    const s = k => rows.reduce((x, r) => x + r[k], 0);
+    h += `<tr class="blk"><th class="l">합계</th><td class="n ${sg(st.dS)}">${fD(st.dS)}</td><td class="n">${fP(st.c0)} → ${fP(st.c1)}</td>${['tot', 'A', 'T', 'F', 'M', 'E'].map(k => td(s(k))).join('')}</tr></tbody></table></div>`;
+    const chs = new Set(t.leaves.map(l => M.vals[F.ci][M.leafDim[F.ci][l]])), cs = F.cause.filter(c => chs.has(c.ch));
+    if (cs.length) {
+      let x = `<div class="tw"><table class="at"><thead><tr><th class="l">채널</th><th>순위</th><th class="l">변동 원인</th><th class="l">대상 소분류군</th><th>영향</th><th class="l">주된 요인 (%p)</th><th class="l">27년 운영전략 (추정)</th></tr></thead><tbody>`;
+      for (const c of cs) x += `<tr><td class="l">${c.no === 1 ? `<b>${esc(c.ch)}</b>` : ''}</td><td class="n">${c.no}</td><td class="l">${esc(c.t)}</td><td class="l">${esc(c.sub)}</td><td class="n ${cls(c.v)}">${fPP(c.v / 100, 2)}</td><td class="l">${esc(c.m)}</td><td class="l">${esc(c.st)}</td></tr>${c.no === 3 && cs.find(y => y.ch === c.ch && y.chk && y.chk !== '-') ? `<tr><td></td><td></td><td class="l muted" colspan="5">확인할 점: ${esc(cs.find(y => y.ch === c.ch && y.chk).chk)}</td></tr>` : ''}`;
+      x += '</tbody></table></div>';
+      const nc = new Set(cs.map(c => c.ch)).size;
+      h += `<details${nc === 1 ? ' open' : ''}><summary><b>채널별 변동 원인 1~3 · 27년 운영전략 (${nc}개 채널)</b> <small class="muted">영향 = 그 채널 전체 품목 기준</small></summary>${x}</details>`;
+    }
+    return h + '</div>';
+  }
+  // 브릿지: mode 'fac' — 매출 = 채널(또는 소분류)별, 비용율 = 사유별
+  function facPick(C) {
+    const M = AS.model, D = brDims(M), st = brState(), F = M.fac, has = (d, k, also) => C.sel.some(l => M.leafDim[d][l] === k && (!also || also(l)));
+    let b = st.fb ? M.vals[D.B].indexOf(st.fb) : -1; if (b >= 0 && !has(D.B, b)) b = -1;
+    let c = st.fc ? M.vals[F.ci].indexOf(st.fc) : -1; if (c >= 0 && !has(F.ci, c, l => b < 0 || M.leafDim[D.B][l] === b)) c = -1;
+    return { b, c };
+  }
+  function facSpec(C, q, top) {
+    const M = AS.model, D = brDims(M), F = M.fac;
+    const leaves = C.sel.filter(l => (q.b < 0 || M.leafDim[D.B][l] === q.b) && (q.c < 0 || M.leafDim[F.ci][l] === q.c));
+    if (!leaves.length) return null;
+    const stepDim = q.c >= 0 ? F.si : q.b >= 0 ? F.ci : D.B, gs = groupsOf(C, leaves, stepDim), t = facOf(stat(sumOf(C.T, leaves)), leaves);
+    if (t.fE == null) return null;
+    const rows = facRows(gs, t, leaves);
+    const sales = brTop(gs.map(g => ({ g, name: g.name, d: g.s.dS, S0: g.s.S0, S1: g.s.S1, dM: g.s.dM, c0: g.s.c0, c1: g.s.c1 })).filter(r => Math.abs(r.d) > 0.5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)), top,
+      rest => ({ d: rest.reduce((x, r) => x + r.d, 0), S0: rest.reduce((x, r) => x + r.S0, 0), S1: rest.reduce((x, r) => x + r.S1, 0), dM: rest.reduce((x, r) => x + r.dM, 0), c0: null, c1: null }));
+    sales.sort((a, b) => (!!a.other - !!b.other) || a.d - b.d);
+    const cost = FAC.filter(([k]) => t[k] != null && !(k === 'fW' && Math.abs(t[k]) < 5e-6)).map(([k, n]) => ({ name: n, tot: t[k], rate: 0, mix: 0, r0: null, r1: null }));
+    return { fac: true, name: q.c >= 0 ? M.vals[F.ci][q.c] : q.b >= 0 ? M.vals[D.B][q.b] : '전체', mode: 'fac', step: M.dims[stepDim], stepDim, leaves, key: 'c', t, R0: t.c0, R1: t.c1, sales, cost, rows, pzBy: new Map(), n: gs.length };
+  }
+  function facTable(sp) {
+    const [a, b] = yrs(), by = new Map(sp.rows.map(r => [r.name, r])), used = new Set(), t = sp.t, K = ['A', 'P', 'M', 'E'], val = (r, k) => k === 'P' ? r.T + r.F : r[k], tot = Object.fromEntries(K.map(k => [k, 0])), acc = { ...tot };
+    for (const r of sp.rows) for (const k of K) tot[k] += val(r, k);
+    const rows = sp.sales.map(r => {
+      let v; if (r.other) v = null; else { const x = by.get(r.name); used.add(r.name); v = K.map(k => x ? val(x, k) : 0); K.forEach((k, i) => { acc[k] += v[i]; }); }
+      return [r, v];
+    }).map(([r, v]) => [r.name, fN(r.S0), fN(r.S1), fD(r.d), r.S0 > 0 ? fG(r.d / r.S0) : '', r.other || !fin2(r.c0) || !fin2(r.c1) ? '' : `${fP(r.c0)}→${fP(r.c1)}`, ...(v || K.map(k => tot[k] - acc[k])).map(x => fPP(x, 2))]);
+    rows.push(['합계', fN(t.S0), fN(t.S1), fD(t.dS), fG(t.gS), `${fP(sp.R0)}→${fP(sp.R1)}`, ...K.map(k => fPP(tot[k], 2))]);
+    return { head: [sp.step, `매출 ${a}`, `매출 ${b}`, '증감', '증감률', '비용율', '① ASP', '② 행사강도', '③ PMIX·비중', '거래조건·편성'], rows };
+  }
+  function facSlides(scope) {
+    const M = AS.model, D = brDims(M), st = brState(), C = compute(), q = facPick(C), out = [], add = x => { const sp = facSpec(C, x, st.top); if (sp) out.push(sp); };
+    const present = (d, also) => [...new Set(C.sel.filter(l => !also || also(l)).map(l => M.leafDim[d][l]))].sort((x, y) => String(M.vals[d][x]).localeCompare(String(M.vals[d][y]), 'ko'));
+    if (scope === 'all') { add({ b: -1, c: -1 }); for (const b of present(D.B)) add({ b, c: -1 }); }
+    else if (scope === 'chs') for (const c of present(M.fac.ci, l => q.b < 0 || M.leafDim[D.B][l] === q.b)) add({ b: -1, c });
+    else add(q);
+    return out;
+  }
+  const facSeg = st => `<button type="button" data-brm="fac" aria-pressed="${st.mode === 'fac'}">변동사유 브릿지 <small>(ASP · 행사강도 · PMIX · 거래조건)</small></button>`;
+  function facDraw(C) {
+    const M = AS.model, D = brDims(M), F = M.fac, host = $('vBridge'), st = brState(), q = facPick(C);
+    const present = (d, also) => [...new Set(C.sel.filter(l => !also || also(l)).map(l => M.leafDim[d][l]))].map(k => [k, M.vals[d][k]]).sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'ko'));
+    const opt = (list, v) => `<option value=""${v < 0 ? ' selected' : ''}>전체</option>` + list.map(([k, n]) => `<option value="${esc(n)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    let bar = `<div class="brbar"><div class="seg" role="group" aria-label="브릿지 종류">${facSeg(st)}` +
+      (D.B >= 0 ? `<button type="button" data-brm="div" aria-pressed="false">부문 브릿지</button>` : '') + (D.T >= 0 ? `<button type="button" data-brm="prod" aria-pressed="false">제품 브릿지</button>` : '') + '</div>';
+    if (!facOn()) { host.innerHTML = bar + '</div>' + facNote(); return; }
+    bar += `<label class="f">${esc(M.dims[D.B])}<select data-br="fb">${opt(present(D.B), q.b)}</select></label>`;
+    bar += `<label class="f">채널<select data-br="fc">${opt(present(F.ci, l => q.b < 0 || M.leafDim[D.B][l] === q.b), q.c)}</select></label>`;
+    bar += `<label class="f">항목 수<select data-br="top">${[5, 6, 8, 10, 12, 15].map(n => `<option value="${n}"${n === st.top ? ' selected' : ''}>${n}개 (나머지 기타)</option>`).join('')}</select></label>`;
+    bar += `<label class="f">PPT 범위<select id="brScope"><option value="cur">지금 화면 1장</option><option value="all">전체 + 부문마다 1장</option><option value="chs">${q.b >= 0 ? '이 부문의 ' : ''}채널마다 1장</option></select></label><button type="button" class="btn primary" id="brPpt">PPT 받기</button><span class="muted" id="brInfo"></span></div>`;
+    const sp = facSpec(C, q, st.top);
+    if (!sp) { host.innerHTML = bar + '<p class="empty">신규 · 종료라서 두 해를 비교할 수 없는 범위입니다.</p>'; return; }
+    const ch = facCharts(sp), tb = facTable(sp), [a, b] = yrs(), t = sp.t;
+    host.innerHTML = bar + `<h3 class="brh">${esc(sp.name)} 변동사유 브릿지 <small>${esc(a)} → ${esc(b)} · 금액 ${divName()}</small></h3>` +
+      `<p class="brsum">매출 ${fN(t.S0)} → ${fN(t.S1)} (<b class="${sg(t.dS)}">${fD(t.dS)}</b>, ${fG(t.gS)}) · 비용율 ${fP(sp.R0)} → ${fP(sp.R1)} (<b class="${sgc(t.dc)}">${fPP(t.dc, 2)}</b>) · CM ${fN(t.M0)} → ${fN(t.M1)} (<b class="${sg(t.dM)}">${fD(t.dM)}</b>)${AS.s.filt.some(f => f) ? ' · <span class="muted">위 필터도 같이 적용됨</span>' : ''}</p>` +
+      `<div class="brgrid"><div class="brc">${brSvg(ch.sales)}</div><div class="brc">${brSvg(ch.cost)}</div></div>` +
+      `<div class="tw"><table class="brt"><thead><tr>${tb.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+      tb.rows.map((r, i) => `<tr${i === tb.rows.length - 1 ? ' class="tot"' : ''}>${r.map((v, j) => `<td${j ? ` class="n${j > 5 ? (/^\+/.test(v) && !brZero(v) ? ' neg' : /^-/.test(v) && !brZero(v) ? ' pos' : '') : brBad(v, j) ? ' neg' : brGood(v, j) ? ' pos' : ''}"` : ''}>${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>' +
+      '<p class="muted">표의 사유별 값 = 이 범위 전체 비용율에 준 영향(%p). ③ PMIX·비중 = 채널 내 PMIX + 채널 비중. 가격 자료가 있는 매출 ' + fP(t.fcov) + '.</p>';
+  }
+  function facCharts(sp) {
+    const [a, b] = yrs();
+    return { sales: brCharts(sp).sales, cost: brLayout({ title: '비용율 변동사유 브릿지 (%)', upGood: false, eps: 5e-6, fv: v => (v * 100).toFixed(1) + '%', fd: v => Math.abs(v) < 5e-5 ? '0.00' : (v > 0 ? '+' : '') + (v * 100).toFixed(2),
+      start: { label: a, v: sp.R0 }, end: { label: b, v: sp.R1 }, steps: sp.cost.map(r => ({ label: r.name, parts: [{ v: r.tot }] })), legend: '막대 = 그 사유가 비용율을 움직인 폭 (%p). 빨강 = 비용율을 올린 사유, 초록 = 내린 사유.' }) };
+  }
+  function facPpt(sp, i, src) {
+    const [a, b] = yrs(), t = sp.t, xl = brXl(sp), big = sp.cost.slice().sort((x, y) => Math.abs(y.tot) - Math.abs(x.tot))[0];
+    return { title: `${i + 1}. 비용율 변동사유 브릿지 (${a} → ${b})`, label: sp.name,
+      sum1: `매출 ${fN(t.S0)} → ${fN(t.S1)} (${fD(t.dS)}, ${fG(t.gS)})  /  비용율 ${fP(sp.R0)} → ${fP(sp.R1)} (${fPP(t.dc, 2)})  /  CM ${fD(t.dM)}`, sum2: big ? `비용율 主 요인 : ${big.name} ${fPP(big.tot, 2)}` : '',
+      secS: `[매출 브릿지 : ${sp.step}별]`, unitS: `(단위 : ${divName()}${xl.sales.cut ? ', 세로축 일부 생략' : ''})`, secC: '[비용율 브릿지 : 변동사유별]', unitC: `(단위 : %, %p${xl.cost.cut ? ', 세로축 일부 생략' : ''})`,
+      secT: `[${sp.step}별 변동사유]`, unitT: `(단위 : ${divName()}, %, %p)`, xl, table: { ...facTable(sp), fac: true }, foot: `※ 사유별 값 = ${sp.name} 비용율에 준 영향(%p). PMIX·비중 = 채널 내 PMIX + 채널 비중.  출처 : ${src}` };
+  }
+  const facSumHtml = b => { if (!b.leaves || !facOn()) return ''; const st = facOf(b.s, b.leaves); return FAC.filter(([k]) => st[k] != null).map(([k, n]) => `<tr><td class="l it">　· ${n} 영향</td><td></td><td></td><td class="n ${sgc(st[k])}">${fPP(st[k], 2)}</td><td></td></tr>`).join(''); };
+
   // ---------- ④ 브릿지 (waterfall): 26 → 27 매출, and the cost rate split per item into 율 효과 + 믹스 효과 ----------
   // 부문 브릿지: one 부문 (or all), steps = 대분류. 제품 브릿지: one 대분류 (optionally one 소분류), steps = 팀.
   // The layout is built once as primitives (rect / text / line in abstract units) and drawn as SVG on screen or as shapes in a pptx.
@@ -4280,12 +4461,13 @@ html, body { height: auto; }
     const M = AS.model, D = brDims(M), host = $('vBridge'), st = brState();
     if (D.L < 0 || (D.B < 0 && D.T < 0)) { host.innerHTML = '<p class="empty">브릿지는 부문·팀·대분류 열이 있는 분석표에서 쓸 수 있습니다.</p>'; return; }
     const present = (d, also) => { const set = new Set(C.sel.filter(l => !also || also(l)).map(l => M.leafDim[d][l])); return [...set].map(k => [k, M.vals[d][k]]).sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'ko')); };
+    if (st.mode === 'fac') { if (M.fac && D.B >= 0) return facDraw(C); st.mode = 'div'; }
     if (st.mode === 'div' && D.B < 0) st.mode = 'prod';
     if (st.mode === 'prod' && D.T < 0) st.mode = 'div';
     const q = brPick(C), sp = brSpec(C, st.mode, q, st.top);
     const lowName = q.lvl === 'grp' ? M.dims[D.G] : M.dims[D.L];
     const opt = (list, v, all) => (all ? `<option value=""${v < 0 ? ' selected' : ''}>${all}</option>` : '') + list.map(([k, n]) => `<option value="${esc(n)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
-    let bar = `<div class="brbar"><div class="seg" role="group" aria-label="브릿지 종류">` +
+    let bar = `<div class="brbar"><div class="seg" role="group" aria-label="브릿지 종류">` + (M.fac ? facSeg(st) : '') +
       (D.B >= 0 ? `<button type="button" data-brm="div" aria-pressed="${st.mode === 'div'}">부문 브릿지 <small>(하단 ${esc(lowName)})</small></button>` : '') +
       (D.T >= 0 ? `<button type="button" data-brm="prod" aria-pressed="${st.mode === 'prod'}">제품 브릿지 <small>(하단 ${esc(M.dims[D.T])})</small></button>` : '') + '</div>';
     let scopes = '';
@@ -4327,6 +4509,7 @@ html, body { height: auto; }
     if (k === 'top') st.top = +e.target.value; else st[k] = e.target.value;
     if (k === 'grp') { st.cat = ''; st.sub = ''; }
     if (k === 'cat') st.sub = '';
+    if (k === 'fb') st.fc = '';
     saveState(); drawAnalysis();
   });
 
@@ -4632,6 +4815,7 @@ html, body { height: auto; }
   const EMU = 914400;
   const PP = { bar: '404040', lab: '7F7F7F', box: 'A6A6A6', line: '9DC3E6', tint: 'DBEEF4', txt: '262626', mut: '7F7F7F', good: '339933', bad: 'E00000' };
   function brPptSlides(scope) {
+    if (brState().mode === 'fac') return facSlides(scope);
     const M = AS.model, D = brDims(M), st = brState(), C = compute(), out = [], q = brPick(C);
     const present = (d, also) => [...new Set(C.sel.filter(l => !also || also(l)).map(l => M.leafDim[d][l]))].sort((x, y) => String(M.vals[d][x]).localeCompare(String(M.vals[d][y]), 'ko'));
     const add = o => { const sp = brSpec(C, st.mode, { b: -1, g: -1, l: -1, s: -1, lvl: q.lvl, ...o }, st.top); if (sp && (sp.t.S0 > 0 || sp.t.S1 > 0)) out.push(sp); };
@@ -4760,6 +4944,7 @@ html, body { height: auto; }
       const [a, b] = yrs(), cn = costName(), pt = perText(), src = AS.c.extra && AS.c.extra.title || AS.c.name;
       const C2 = compute();
       const slides = scope === 'subpairs' ? brPairSlides(sps) : sps.flatMap((sp, i) => {
+        if (sp.fac) return [facPpt(sp, i, src)];
         const t = sp.t, xl = brXl(sp);
         const topS = sp.sales.filter(r => !r.other).slice().sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0];
         const topC = sp.cost.filter(r => !r.other).slice().sort((x, y) => Math.abs(y.tot) - Math.abs(x.tot))[0];
@@ -4801,7 +4986,7 @@ html, body { height: auto; }
       `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="${rid}"/></a:graphicData></a:graphic></p:graphicFrame>`;
   }
   // the deck's table: no header fill, light-blue rules (thick at top/bottom), vertical rules between column groups, tinted 합계 row
-  function pptTable(idRef, x, y, w, head, rows, rh) {
+  function pptTable(idRef, x, y, w, head, rows, rh, fac) {
     const id = idRef.n++, e = v => Math.round(v * EMU);
     const widths = head.map((_, i) => i === 0 ? 1.9 : i === 5 ? 1.35 : 1), tw = widths.reduce((a, b) => a + b, 0), cw = widths.map(v => e(v / tw * w));
     const vr = new Set([0, 4, 8]);
@@ -4810,7 +4995,7 @@ html, body { height: auto; }
     const cell = (s, j, hd, tot, ri) => {
       const T = hd ? ln('lnT', 19050) : ri === 0 || tot ? ln('lnT', 12700) : nol('lnT');
       const B = hd ? ln('lnB', 12700) : tot ? ln('lnB', 19050) : ri === N - 2 ? ln('lnB', 12700) : nol('lnB');
-      const col = hd ? PP.txt : brBad(s, j) ? PP.bad : brGood(s, j) ? PP.good : PP.txt;
+      const col = hd ? PP.txt : brBad(s, fac && j === 9 ? 8 : j) ? PP.bad : brGood(s, fac && j === 9 ? 8 : j) ? PP.good : PP.txt;
       return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="${j || hd ? 'ctr' : 'l'}"/><a:r>${pptRun(800, hd || tot || j === 0, col)}<a:t>${xesc(s)}</a:t></a:r><a:endParaRPr lang="ko-KR" sz="800"/></a:p></a:txBody>` +
         `<a:tcPr marL="54000" marR="36000" marT="0" marB="0" anchor="ctr">${vr.has(j - 1) ? ln('lnL', 9525) : nol('lnL')}${vr.has(j) ? ln('lnR', 9525) : nol('lnR')}${T}${B}` +
         `${tot ? `<a:solidFill><a:srgbClr val="${PP.tint}"/></a:solidFill>` : '<a:noFill/>'}</a:tcPr></a:tc>`;
@@ -4891,7 +5076,7 @@ html, body { height: auto; }
       inner += pptBox(idRef, 0.3, 4.46, 4.7, 0.24, { lines: [{ s: s.secT, sz: 1000, b: true, c: PP.txt }], anchor: 'b' });
       inner += pptBox(idRef, 5.0, 4.46, 4.7, 0.24, { al: 'r', lines: [{ s: s.unitT, sz: 750, c: PP.txt }], anchor: 'b' });
       const rh = Math.min(0.21, 2.1 / (s.table.rows.length + 1));
-      inner += pptTable(idRef, 0.3, 4.74, 9.4, s.table.head, s.table.rows, rh);
+      inner += pptTable(idRef, 0.3, 4.74, 9.4, s.table.head, s.table.rows, rh, s.table.fac);
       inner += pptBox(idRef, 0.3, 4.74 + rh * (s.table.rows.length + 1) + 0.06, 9.4, 0.2, { lines: [{ s: s.foot, sz: 700, c: PP.mut }] });
       inner += pptBox(idRef, 4.5, 7.16, 1, 0.22, { al: 'ctr', lines: [{ s: `-${i + 1}-`, sz: 900, c: PP.mut }] });
       E.push({ name: `ppt/slides/slide${i + 1}.xml`, data: X + `<p:sld ${NS}><p:cSld>${tree(inner)}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>` });
@@ -4917,9 +5102,9 @@ html, body { height: auto; }
   }
   function sumBlocks(C) {
     const s = AS.s, M = AS.model, gs = groupsOf(C, C.sel, s.unit), blocks = [];
-    const tot = { name: s.merge ? '선택 범위 합계' : '합계', s: C.tot, tot: true };
+    const tot = { name: s.merge ? '선택 범위 합계' : '합계', s: C.tot, leaves: C.sel, tot: true };
     if (s.merge) blocks.push(tot);
-    for (const g of gs.slice(0, 80)) blocks.push({ name: g.name, s: g.s, drill: [s.unit, g.code] });
+    for (const g of gs.slice(0, 80)) blocks.push({ name: g.name, s: g.s, leaves: g.leaves, drill: [s.unit, g.code] });
     if (!s.merge) blocks.push(tot);
     return { blocks, more: Math.max(0, gs.length - 80), lines: sumLines() };
   }
@@ -4939,23 +5124,27 @@ html, body { height: auto; }
         if (v.kind === 'qty' || v.kind === 'price') h += `<tr><td class="l${sub}">${esc(ln[0])}${v.kind === 'price' ? ' <small class="muted">(원)</small>' : ''}</td><td class="n">${fQ(v.a)}</td><td class="n">${fQ(v.b)}</td><td class="n ${sg(v.d)}">${v.d == null ? '–' : (v.d > 0 ? '+' : '') + fQ(v.d)}</td><td class="n ${sg(v.g)}">${fG(v.g)}</td></tr>`;
         else if (v.kind === 'amt') h += `<tr><td class="l${sub}">${esc(ln[0])}</td><td class="n">${fN(v.a)}</td><td class="n">${fN(v.b)}</td><td class="n ${ln[1] === 'S' || ln[1] === 'M' ? sg(v.d) : sgc(v.d)}">${fD(v.d)}</td><td class="n ${ln[1] === 'S' || ln[1] === 'M' ? sg(v.g) : sgc(v.g)}">${fG(v.g)}</td></tr>`;
         else h += `<tr><td class="l${sub || ' it'}">${esc(ln[0])}</td><td class="n${sub}">${fP(v.a)}</td><td class="n${sub}">${fP(v.b)}</td><td class="n${v.bad ? ' bad' : ''} ${v.kind === 'margin' ? sg(v.d) : sgc(v.d)}">${fPP(v.d, 2)}</td><td></td></tr>`;
+        if (ln[1] === 'g') h += facSumHtml(b);
       }
       h += `<tr><td class="l it">판정</td><td colspan="2"></td><td class="n">${chip(b.s.k)}</td><td></td></tr>`;
     }
     h += '</tbody></table></div>';
     if (more) h += `<p class="muted">${esc(M.dims[s.unit])} ${more}개는 생략했습니다 (매출 큰 순 80개). 필터로 좁혀 주세요.</p>`;
     h += `<p class="muted">분홍 칸 = ${costName()}·원가율 상승(기준 ${s.thr}%p 초과) 또는 CM율 하락. 율은 모두 금액 합계로 다시 계산합니다.</p>`;
+    if (M.fac) h += facNote() || '<p class="muted">① ~ 거래조건 영향 = 비용율 Δ를 사유별로 나눈 값 (%p, 더하면 비용율 Δ).</p>';
     $('vSum').innerHTML = h;
   }
   $('vSum').addEventListener('click', e => { const t = e.target.closest('[data-drill]'); if (t) { const [d, k] = t.dataset.drill.split(':').map(Number); drill(d, k); } });
 
   // ---------- ② 판정표 ----------
-  const JCOLS = [['k', '판정'], ['name', '이름'], ['S1', '매출'], ['gQ', '수량'], ['gA', 'ASP'], ['dc', '비용율'], ['dv', '원가율'], ['dt', '운송비율'], ['dM', 'CM'], ['eS', '매출효과'], ['eC', '비용율효과'], ['eV', '원가율효과'], ['eT', '운송비율효과'], ['rN', '기준 CM 달성 필요 매출'], ['rA', '추가 필요 매출'], ['rG', '필요 신장율']];
+  const FACK = new Set(['fw', ...FAC.map(x => x[0])]);
+  const JCOLS = [['k', '판정'], ['name', '이름'], ['S1', '매출'], ['gQ', '수량'], ['gA', 'ASP'], ['dc', '비용율'], ['fw', '주된 사유'], ...FAC, ['dv', '원가율'], ['dt', '운송비율'], ['dM', 'CM'], ['eS', '매출효과'], ['eC', '비용율효과'], ['eV', '원가율효과'], ['eT', '운송비율효과'], ['rN', '기준 CM 달성 필요 매출'], ['rA', '추가 필요 매출'], ['rG', '필요 신장율']];
   // 회복 칸 값 (기준 기간 CM ÷ 비교 기간 CM율); 이미 달성 = 0, 회복 불가 = null
   const rcv = (g, k) => { const r = g.rc || (g.rc = recov(g.s)); return r.st === 'go' || r.st === 'ok' ? { rN: r.need, rA: r.add, rG: r.g }[k] : null; };
   function judgeRows(C) {
     const s = AS.s, lvl = s.jl, q = s.q.trim().toLowerCase();
     let rows = groupsOf(C, C.sel, lvl === AS.model.dims.length ? -1 : lvl);
+    if (facOn()) for (const g of rows) facOf(g.s, g.leaves);
     const want = { all: null, bad: ['red', 'warn'], red: ['red'], up: ['red', 'warn', 'up'], ne: ['new', 'end'] }[s.jf];
     if (want) rows = rows.filter(g => want.includes(g.s.k));
     if (q) rows = rows.filter(g => g.name.toLowerCase().includes(q));
@@ -4975,7 +5164,7 @@ html, body { height: auto; }
       <label class="f">검색<input type="search" id="jQ" value="${esc(s.q)}" placeholder="이름 일부"></label>
       <span class="muted">${['red', 'warn', 'up', 'ok', 'new', 'end'].filter(k => cnt[k]).map(k => `${JL[k]} ${cnt[k]}`).join(' · ')}</span></div>`;
     const so = s.sort || { k: 'k', d: 1 }, ar = k => so.k === k ? (so.d > 0 ? ' ▲' : ' ▼') : '';
-    const head = JCOLS.filter(([k]) => (k !== 'dc' && k !== 'eC') || M.has.C).filter(([k]) => (k !== 'dv' && k !== 'eV') || M.has.V).filter(([k]) => (k !== 'gQ' && k !== 'gA') || M.has.Q).filter(([k]) => (k !== 'dt' && k !== 'eT') || M.has.T);
+    const head = JCOLS.filter(([k]) => !FACK.has(k) || facOn()).filter(([k]) => (k !== 'dc' && k !== 'eC') || M.has.C).filter(([k]) => (k !== 'dv' && k !== 'eV') || M.has.V).filter(([k]) => (k !== 'gQ' && k !== 'gA') || M.has.Q).filter(([k]) => (k !== 'dt' && k !== 'eT') || M.has.T);
     h += `<div class="tw" style="max-height:none"><table class="at"><thead><tr>${head.map(([k, n]) => `<th class="s" data-sort="${k}">${k === 'name' ? esc(lv[s.jl][1]) : n}${k === 'S1' ? ` (${esc(Y0)}→${esc(Y1)})` : ''}${ar(k)}</th>`).join('')}</tr></thead><tbody>`;
     for (const g of rows.slice(0, 1500)) {
       const t = g.s, cell = {
@@ -4985,6 +5174,7 @@ html, body { height: auto; }
         gA: `<td class="n">${fQ(t.a0)} → ${fQ(t.a1)} <span class="${sg(t.gA)}">(${fG(t.gA)})</span></td>`,
         dc: `<td class="n${isBad(t.dc) ? ' bad' : ''}">${fP(t.c0)} → ${fP(t.c1)} <span class="${sgc(t.dc)}">(${fPP(t.dc)})</span></td>`,
         dv: `<td class="n${isBad(t.dv) ? ' bad' : ''}">${fP(t.v0)} → ${fP(t.v1)} <span class="${sgc(t.dv)}">(${fPP(t.dv)})</span></td>`,
+        fw: `<td>${esc(t.fw || '')}</td>`, ...Object.fromEntries(FAC.map(([k]) => [k, `<td class="n ${sgc(t[k])}">${t[k] == null || Math.abs(t[k]) < 5e-6 ? '–' : fPP(t[k], 2)}</td>`])),
         dM: `<td class="n">${fN(t.M0)} → ${fN(t.M1)} <span class="${sg(t.dM)}">(${fD(t.dM)})</span></td>`,
         dt: `<td class="n${isBad(t.dt) ? ' bad' : ''}">${fP(t.t0)} → ${fP(t.t1)} <span class="${sgc(t.dt)}">(${fPP(t.dt)})</span></td>`,
         eS: `<td class="n ${sg(t.eS)}">${fD(t.eS)}</td>`, eC: `<td class="n ${sg(t.eC)}">${fD(t.eC)}</td>`, eV: `<td class="n ${sg(t.eV)}">${fD(t.eV)}</td>`, eT: `<td class="n ${sg(t.eT)}">${fD(t.eT)}</td>`,
@@ -4997,6 +5187,7 @@ html, body { height: auto; }
     }
     h += '</tbody></table></div>';
     h += `<p class="muted">${rows.length.toLocaleString()}개${rows.length > 1500 ? ' 중 1,500개만 표시' : ''} · 머리글 클릭 = 정렬 · 행 클릭 = 그 항목만 골라 INSIGHT 보기 · 기준 CM 달성 필요 매출 = 기준 기간 CM ÷ 비교 기간 CM율 (비교 기간 비용율·원가율 그대로일 때), 추가 필요 매출 = 그 값 − 비교 기간 매출, 필요 신장율 = 추가 필요 ÷ 비교 기간 매출 · CM 증감 = 매출효과(매출 증감 × 전년 CM율) + 비용율효과(−비용율 증감 × 올해 매출) + 원가율효과(−원가율 증감 × 올해 매출)</p>`;
+    h += facNote();
     $('vJudge').innerHTML = h;
     AS.jrows = rows;
   }
@@ -5458,7 +5649,7 @@ html, body { height: auto; }
   }
   function drawIns(C) {
     const M = AS.model, { list, more } = targets(C), host = $('vIns');
-    host.innerHTML = '';
+    host.innerHTML = M.facErr ? '<p class="muted">변동사유 자료는 이 화면에서 열 수 없습니다 (공유판에는 싣지 않음).</p>' : '';
     const xb = el('div', 'insx'), xbtn = el('button', 'btn small', '인사이트 엑셀 받기');
     xbtn.type = 'button'; xbtn.title = '비용율 퍼즐 · 원가율 퍼즐 · 매출·CM 기여 표를 화면 양식 그대로 (하위 단계는 엑셀 왼쪽 그룹 +/−)'; xbtn.addEventListener('click', () => insXlsx(xbtn));
     const xbtn2 = el('button', 'btn small', '인사이트 엑셀 받기 (case 2 · 한 시트)');
@@ -5476,6 +5667,7 @@ html, body { height: auto; }
       card.innerHTML = `<h3>${t.top ? '📌 ' : ''}${t.drill ? `<a href="#" data-drill="${t.drill.join(':')}">${esc(t.name)}</a>` : esc(t.name)} ${chip(st.k)} <small>${esc(I.dn)} 기준으로 쪼개 봄 · ${esc(yrs().join(' → '))}${perText() ? ' · ' + esc(perText()) : ''}</small></h3>
         <div class="tiles">${tl.map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('')}</div>
         <ul class="bul">${I.B.map(b => `<li>${b}</li>`).join('')}</ul>`;
+      { const fh = facCard(C, t, I); if (fh) { const d = el('div'); d.innerHTML = fh; card.appendChild(d); } }
       if (t.top) { const tc = trendCharts(C, t.leaves); if (tc) card.appendChild(tc); }
       if (I.subs.length > 1) {
         const two = el('div', 'two');
@@ -6044,6 +6236,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const hq = M.has.Q, q0 = x => fin2(x) ? Math.round(x) : '';
     sheets.push({ name: '판정표', header: true, rows: [['판정', lvName, `매출 ${Y0}`, `매출 ${Y1}`, '매출 증감률', ...(hq ? [`수량 ${Y0}`, `수량 ${Y1}`, '수량 증감률', `ASP ${Y0}`, `ASP ${Y1}`, 'ASP 증감률', '판매액 수량효과', '판매액 ASP효과'] : []), `비용율 ${Y0}`, `비용율 ${Y1}`, '비용율 Δ', `원가율 ${Y0}`, `원가율 ${Y1}`, '원가율 Δ', ...(M.has.T ? [`운송비율 ${Y0}`, `운송비율 ${Y1}`, '운송비율 Δ'] : []), `CM ${Y0}`, `CM ${Y1}`, 'CM Δ', '매출효과', '비용율효과', '원가율효과', ...(M.has.T ? ['운송비율효과'] : []),'기준 CM 달성 필요 매출', '추가 필요 매출', '필요 신장율'],
       ...jr.map(g => { const t = g.s; return [JL[t.k], g.name, r1(t.S0), r1(t.S1), pc(t.gS), ...(hq ? [q0(t.Q0), q0(t.Q1), pc(t.gQ), q0(t.a0), q0(t.a1), pc(t.gA), r1(t.eQ), r1(t.eA)] : []), pc(t.c0), pc(t.c1), pp(t.dc), pc(t.v0), pc(t.v1), pp(t.dv), ...(M.has.T ? [pc(t.t0), pc(t.t1), pp(t.dt)] : []), r1(t.M0), r1(t.M1), r1(t.dM), r1(t.eS), r1(t.eC), r1(t.eV), ...(M.has.T ? [r1(t.eT)] : []),...(r => r.st === 'go' ? [r1(r.need), r1(r.add), pc(r.g)] : r.st === 'ok' ? [r1(t.S1), 0, ''] : r.st === 'neg' ? ['회복 불가', '', ''] : ['', '', ''])(g.rc || (g.rc = recov(t)))]; })] });
+    if (facOn()) {
+      const bl = [...judgeRows(C), { name: '합계', s: C.tot, leaves: C.sel }];
+      sheets.push({ name: '변동사유', header: true, rows: [[lvName, `비용율 ${Y0}`, `비용율 ${Y1}`, '비용율 Δ', '주된 사유', ...FAC.map(x => x[1])], ...bl.map(g => { const t = facOf(g.s, g.leaves); return [g.name, pc(t.c0), pc(t.c1), pp(t.dc), t.fw, ...FAC.map(([k]) => pp(t[k]))]; })] });
+      const chs = new Set(C.sel.map(l => M.vals[M.fac.ci][M.leafDim[M.fac.ci][l]])), cs = M.fac.cause.filter(c => chs.has(c.ch));
+      if (cs.length) sheets.push({ name: '원인·전략', header: true, rows: [['부문', '채널', '순위', '변동 원인', '대상 소분류군', '영향', '주된 요인 (%p)', '27년 운영전략 (추정)', '확인할 점'], ...cs.map(c => [c.bu, c.ch, c.no, c.t, c.sub, pp(c.v / 100), c.m, c.st, c.chk])] });
+    }
     const ins = [], pz = [], ck = [];
     for (const t of targets(C).list) {
       const I = insight(C, t);
