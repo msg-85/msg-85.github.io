@@ -7482,7 +7482,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     document.body.classList.add('ws', 'live');
     document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
     document.title = L.title || '직장인 work space';
-    const HIDE = new Set(['send', 'read', 'cimp', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'nuke']   /* 12/11 사용자: 행사 결과 검증 · 프로모션 분석도 팀 공유판에 */), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
+    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'nuke']   /* 12/11 사용자: 행사 결과 검증 · 프로모션 분석도 팀 공유판에 */), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
     for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
@@ -7585,7 +7585,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const { out } = ciTree(), gapT = x => x.s6 > 1e6 ? x.s7 > 1e6 ? ciS((x.s7 / x.s6 - 1) * 100, 1) + '%' : '종료' : x.s7 > 1e6 ? '신규' : '–';
     return `<div class="ci-f"><label>펼치는 순서<select data-cis="path">${Object.entries(CI_P).map(([k, v]) => `<option value="${k}"${CI.path === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label>영향을 재는 기준<select data-cis="base">${[['scope', '고른 범위 전체'], ['div', '부문 안'], ['team', '팀 안'], ['ch', '채널 안'], ['par', '바로 위 단계 안']].filter(([k]) => ({ div: [0], team: [1], ch: [2] })[k] == null || CI_P[CI.path][1].includes(({ div: 0, team: 1, ch: 2 })[k])).map(([k, t]) => `<option value="${k}"${CI.base === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      <button type="button" class="btn small" data-ciall="1">한 단계 펼치기</button><button type="button" class="btn small" data-ciall="0">모두 접기</button><button type="button" class="btn small" data-cicsv>이 표 엑셀로 받기</button>
+      <button type="button" class="btn small" data-ciall="1">한 단계 펼치기</button><button type="button" class="btn small" data-ciall="0">모두 접기</button>${WS ? '' : '<button type="button" class="btn small" data-cicsv>이 표 엑셀로 받기</button>'}
       <span class="muted" style="font-size:12px">줄을 누르면 펼쳐져요 · 제목을 누르면 그 값이 큰 순서로 바뀌어요</span></div>
       <div class="tw ci-tw"><table class="at ci-t"><thead><tr>${CI_H.map(([k, t]) => `<th class="${k === 'nm' ? 'l' : ''}"${k && k !== 'nm' ? ` data-ciso="${k}" style="cursor:pointer"` : ''}>${t}${CI.sort === k && k ? (CI.asc ? ' ▴' : ' ▾') : ''}</th>`).join('')}</tr></thead><tbody>${out.map(n => { const x = n.x, i = n.i || {}; return `<tr class="ci-l${n.lv}"${n.kids ? ` data-cik="${esc(n.key)}" data-ciop="${+n.op}"` : ''}><td class="l ci-nm" style="padding-left:${6 + n.lv * 12}px">${n.kids ? (n.op ? '▾ ' : '▸ ') : ''}${esc(n.nm)}${n.dim === 6 && n.q[0][7] ? (t => t ? `<br><small class="muted">${esc(t)}</small>` : '')(CI.d.dim.note[n.q[0][7]]) : ''}</td>
         <td class="n">${ciE(x.s6)}</td><td class="n">${ciE(x.s7)}</td><td class="n">${gapT(x)}</td><td class="n ci-g">${ciR(x.c6, x.s6)}</td><td class="n">${ciR(x.c7, x.s7)}</td><td class="n">${ciC(ciSelf(x))}</td>
