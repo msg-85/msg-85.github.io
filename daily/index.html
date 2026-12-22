@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#1a1650">
+<title>판매일보</title>
+<style>
+/* 이 페이지에는 데이터가 없음. 모두 비공개 저장소에서 보는 사람의 열쇠로 읽음 */
+:root{--blue:#007aff;--green:#1f9d45;--red:#e0342b;--g1:#6e6e73;--g2:#8e8e93;--gbg:rgba(118,118,128,.12);--ln:rgba(60,60,67,.14)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;color:#1d1d1f;background:radial-gradient(1200px 700px at 15% -10%,#3b2f8f 0%,transparent 60%),radial-gradient(900px 600px at 110% 10%,#2a4a9a 0%,transparent 55%),linear-gradient(180deg,#1a1650 0%,#0d0b2e 100%);background-attachment:fixed}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:9px 16px;background:rgba(20,18,60,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff}
+.top h1{font-size:16px;margin:0}.top a{color:#c9d4ff;font-size:13px;text-decoration:none}
+.tabs{display:flex;gap:3px;background:rgba(255,255,255,.1);padding:3px;border-radius:10px;overflow:auto;max-width:100%}
+.tabs button{border:0;background:none;color:#e5e5ea;font-size:13px;padding:5px 12px;border-radius:8px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:#1d1d1f;font-weight:600}
+.sp{flex:1}.st{font-size:12px;color:#c7c7cc}
+.wrap{padding:12px 14px 50px;max-width:1900px;margin:0 auto}
+.card{background:rgba(255,255,255,.96);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 6px}.mut{color:var(--g1);font-size:12.5px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg{display:inline-flex;background:var(--gbg);border-radius:9px;padding:2px}.seg button{border:0;background:none;padding:4px 11px;border-radius:7px;font-size:13px;white-space:nowrap}.seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.pill{border:0;background:var(--gbg);border-radius:999px;padding:5px 12px;font-size:13px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pill.on{background:var(--blue);color:#fff}
+select.pill{appearance:auto}
+.btn{border:0;background:var(--blue);color:#fff;border-radius:9px;padding:6px 13px;font-size:13px;font-weight:600}.btn.g{background:var(--gbg);color:#1d1d1f;font-weight:500}.btn{white-space:nowrap}.btn:disabled{opacity:.45}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 4px}.kpi div{background:var(--gbg);border-radius:11px;padding:8px 11px}.kpi span{display:block;font-size:12px;color:var(--g1)}.kpi b{font-size:19px;font-variant-numeric:tabular-nums}.kpi i{font-style:normal;font-size:12px;color:var(--g1);display:block}
+.note{background:rgba(255,149,0,.13);border-radius:10px;padding:7px 11px;font-size:13px;margin:8px 0}
+.tw{overflow:auto;max-height:76vh;border-radius:10px;border:.5px solid var(--ln);background:#fff}
+table{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#f2f2f6;color:var(--g1);font-size:12px;font-weight:600;padding:5px 8px;text-align:right;white-space:nowrap;z-index:2;border-bottom:.5px solid var(--ln)}
+td{padding:4px 8px;text-align:right;white-space:nowrap;border-bottom:.5px solid var(--ln)}
+th.l,td.l{text-align:left}.t1 th:first-child,.t1 td:first-child{position:sticky;left:0;text-align:left;background:#fff;z-index:1;max-width:260px;overflow:hidden;text-overflow:ellipsis}.t1 th:first-child{background:#f2f2f6;z-index:3}
+.t1 tr:hover td{background:#eef5ff}.t1 tr.L0 td{font-weight:700;background:#f7f7fa}.t1 tr.L1 td{font-weight:600}
+.t1 td .f{border:0;background:none;padding:0 4px 0 0;font:inherit;text-align:left}
+td.fc{color:#0a6adf}td.es{color:#8e8e93}td.b,th.b{border-left:.5px solid rgba(60,60,67,.3)}th.sun{color:var(--red)}th.sat{color:#2f6fd6}
+.up{color:var(--green)}.dn{color:var(--red)}
+.wr td{white-space:normal;text-align:left;vertical-align:top}.wr th{text-align:left}
+.wr input,.wr select{border:.5px solid var(--ln);border-radius:7px;padding:3px 7px;width:100%;background:#fff;min-width:70px}
+.pop{position:absolute;z-index:50;background:#fff;border-radius:13px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:10px;width:min(340px,calc(100vw - 20px));max-height:70vh;display:flex;flex-direction:column;gap:6px}
+.pop .ls{overflow:auto;min-height:60px}.pop label{display:flex;gap:7px;align-items:center;padding:4px 6px;border-radius:7px;font-size:13px}.pop label:hover,.pop label:focus-within{background:#eef5ff}.pop .d1{padding-left:22px}.pop .d2{padding-left:40px}
+.pop input[type=search]{border:.5px solid var(--ln);border-radius:9px;padding:6px 10px;width:100%}
+.lg{display:flex;gap:12px;font-size:12px;color:var(--g1);flex-wrap:wrap;margin:6px 0}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+svg text{font-size:11px;fill:#6e6e73}
+.q{border-left:3px solid var(--blue);padding:3px 0 3px 11px;margin:10px 0}.q b{display:block}
+@media(max-width:700px){.wrap{padding:8px 8px 40px}.card{padding:10px}.t1 th:first-child,.t1 td:first-child{max-width:150px}.kpi{grid-template-columns:1fr 1fr}.kpi b{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="top"><h1>판매일보</h1><div class="tabs" role="tablist" id="tabs"></div><span class="sp"></span><span class="st" id="st" role="status"></span><a href="/">← 워크스페이스</a></div>
+<div class="wrap" id="app"></div>
+<script>
+/* 판매일보 예측 모델 — 화면과 검증(backtest)이 같은 코드를 씀
+   그달 예상(prior, 전월까지 SAP로 계산) × 요일 흐름 → 기준일까지 실적으로 보정 (채널 → 소분류 → 제품 순서로, 자료가 적으면 예상 쪽으로 덜 움직임) */
+var DM = (function () {
+  var K = { ch: 0.25, sub: 0.5, sku: 1 };
+  function dow(ym, d) { return new Date(+ym.slice(0, 4), +ym.slice(5) - 1, d).getDay(); }
+  function dim(ym) { return new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(); }
+  function prev(ym, k) { var d = new Date(+ym.slice(0, 4), +ym.slice(5) - 1 - k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  // 요일 지수: hist = [{ym, day:[일 합계]}] 최근 8주(56일)
+  function dowIdx(hist) {
+    var a = [], s = [0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0];
+    hist.forEach(function (h) { h.day.forEach(function (v, i) { a.push([dow(h.ym, i + 1), v]); }); });
+    a = a.slice(-56); if (a.length < 28) return null;
+    a.forEach(function (x) { s[x[0]] += x[1]; n[x[0]]++; });
+    var m = a.reduce(function (t, x) { return t + x[1]; }, 0) / a.length; if (!(m > 0)) return null;
+    return s.map(function (v, i) { return n[i] ? Math.max(0.03, v / n[i] / m) : 1; });
+  }
+  function weights(ym, idx) { var n = dim(ym), w = [], t = 0; for (var d = 1; d <= n; d++) { var x = idx ? idx[dow(ym, d)] : 1; w.push(x); t += x; } return w.map(function (x) { return x / t; }); }
+  /* leaves: [{ch, sub, code, p(그달 예상), a:[일자 실적] | null}] , cut = 실적으로 인정할 마지막 날(0이면 없음), W: ch → 일자 비중
+     결과: 각 leaf 에 f = 일자별 배열 (cut 까지 실적, 뒤는 예측) */
+  function run(leaves, cutOf, W) {
+    var C = {}, S = {};
+    leaves.forEach(function (l) {
+      var c = cutOf(l.ch), w = W(l.ch), A = 0, i; if (l.a) for (i = 0; i < c; i++) A += l.a[i] || 0;
+      l._A = A; var k = l.ch, k2 = l.ch + '|' + l.sub, x = C[k] || (C[k] = { p: 0, A: 0, c: c, w: w }), y = S[k2] || (S[k2] = { p: 0, A: 0, ch: k });
+      x.p += l.p; x.A += A; y.p += l.p; y.A += A;
+    });
+    Object.keys(C).forEach(function (k) { var x = C[k], e = 0; for (var i = 0; i < x.c; i++) e += x.w[i]; x.e = e; x.r = x.c && x.p > 0 ? (x.A + K.ch * x.p) / (x.p * (e + K.ch)) : 1; });
+    Object.keys(S).forEach(function (k) { var y = S[k], x = C[y.ch]; y.r = x.c && y.p > 0 ? (y.A + K.sub * y.p * x.r) / (y.p * (x.e + K.sub)) : x.r; });
+    leaves.forEach(function (l) {
+      var x = C[l.ch], y = S[l.ch + '|' + l.sub], r = x.c && l.p > 0 ? (l._A + K.sku * l.p * y.r) / (l.p * (x.e + K.sku)) : y.r, f = new Array(x.w.length), i, base = l.p * r;
+      if (!(l.p > 0) && x.c && x.e > 0) base = l._A / x.e;   // 예상에 없던 새 제품: 지금까지 속도 그대로
+      for (i = 0; i < f.length; i++) f[i] = i < x.c ? (l.a ? l.a[i] || 0 : 0) : base * x.w[i];
+      l.f = f;
+    });
+    return leaves;
+  }
+  return { K: K, dow: dow, dim: dim, prev: prev, dowIdx: dowIdx, weights: weights, run: run };
+})();
+if (typeof module !== 'undefined') module.exports = DM;
+
+(function(){'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const REPO='https://api.github.com/repos/msg-85/price-data/contents/daily/';let token='';
+for(const s of['sessionStorage','localStorage']){try{token=token||window[s].getItem('data-window-token')||''}catch(e){}}
+const HOL=new Set('2026-01-01 2026-02-16 2026-02-17 2026-02-18 2026-03-01 2026-03-02 2026-05-05 2026-05-24 2026-05-25 2026-06-03 2026-06-06 2026-08-15 2026-08-17 2026-09-24 2026-09-25 2026-09-26 2026-10-03 2026-10-05 2026-10-09 2026-12-25'.split(' '));
+const st=t=>{$('st').textContent=t||''};
+async function api(p,o={}){const r=await fetch(REPO+p,{cache:'no-store',...o,headers:{Authorization:'Bearer '+token,Accept:o.accept||'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});if(!r.ok){const e=new Error(r.status===401?'연결 열쇠가 맞지 않아요. 워크스페이스에서 다시 들어와 주세요.':r.status===404?'파일이 없어요: '+p:'읽지 못했어요 ('+r.status+')');e.status=r.status;throw e}return r}
+const MEM={};function get(p){return MEM[p]||(MEM[p]=api(p).then(r=>r.json()).catch(e=>{delete MEM[p];throw e}))}
+async function save(p,obj){let sha;try{sha=(await(await api(p,{accept:'application/vnd.github+json'})).json()).sha}catch(e){if(e.status!==404)throw e}
+ const b=new TextEncoder().encode(JSON.stringify(obj));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+ await api(p,{method:'PUT',accept:'application/vnd.github+json',body:JSON.stringify({message:'update',content:btoa(s),sha})});MEM[p]=Promise.resolve(obj)}
+let B,CH,TAB='day';
+const S={ym:'',src:'in',view:'d',order:'ch',cut:0,d1:1,d2:31,unit:'m',fch:[],fit:[],fsku:[],open:{},fc:1};
+try{const o=JSON.parse(localStorage.getItem('daily-v1')||'{}');for(const k of['src','view','order','unit','fch','fit','fsku','fc'])if(o[k]!=null)S[k]=o[k]}catch(e){}
+const keep=()=>{try{localStorage.setItem('daily-v1',JSON.stringify({src:S.src,view:S.view,order:S.order,unit:S.unit,fch:S.fch,fit:S.fit,fsku:S.fsku,fc:S.fc}))}catch(e){}};
+const subOf=c=>c[0]==='~'?(c[1]==='C'&&/^\d/.test(c[2])?'미연결 (쿠팡 SKU)':c.slice(1)):(B.items[c]||['','Z99. 미분류'])[1],nameOf=c=>c[0]==='~'?(c[1]==='C'&&/^\d/.test(c[2])?'쿠팡 SKU '+c.slice(2):'제품 구분 없음 (임시 SAP)'):(B.items[c]||[c])[0];
+const bigOf=s=>s[0]+'. '+(B.cats[s[0]]||'기타');
+const U={m:[1000,'백만원',0],e:[100000,'억원',1],k:[1,'천원',0]};
+const fmt=(v,d)=>v==null||!isFinite(v)?'':v===0?'-':(v/U[S.unit][0]).toLocaleString('ko-KR',{minimumFractionDigits:d==null?U[S.unit][2]:d,maximumFractionDigits:d==null?U[S.unit][2]:d});
+const pct=(a,b)=>b>0&&a!=null?((a/b-1)*100):null,pc=v=>v==null?'':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v.toFixed(1)}%</span>`;
+const passC=i=>!S.fch.length||S.fch.includes(B.channels[i].id),passI=c=>(!S.fit.length||S.fit.includes(subOf(c)))&&(!S.fsku.length||S.fsku.includes(c));
+/* ---------- 일보 계산 ---------- */
+const months=()=>[...new Set([...B.inMonths,...B.outMonths,...B.priorMonths])].sort();
+async function chDay(src,ym){const k='cd|'+src+ym;if(MEM[k])return MEM[k];const list=src==='in'?B.inMonths:B.outMonths,o={};if(list.includes(ym)){const f=await get(src+'/'+ym+'.json');for(const r of f.rows){const a=src==='in'?r[5]:r[3];if(!a)continue;const x=o[r[0]]||(o[r[0]]=new Array(f.n).fill(0));for(let i=0;i<f.n;i++)x[i]+=a[i]||0}}return MEM[k]=o}
+async function calc(ym,src,cut){
+ const n=DM.dim(ym),has=(src==='in'?B.inMonths:B.outMonths).includes(ym),f=has?await get(src+'/'+ym+'.json'):{rows:[]};
+ const h1=await chDay(src,DM.prev(ym,1)),h2=await chDay(src,DM.prev(ym,2)),W={},wOf=c=>W[c]||(W[c]=DM.weights(ym,DM.dowIdx([[h2,2],[h1,1]].filter(x=>x[0][c]).map(x=>({ym:DM.prev(ym,x[1]),day:x[0][c]})))));
+ const cd=await chDay(src,ym),lastD=src==='out'&&f.last?+f.last.slice(8):n,L=new Map(),mk=(c,k)=>{const id=c+'|'+k;let x=L.get(id);if(!x){x={ch:c,code:k,sub:subOf(k),p:0,a:null,m:0};L.set(id,x)}return x};
+ for(const r of f.rows){const x=mk(r[0],r[1]);if(src==='out'){x.a=r[3]}else if(r[5]){x.a=r[5];x.k=r[2]}else{x.m=r[3]}}
+ const daily=c=>!!cd[c],done=cut>=n&&lastD>=n&&has;let needP=!done;
+ if(needP){ // 그달 예상
+  if(src==='in'){if(B.priorMonths.includes(ym)){const p=await get('prior/'+ym+'.json');for(const r of p.rows){if(has&&!daily(r[0]))continue;mk(r[0],r[1]).p=r[2]}}}
+  else{const q=DM.prev(ym,1);if(B.outMonths.includes(q)){const g=await get('out/'+q+'.json');for(const r of g.rows){let t=0;for(let i=g.n-28;i<g.n;i++)t+=r[3][i]||0;if(t>0)mk(r[0],r[1]).p=t/28*n}}}}
+ const R=[];const run=[];
+ for(const x of L.values()){
+  if(x.m&&has){ // 월 합계만: 일자 채널이면 그 채널 흐름, 아니면 날짜 수로 고르게
+   const w=daily(x.ch)?(()=>{const d=cd[x.ch],t=d.reduce((a,b)=>a+b,0);return t>0?d.map(v=>v/t):null})():null;x.f=Array.from({length:n},(_,i)=>x.m*(w?w[i]:1/n));x.kind='m';x.cut=n;R.push(x)}
+  else run.push(x)}
+ const cutOf=c=>daily(c)?Math.min(cut,lastD):0;DM.run(run,cutOf,wOf);
+ for(const x of run){x.kind='d';x.cut=cutOf(x.ch);if(x.cut<n&&!S.fc)for(let i=x.cut;i<n;i++)x.f[i]=0;R.push(x)}
+ return{R,n,has,lastD,any:Object.keys(cd).length>0}}
+/* ---------- 묶음 ---------- */
+const PATH=(c,k)=>{const x=B.channels[c],s=subOf(k),a=[x.div,x.team,x.id],b=[bigOf(s),s,k];return S.order==='ch'?a.concat(b):[b[0],b[1],...a,k]};
+const lab=(p,l)=>{const t=p[l];if(l===5)return nameOf(t);return t};
+function roll(){return new Map()}
+function add(T,path,fn){for(let l=0;l<=path.length;l++){const k=path.slice(0,l).join('\u0001');let x=T.get(k);if(!x){x={k,l,p:path.slice(0,l),c:new Set(),v:{}};T.set(k,x);if(l){const q=T.get(path.slice(0,l-1).join('\u0001'));q.c.add(k)}}fn(x.v)}}
+function rowsOf(T,sortKey){const out=[];const go=k=>{const x=T.get(k);out.push(x);if(k!==''&&!S.open[k])return;[...x.c].map(q=>T.get(q)).sort((a,b)=>{const l=a.l;if(S.order==='ch'?l<=3:l>=3&&l<=5)return cmp(a.p[l-1],b.p[l-1]);return(b.v[sortKey]||0)-(a.v[sortKey]||0)}).forEach(q=>go(q.k))};if(T.has(''))go('');return out}
+const num=s=>{const m=/^([A-Z]?)(\d+)/.exec(s);return m?[m[1],+m[2]]:[s,0]},cmp=(a,b)=>{const x=num(a),y=num(b);return x[0]<y[0]?-1:x[0]>y[0]?1:x[1]-y[1]||(a<b?-1:1)};
+/* ---------- 화면: 일보 ---------- */
+let SEQ=0;
+async function dayTab(){const seq=++SEQ;const A=$('app');if(!A.querySelector('#dBar'))A.innerHTML='<div class="card"><div class="bar" id="dBar"></div><div id="dInfo"></div></div><div class="card" id="dChart"></div><div class="card" id="dTab"></div>';
+ const ms=months();if(!S.ym)S.ym=ms[ms.length-1];const n=DM.dim(S.ym);if(S.cut>n)S.cut=n;if(S.d2>n||S._ym!==S.ym){S.d1=1;S.d2=n;S.cut=n;S._ym=S.ym}
+ const seg=(id,cur,o)=>`<span class="seg" data-seg="${id}">${o.map(x=>`<button data-v="${x[0]}" aria-pressed="${String(cur)===String(x[0])}">${x[1]}</button>`).join('')}</span>`;
+ const days=(id,v)=>`<select class="pill" id="${id}" aria-label="${id}">${Array.from({length:n},(_,i)=>`<option value="${i+1}" ${v===i+1?'selected':''}>${i+1}일</option>`).join('')}</select>`;
+ $('dBar').innerHTML=seg('src',S.src,[['in','매출 (셀인)'],['out','셀아웃']])+seg('view',S.view,[['d','일자별'],['m','월별']])+(S.view==='d'?`<select class="pill" id="ym" aria-label="월">${ms.map(m=>`<option ${m===S.ym?'selected':''}>${m}</option>`).join('')}</select> <span class="mut">날짜</span>${days('d1',S.d1)}<span class="mut">~</span>${days('d2',S.d2)}`:'')
+  +`<button class="pill ${S.fch.length?'on':''}" id="pCh">경로: ${S.fch.length?S.fch.map(x=>x.split('.')[1]).slice(0,2).join(', ')+(S.fch.length>2?' 외 '+(S.fch.length-2):''):'전체'} ▾</button><button class="pill ${S.fit.length||S.fsku.length?'on':''}" id="pIt">품목: ${S.fsku.length?nameOf(S.fsku[0])+(S.fsku.length>1?' 외 '+(S.fsku.length-1):''):S.fit.length?S.fit[0]+(S.fit.length>1?' 외 '+(S.fit.length-1):''):'전체'} ▾</button>`
+  +seg('order',S.order,[['ch','경로 → 품목'],['it','품목 → 경로']])+seg('unit',S.unit,[['m','백만'],['e','억'],['k','천원']])+(S.view==='d'?seg('fc',S.fc,[[1,'예측 보기 (시범)'],[0,'실적만']]):'');
+ if(S.view==='m')return monthView(seq);
+ st('계산 중…');const D=await calc(S.ym,S.src,S.cut);if(seq!==SEQ)return;
+ const pm=DM.prev(S.ym,1),ly=(+S.ym.slice(0,4)-1)+S.ym.slice(4),pf=(S.src==='in'?B.inMonths:B.outMonths).includes(pm)?await get(S.src+'/'+pm+'.json'):null,pl=S.src==='in'&&B.planMonths.includes(S.ym)?await get('plan/'+S.ym+'.json'):null,hs=S.src==='in'&&!S.fsku.length?await get('hist.json'):null;if(seq!==SEQ)return;
+ const T=roll(),z=()=>new Array(D.n).fill(0);
+ for(const x of D.R){if(!passC(x.ch)||!passI(x.code))continue;add(T,PATH(x.ch,x.code),v=>{if(!v.a){v.a=z();v.f=z();v.e=z()}for(let i=0;i<D.n;i++){const y=x.f[i];if(!y)continue;if(x.kind==='m')v.e[i]+=y;else if(i<x.cut)v.a[i]+=y;else v.f[i]+=y}})}
+ const put=(c,k,key,val)=>{if(passC(c)&&passI(k)&&val)add(T,PATH(c,k),v=>{v[key]=(v[key]||0)+val})};
+ if(pf)for(const r of pf.rows)put(r[0],r[1],'pm',S.src==='in'?r[3]:r[3].reduce((a,b)=>a+b,0));
+ if(pl)for(const r of pl.rows)put(r[0],r[1],'pl',r[2]);
+ if(hs){const j=hs.cols.indexOf(ly);if(j>=0)for(const r of hs.rows)if(r[j+2]&&passC(r[0])&&(!S.fit.length||S.fit.includes(B.subs[r[1]]))){const p=PATH(r[0],'~'+B.subs[r[1]]);add(T,p.slice(0,5),v=>{v.ly=(v.ly||0)+r[j+2]})}}
+ for(const x of T.values()){const v=x.v;v.ac=0;v.t=0;if(v.a)for(let i=S.d1-1;i<S.d2;i++){v.ac+=v.a[i]+v.e[i];v.t+=v.a[i]+v.e[i]+v.f[i]}}
+ const full=S.d1===1&&S.d2===D.n,R=T.get('')?T.get('').v:{ac:0,t:0,a:z(),e:z(),f:z()},fcOn=R.f&&R.f.some(x=>x>0);
+ const k=(a,b,c)=>`<div><span>${a}</span><b>${b}</b><i>${c||''}</i></div>`,u=U[S.unit][1],est=R.e?R.e.reduce((a,b)=>a+b,0):0,cmax=D.any?D.lastD:0,cv=Math.min(S.cut,cmax),lastA=est>0?D.n:cv;
+ $('dInfo').innerHTML=`<div class="kpi">${k(lastA?'실적 '+S.d1+'~'+Math.min(S.d2,lastA)+'일':'실적',lastA?fmt(R.ac):'자료 없음',lastA?u:'')}${fcOn?k('월말 착지 (시범 예측)',fmt(R.t),'실적 + 남은 날 예측'):''}${full&&R.pm?k('전월 ('+pm.slice(5)+'월)',fmt(R.pm),(fcOn?'착지 대비 ':'')+pc(pct(R.t,R.pm))):''}${full&&R.ly?k('전년 동월',fmt(R.ly),pc(pct(R.t,R.ly))):''}${full&&R.pl?k('롤링 계획',fmt(R.pl),(fcOn?'착지 ':'')+(R.t/R.pl*100).toFixed(1)+'%'):''}</div>`
+  +(!D.has?`<div class="note">${S.ym} ${S.src==='in'?'매출':'셀아웃'} 자료가 아직 없어요. 아래 숫자는 모두 전월까지 자료로 계산한 예측이에요.</div>`:'')
+  +(S.src==='out'?'<div class="note">셀아웃은 쿠팡 · 네이버만 있어요. 금액은 셀인과 비교할 수 있게 공장도가 기준이에요 (판매 수량 × 공장도가). 소비자 판매액은 「원자료」에 있어요.</div>':est>R.ac*.05&&D.has?`<div class="note">회색 숫자 = 월 합계만 있어서 날짜별로 나눈 값이에요 (일자별 자료 없음). 이 화면 실적의 ${(est/(R.a.reduce((a,b)=>a+b,0)+est)*100).toFixed(0)}%</div>`:'')
+  +(cmax?`<div class="bar" style="margin-top:8px"><span class="mut">기준일 (이 날까지만 실적으로 보고 뒤는 예측)</span><input type="range" id="cut" min="0" max="${cmax}" value="${cv}" style="width:180px" aria-label="기준일"><b id="cutT">${cv?cv+'일':'전월 말'}</b></div>`:'');
+ $('dChart').hidden=false;chart(R,D.n);
+ const rs=rowsOf(T,'t'),ds=[];for(let i=S.d1;i<=S.d2;i++)ds.push(i);
+ const hd=ds.map(d=>{const w=DM.dow(S.ym,d),h=HOL.has(S.ym+'-'+String(d).padStart(2,'0'));return`<th class="${w===0||h?'sun':w===6?'sat':''} ${d===S.d1?'b':''}">${d}<br>${'일월화수목금토'[w]}</th>`}).join('');
+ $('dTab').innerHTML=`<div class="bar" style="margin-bottom:8px"><span class="mut">펼치기</span>${seg('lv','',S.order==='ch'?[[0,'부문'],[1,'팀'],[2,'채널'],[3,'대분류'],[4,'소분류']]:[[0,'대분류'],[1,'소분류'],[2,'부문'],[3,'팀'],[4,'채널']])}<span class="sp"></span><button class="btn g" id="csv">CSV 받기</button></div><div class="lg"><span>검정 = 일자별 실적</span><span style="color:#8e8e93">회색 = 월 합계를 날짜로 나눈 값</span><span style="color:#0a6adf">파랑 = 예측</span><span>단위 ${u}</span></div><div class="tw"><table class="t1"><thead><tr><th>구분</th><th class="b">실적</th>${fcOn?'<th>착지</th>':''}<th>전월</th><th>전월비</th>${hs?'<th>전년비</th>':''}${pl?'<th>계획비</th>':''}${hd}</tr></thead><tbody>${rs.map(x=>{const v=x.v,cells=ds.map(d=>{const i=d-1;if(!v.a)return`<td class="${d===S.d1?'b':''}"></td>`;const a=v.a[i],e=v.e[i],f=v.f[i],t=a+e+f;return`<td class="${f>t*.5?'fc':e>t*.5?'es':''} ${d===S.d1?'b':''}">${fmt(t)}</td>`}).join('');return`<tr class="L${x.l}">${name(x)}<td class="b">${fmt(v.ac)}</td>${fcOn?`<td>${fmt(v.t)}</td>`:''}<td>${fmt(v.pm)}</td><td>${full?pc(pct(v.t,v.pm)):''}</td>${hs?`<td>${full?pc(pct(v.t,v.ly)):''}</td>`:''}${pl?`<td>${full&&v.pl>0?(v.t/v.pl*100).toFixed(0)+'%':''}</td>`:''}${cells}</tr>`}).join('')}</tbody></table></div>`;
+ LAST={rs,ds,fcOn};st('')}
+let LAST=null;
+const name=x=>{const o=!!S.open[x.k]||x.k==='',t=x.l?lab(x.p,x.l-1):'합계';return`<td style="padding-left:${8+Math.max(0,x.l-1)*13}px" title="${esc(t)}">${x.c.size&&x.k?`<button class="f" data-k="${esc(x.k)}" aria-expanded="${o}">${o?'▾':'▸'} ${esc(t)}</button>`:esc(t)}</td>`};
+function chart(R,n){const H=150,W=Math.max(620,n*26),a=R.a||[],mx=Math.max(1,...a.map((v,i)=>v+R.e[i]+R.f[i])),bw=(W-50)/n;let s='';for(let i=0;i<n;i++){const x=46+i*bw,d=i+1,t=a[i]+R.e[i]+R.f[i],w=DM.dow(S.ym,d);let y0=H-16,rc='';for(const[v,c]of[[a[i],'#007aff'],[R.e[i],'#c7c7cc'],[R.f[i],'#9cc9ff']]){const h=Math.max(0,v/mx*(H-28));if(h<.3)continue;y0-=h;rc+=`<rect x="${x}" y="${y0}" width="${bw*.72}" height="${h}" fill="${c}"/>`}s+=`<g><title>${d}일 ${fmt(t)} ${U[S.unit][1]}</title>${rc}<text x="${x+bw*.36}" y="${H-3}" text-anchor="middle" ${w===0?'style="fill:#e0342b"':''}>${d}</text></g>`}
+ $('dChart').innerHTML=`<div style="overflow:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W,620)}px;max-height:210px" role="img" aria-label="일자별 매출 막대그래프"><text x="0" y="14">${fmt(mx)}</text><line x1="44" x2="${W}" y1="12" y2="12" stroke="#ececf0"/>${s}</svg></div><div class="lg"><span><i style="background:#007aff"></i>일자별 실적</span><span><i style="background:#c7c7cc"></i>월 합계를 나눈 값</span><span><i style="background:#9cc9ff"></i>예측</span></div>`}
+async function monthView(seq){st('불러오는 중…');$('dChart').hidden=true;const T=roll();let cols;
+ if(S.src==='in'){const h=await get('hist.json');if(seq!==SEQ)return;cols=h.cols;for(const r of h.rows){if(!passC(r[0])||(S.fit.length&&!S.fit.includes(B.subs[r[1]])))continue;add(T,PATH(r[0],'~'+B.subs[r[1]]).slice(0,5),v=>{v.m=v.m||new Array(cols.length).fill(0);for(let i=0;i<cols.length;i++)v.m[i]+=r[i+2];v.t=v.m[cols.length-1]})}}
+ else{cols=B.outMonths;const fs=await Promise.all(cols.map(m=>get('out/'+m+'.json')));if(seq!==SEQ)return;fs.forEach((f,j)=>{for(const r of f.rows){if(!passC(r[0])||!passI(r[1]))continue;const t=r[3].reduce((a,b)=>a+b,0);add(T,PATH(r[0],r[1]),v=>{v.m=v.m||new Array(cols.length).fill(0);v.m[j]+=t;v.t=v.m[j]})}})}
+ cols=cols.slice();const rs=rowsOf(T,'t'),ix=cols.map((_,i)=>i).reverse();
+ $('dInfo').innerHTML=(S.fsku.length&&S.src==='in'?'<div class="note">월별 매출은 소분류까지만 있어서 제품 필터는 적용되지 않아요.</div>':'')+`<p class="mut">${S.src==='in'?'SAP 총매출 (24.1~26.10 확정 원장, 26.11은 임시 자료). 영업 4개 부문만, 글로벌 · 외주 · 기타 제외':'셀아웃 공장도가 기준. 12월은 '+B.outLast+'까지'}</p>`;
+ $('dTab').innerHTML=`<div class="bar" style="margin-bottom:8px"><span class="mut">단위 ${U[S.unit][1]} · 최근 달이 왼쪽</span><span class="sp"></span><button class="btn g" id="csv">CSV 받기</button></div><div class="tw"><table class="t1"><thead><tr><th>구분</th>${ix.map(i=>`<th>${cols[i].slice(2)}</th>`).join('')}</tr></thead><tbody>${rs.map(x=>`<tr class="L${x.l}">${name(x)}${ix.map(i=>`<td>${fmt(x.v.m[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;LAST={rs,cols,ix};st('')}
+function openTo(l){if(S.view==='m'||!LAST)return;S.open={};const seen=new Set();calc(S.ym,S.src,S.cut).then(D=>{for(const x of D.R){if(!passC(x.ch)||!passI(x.code))continue;const p=PATH(x.ch,x.code);for(let i=1;i<=l;i++)seen.add(p.slice(0,i).join('\u0001'))}seen.forEach(k=>S.open[k]=1);dayTab()})}
+function dl(nm,rows){const b=new Blob(['\ufeff'+rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c==null?'':c).join(',')).join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+/* ---------- 필터 창 ---------- */
+let POP=null;function closePop(ap){if(!POP)return;const p=POP;POP=null;p.el.remove();if(ap)p.ok()}
+function pop(btn,items,sel,ok,extra){closePop(false);const el=document.createElement('div');el.className='pop';el.setAttribute('role','dialog');const pick=new Set(sel);el.innerHTML=`<input type="search" placeholder="찾기" aria-label="찾기"><div class="ls"></div><div class="bar"><button class="btn" data-a="ok">조회</button><button class="btn g" data-a="no">모두 해제</button></div>`;document.body.appendChild(el);const r=btn.getBoundingClientRect();el.style.left=Math.max(10,Math.min(r.left,innerWidth-el.offsetWidth-10))+'px';el.style.top=r.bottom+scrollY+6+'px';const q=el.querySelector('input'),ls=el.querySelector('.ls');
+ const draw=()=>{const t=q.value.trim().toLowerCase();let L=items.filter(x=>!t||x.t.toLowerCase().includes(t));if(extra&&t)L=L.concat(extra(t));ls.innerHTML=L.slice(0,400).map(x=>{const on=x.kids?x.kids.every(k=>pick.has(k)):pick.has(x.v);return`<label class="d${t?0:x.d}"><input type="checkbox" data-v="${esc(x.v)}" ${on?'checked':''}> ${esc(x.t)}</label>`}).join('')||'<p class="mut">없어요</p>';el._L=L};draw();q.oninput=draw;
+ ls.onchange=e=>{const x=el._L.find(y=>y.v===e.target.dataset.v);(x.kids||[x.v]).forEach(k=>e.target.checked?pick.add(k):pick.delete(k));const s=ls.scrollTop,v=x.v;draw();ls.scrollTop=s;const c=[...ls.querySelectorAll('input')].find(i=>i.dataset.v===v);if(c)c.focus()};
+ el.onkeydown=e=>{if(e.key==='Escape'){closePop(false);btn.focus()}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();closePop(true)}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const c=[q,...ls.querySelectorAll('input')],i=c.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1);if(c[i]){e.preventDefault();c[i].focus()}}};
+ el.onclick=e=>{const a=e.target.dataset.a;if(a==='ok')closePop(true);if(a==='no'){pick.clear();draw()}};POP={el,btn,ok:()=>ok([...pick])};if(matchMedia('(hover:hover)').matches)q.focus()}
+document.addEventListener('mousedown',e=>{if(POP&&!POP.el.contains(e.target)&&e.target!==POP.btn)closePop(true)});
+function chItems(){const o=[],dv=[...new Set(B.channels.map(c=>c.div))];for(const d of dv){const a=B.channels.filter(c=>c.div===d);o.push({v:'D'+d,t:d,d:0,kids:a.map(c=>c.id)});for(const t of[...new Set(a.map(c=>c.team))]){const b=a.filter(c=>c.team===t);o.push({v:'T'+t,t,d:1,kids:b.map(c=>c.id)});b.forEach(c=>o.push({v:c.id,t:c.id,d:2}))}}return o}
+function itItems(){const o=[],m={};B.subs.forEach(s=>(m[s[0]]=m[s[0]]||[]).push(s));Object.keys(m).sort().forEach(k=>{o.push({v:'B'+k,t:bigOf(m[k][0]),d:0,kids:m[k]});m[k].forEach(s=>o.push({v:s,t:s,d:1}))});return o}
+/* ---------- 원자료 ---------- */
+const RW={src:'edi',ym:'2026-10',me:1,q:'',ch:''};
+const SRC={edi:{t:'유통 EDI 납품',ms:()=>B.inMonths.slice(0,10),me:['납품수량','납품금액(원)'],d:'유통 거래처 EDI 납품 로우(12/10 업로드)를 채널 · 제품 · 날짜로 더하기만 한 값. 보정 없음'},cp:{t:'쿠팡 셀아웃',ms:()=>B.outMonths,me:['판매수량','매출 GMV(천원)','행사 수량','AMV(천원)'],d:'쿠팡 셀아웃 로우를 SKU ID · 날짜로 더한 값'},nv:{t:'네이버 구매확정',ms:()=>B.outMonths.slice(0,11),me:['결제일 수량','결제일 실결제액(원)','발송일 수량','발송일 실결제액(원)'],d:'구매확정 로우를 상품번호 · 날짜로 더한 값 (구매자 정보는 옮기지 않음). 11월 말은 아직 확정 안 된 주문이 빠져 있어 적게 보임'},sap:{t:'SAP 월 실적',ms:()=>B.inMonths,me:['월 합계'],d:'SAP 원장 26.1~10월 (채널 · 제품), 11월은 임시 자료라 제품코드 없이 세분류까지'}};
+async function rawTab(){const A=$('app'),X=SRC[RW.src];if(!X.ms().includes(RW.ym))RW.ym=X.ms().slice(-1)[0];if(RW.me>=X.me.length)RW.me=0;
+ A.innerHTML=`<div class="card"><div class="bar"><span class="seg" data-rs>${Object.entries(SRC).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===RW.src}">${v.t}</button>`).join('')}</span><select class="pill" id="rYm" aria-label="월">${X.ms().map(m=>`<option ${m===RW.ym?'selected':''}>${m}</option>`).join('')}</select>${X.me.length>1?`<select class="pill" id="rMe" aria-label="값">${X.me.map((m,i)=>`<option value="${i}" ${i===RW.me?'selected':''}>${m}</option>`).join('')}</select>`:''}<select class="pill" id="rCh" aria-label="채널" ${RW.src==='cp'||RW.src==='nv'?'hidden':''}><option value="">채널 전체</option></select><input class="pill" id="rQ" type="search" placeholder="제품 · 코드 찾기" value="${esc(RW.q)}" aria-label="찾기"><span class="sp"></span><button class="btn g" id="rCsv">CSV 받기</button></div><p class="mut" style="margin:8px 0 0">손대지 않은 원자료예요. ${X.d}</p></div><div class="card" id="rT">불러오는 중…</div>`;
+ st('불러오는 중…');const nm=await get('raw/names.json');let H,R;
+ if(RW.src==='sap'){const f=await get('raw/sap/'+RW.ym+'.json');H=f.cols;R=f.rows.map(r=>({c:typeof r[0]==='number'?B.channels[r[0]].id:r[0],k:RW.ym==='2026-11'?'':r[1],n:RW.ym==='2026-11'?r[1]:nameOf(r[1]),v:r.slice(2)}))}
+ else if(RW.src==='edi'){const f=await get('raw/edi/'+RW.ym+'.json');R=f.rows.map(r=>({c:B.channels[r[0]].id,k:r[1],n:r[1][0]==='?'?'제품코드 없음 '+(nm.edi[r[1]]||''):nm.edi[r[1]]||nameOf(r[1]),v:r[2+RW.me]}))}
+ else if(RW.src==='nv'){const f=await get('raw/naver/'+RW.ym+'.json');R=f.rows.map(r=>({c:'G1.네이버',k:r[0],n:nm.naver[r[0]]||'',v:r[1+RW.me]}))}
+ else{const f=await(MEM.cpx||(MEM.cpx=fetch('https://api.github.com/repos/msg-85/price-data/contents/forecast/coupang.json',{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github.raw+json'}}).then(r=>{if(!r.ok)throw new Error('쿠팡 자료를 읽지 못했어요 ('+r.status+')');return r.json()})));const ix=f.days.map((d,i)=>d.startsWith(RW.ym)?i:-1).filter(i=>i>=0),key='ugpua'[0]&&['u','g','pu','a'][RW.me];R=f.skus.map(s=>({c:'F1.쿠팡',k:s.id,n:s.name,v:ix.map(i=>s[key][i]||0)}))}
+ if(RW.src!=='sap')H=Array.from({length:Math.max(...R.map(r=>r.v.length))},(_,i)=>i+1+'일');
+ const chs=[...new Set(R.map(r=>r.c))].sort(cmp);if(!chs.includes(RW.ch))RW.ch='';$('rCh').innerHTML='<option value="">채널 전체</option>'+chs.map(c=>`<option ${c===RW.ch?'selected':''}>${esc(c)}</option>`).join('');
+ const sum=r=>RW.src==='sap'?r.v[RW.ym==='2026-11'?1:1]:r.v.reduce((a,b)=>a+b,0);
+ const draw=()=>{const q=RW.q.toLowerCase(),L=R.filter(r=>(!RW.ch||r.c===RW.ch)&&(!q||(r.n+r.k).toLowerCase().includes(q))&&r.v.some(Boolean)).sort((a,b)=>sum(b)-sum(a)),T=H.map((_,i)=>L.reduce((t,r)=>t+(r.v[i]||0),0)),f=v=>v?v.toLocaleString('ko-KR'):'-',tot=RW.src!=='sap';
+  $('rT').innerHTML=`<p class="mut" style="margin:0 0 6px">${L.length.toLocaleString()}줄${L.length>400?' 중 큰 순서로 400줄만 표시 (CSV는 전부)':''}</p><div class="tw"><table class="t1"><thead><tr><th>제품</th><th class="l">채널</th><th class="l">코드</th>${tot?'<th class="b">합계</th>':''}${H.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody><tr class="L0"><td>합계</td><td></td><td></td>${tot?`<td class="b">${f(T.reduce((a,b)=>a+b,0))}</td>`:''}${T.map(v=>`<td>${f(v)}</td>`).join('')}</tr>${L.slice(0,400).map(r=>`<tr><td title="${esc(r.n)}">${esc(r.n)}</td><td class="l">${esc(r.c)}</td><td class="l">${esc(r.k)}</td>${tot?`<td class="b">${f(sum(r))}</td>`:''}${H.map((_,i)=>`<td>${f(r.v[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  $('rCsv').onclick=()=>dl(`원자료_${X.t}_${RW.ym}.csv`,[['제품','채널','코드',...H],...L.map(r=>[r.n,r.c,r.k,...r.v])])};draw();
+ $('rYm').onchange=e=>{RW.ym=e.target.value;go()};if($('rMe'))$('rMe').onchange=e=>{RW.me=+e.target.value;go()};$('rCh').onchange=e=>{RW.ch=e.target.value;draw()};$('rQ').oninput=e=>{RW.q=e.target.value;draw()};A.querySelector('[data-rs]').onclick=e=>{const v=e.target.dataset.v;if(v){RW.src=v;RW.me=v==='edi'||v==='cp'||v==='nv'?1:0;go()}};st('')}
+/* ---------- 기준정보 ---------- */
+async function mstTab(){const A=$('app'),M=JSON.parse(JSON.stringify(await get('master.json')));let dirty=false,q='';
+ A.innerHTML=`<div class="card"><div class="bar"><h2 style="margin:0">채널 기준정보</h2><span class="sp"></span><button class="btn" id="mS" disabled>저장</button></div><p class="mut">채널마다 어떤 자료를 쓰고 어떻게 잇는지 관리해요. 칸을 고치고 저장하면 바로 반영돼요 (계산 규칙 변경은 Claude가 자료를 다시 이을 때 적용).</p><div class="tw"><table class="wr"><thead><tr><th>부문 · 팀</th><th>채널</th><th>매출(셀인) 자료</th><th>어디까지</th><th>셀아웃 자료</th><th>어디까지</th><th>잇는 방식</th><th>메모</th></tr></thead><tbody>${B.channels.map(c=>{const m=M.channels[c.id]||{};const i=(k,w)=>`<td style="min-width:${w}px"><input data-c="${esc(c.id)}" data-k="${k}" value="${esc(m[k]||'')}" aria-label="${esc(c.id)} ${k}"></td>`;return`<tr><td style="white-space:nowrap">${esc(c.div)} · ${esc(c.team)}</td><td style="white-space:nowrap"><b>${esc(c.id)}</b></td>${i('inSrc',190)}${i('inTo',110)}${i('outSrc',190)}${i('outTo',100)}${i('link',230)}${i('memo',230)}</tr>`}).join('')}</tbody></table></div></div>
+ <div class="card"><div class="bar"><h2 style="margin:0">품목 기준정보</h2><input class="pill" type="search" id="iQ" placeholder="코드 · 제품명 · 소분류 찾기" aria-label="품목 찾기"><span class="sp"></span><button class="btn g" id="iC">CSV 받기</button></div><p class="mut">SAP 제품코드 → 소분류. 분류표 신규(12/16) → SAP 구분자(12/8) → 제품분류표 순서로 씀. 「소분류 바꾸기」에 적으면 따로 저장돼요.</p><div id="iT"></div></div>`;
+ const IT=Object.entries(B.items).map(([k,v])=>({k,n:v[0],s:v[1]})).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:a.k<b.k?-1:1);
+ const draw=()=>{const L=IT.filter(x=>!q||(x.k+x.n+x.s).toLowerCase().includes(q));$('iT').innerHTML=`<p class="mut">${L.length.toLocaleString()}개${L.length>200?' 중 200개 표시':''}</p><div class="tw" style="max-height:50vh"><table class="wr"><thead><tr><th>코드</th><th>제품명</th><th>소분류</th><th>소분류 바꾸기</th></tr></thead><tbody>${L.slice(0,200).map(x=>`<tr><td>${esc(x.k)}</td><td>${esc(x.n)}</td><td>${esc(x.s)}</td><td><input data-i="${esc(x.k)}" value="${esc((M.items[x.k]||{}).sub||'')}" list="subs" aria-label="${esc(x.k)} 소분류"></td></tr>`).join('')}</tbody></table></div><datalist id="subs">${B.subs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`};draw();
+ $('iQ').oninput=e=>{q=e.target.value.trim().toLowerCase();draw()};$('iC').onclick=()=>dl('품목_기준정보.csv',[['코드','제품명','소분류','바꾼 소분류'],...IT.map(x=>[x.k,x.n,x.s,(M.items[x.k]||{}).sub||''])]);
+ A.oninput=e=>{const d=e.target.dataset;if(d.c){(M.channels[d.c]=M.channels[d.c]||{})[d.k]=e.target.value;dirty=true}else if(d.i){if(e.target.value)M.items[d.i]={sub:e.target.value};else delete M.items[d.i];dirty=true}$('mS').disabled=!dirty};
+ $('mS').onclick=()=>doSave($('mS'),'master.json',M,()=>dirty=false)}
+async function doSave(b,p,o,ok){b.disabled=true;st('저장 중…');try{o.updated=new Date().toISOString().slice(0,10);await save(p,o);st('저장했어요');ok&&ok()}catch(e){b.disabled=false;st('저장 못 했어요: '+e.message)}}
+/* ---------- 계약조건 ---------- */
+async function conTab(){const A=$('app'),K=JSON.parse(JSON.stringify(await get('contract.json')));let ch='',dirty=false;const chs=()=>[...new Set(K.rates.map(r=>r.ch).concat(K.fixed.map(r=>r.ch)))].sort(cmp);
+ const draw=()=>{const L=K.rates.filter(r=>!ch||r.ch===ch),F=K.fixed.filter(r=>!ch||r.ch===ch).sort((a,b)=>b.m.reduce((x,y)=>x+y,0)-a.m.reduce((x,y)=>x+y,0)),mt=Array.from({length:12},(_,i)=>F.reduce((t,r)=>t+r.m[i],0)),f=v=>v?Math.round(v/1e3).toLocaleString('ko-KR'):'-';
+  A.innerHTML=`<div class="card"><div class="bar"><h2 style="margin:0">채널별 계약조건 (율)</h2><select class="pill" id="kC" aria-label="채널"><option value="">채널 전체</option>${chs().map(c=>`<option ${c===ch?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="btn g" id="kA">+ 조건 추가</button><span class="sp"></span><button class="btn" id="kS" ${dirty?'':'disabled'}>저장</button></div><p class="mut">받은 거래조건표를 그대로 옮긴 값이에요. 조건이 바뀌면 기존 줄에 끝나는 날을 적고 새 줄을 추가하면 이력이 남아요. 온라인은 쿠팡만 있고 네이버 · 벤더 · 마켓컬리 등은 자료가 없어요.</p><div class="tw"><table class="wr"><thead><tr><th>채널</th><th>분류</th><th>항목</th><th>율 %</th><th>계산식</th><th>SAP 반영</th><th>시작일</th><th>끝나는 날</th><th>메모</th><th></th></tr></thead><tbody>${L.map(r=>{const i=(k,w,t)=>`<td style="min-width:${w}px"><input data-id="${r.id}" data-k="${k}" type="${t||'text'}" ${t==='number'?'step="0.01"':''} value="${esc(r[k]==null?'':r[k])}" aria-label="${k}"></td>`;return`<tr>${i('ch',120)}${i('cat',100)}${i('item',110)}${i('rate',80,'number')}${i('calc',170)}${i('sap',80)}${i('from',125,'date')}${i('to',125,'date')}${i('memo',170)}<td><button class="btn g" data-del="${r.id}" aria-label="줄 빼기">빼기</button></td></tr>`}).join('')}</tbody></table></div></div>
+  <div class="card"><h2>월 고정비 (26년 실 분배 금액)</h2><p class="mut">광고협찬 · 장려금처럼 율이 아니라 금액으로 정해진 비용. 단위 천원, 받은 표 그대로 (보기 전용)</p><div class="tw"><table class="t1"><thead><tr><th>채널 · 항목</th><th class="l">분류</th><th class="l">구분</th><th>합계</th>${mt.map((_,i)=>`<th>${i+1}월</th>`).join('')}</tr></thead><tbody><tr class="L0"><td>합계</td><td></td><td></td><td>${f(mt.reduce((a,b)=>a+b,0))}</td>${mt.map(v=>`<td>${f(v)}</td>`).join('')}</tr>${F.map(r=>`<tr><td>${esc(r.ch)} · ${esc(r.item)}</td><td class="l">${esc(r.cat)}</td><td class="l">${esc(r.kind)}</td><td>${f(r.m.reduce((a,b)=>a+b,0))}</td>${r.m.map(v=>`<td>${f(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  $('kC').onchange=e=>{ch=e.target.value;draw()};$('kA').onclick=()=>{K.rates.unshift({id:'n'+Date.now().toString(36),ch:ch||'',cat:'',item:'',rate:0,calc:'',sap:'',memo:'',from:new Date().toISOString().slice(0,10),to:'',src:'화면에서 추가'});dirty=true;draw()};$('kS').onclick=()=>doSave($('kS'),'contract.json',K,()=>dirty=false)};draw();
+ A.oninput=e=>{const d=e.target.dataset;if(!d.id)return;const r=K.rates.find(x=>x.id===d.id);r[d.k]=d.k==='rate'?+e.target.value:e.target.value;dirty=true;$('kS').disabled=false};
+ A.onclick=e=>{const id=e.target.dataset.del;if(id&&confirm('이 조건 줄을 뺄까요? 저장을 눌러야 반영돼요.')){K.rates=K.rates.filter(r=>r.id!==id);dirty=true;draw()}}}
+/* ---------- 연결 방식 ---------- */
+async function lnkTab(){const A=$('app'),[Q,R]=await Promise.all([get('link.json'),get('recon.json')]);const ms=B.inMonths.slice(0,10),chs=Object.keys(R.rows).sort(cmp);let mode=2;
+ const draw=()=>{A.innerHTML=`<div class="card"><h2>자료를 잇는 방식 (시안)</h2><p class="mut">확정 전이에요. 지금 「일보」 화면은 이 시안대로 이어서 보여주고, 「원자료」는 손대지 않은 값이에요.</p><div class="tw"><table class="wr"><thead><tr><th>대상</th><th>쓰는 자료</th><th>잇는 방식</th><th>확인 결과</th></tr></thead><tbody>${Q.rules.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="card"><h2>정해야 할 것</h2>${Q.asks.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q[0])}</b><span class="mut">${esc(q[1])}</span></div>`).join('')}</div>
+ <div class="card"><div class="bar"><h2 style="margin:0">유통 EDI ↔ SAP 맞춰보기</h2><span class="seg" id="lM">${[[2,'수량 × SAP 단가'],[1,'납품금액']].map(x=>`<button data-v="${x[0]}" aria-pressed="${mode===x[0]}">${x[1]}</button>`).join('')}</span></div><p class="mut">SAP 총매출 = 100%일 때 EDI 비율 (원자료 그대로, 보정 전). 97~103%를 벗어나면 빨강</p><div class="tw"><table class="t1"><thead><tr><th>채널</th>${ms.map(m=>`<th>${+m.slice(5)}월</th>`).join('')}</tr></thead><tbody>${chs.map(c=>`<tr><td>${esc(c)}</td>${ms.map(m=>{const v=R.rows[c][m];if(!v||!v[0])return'<td>-</td>';const p=v[mode]/v[0]*100;return`<td ${mode===2&&(p<97||p>103)?'class="dn"':''}>${p.toFixed(0)}%</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>
+ <div class="card"><h2>앞으로 순서</h2><div class="tw"><table class="wr"><thead><tr><th>단계</th><th>내용</th><th>상태</th></tr></thead><tbody>${Q.steps.map(s=>`<tr><td><b>${esc(s[0])}</b></td><td>${esc(s[1])}</td><td>${esc(s[2])}</td></tr>`).join('')}</tbody></table></div></div>`;$('lM').onclick=e=>{if(e.target.dataset.v){mode=+e.target.dataset.v;draw()}}};draw();st('')}
+/* ---------- 공통 ---------- */
+const TABS=[['day','일보',dayTab],['raw','원자료',rawTab],['mst','기준정보',mstTab],['con','계약조건',conTab],['lnk','연결 방식',lnkTab],['cost','비용 예측',null]];
+async function go(){closePop(false);const A=$('app');if(TAB!=='day'||!A.querySelector('#dBar'))A.innerHTML='';A.oninput=A.onclick=A.onchange=null;$('tabs').innerHTML=TABS.map(t=>`<button role="tab" data-t="${t[0]}" aria-selected="${t[0]===TAB}">${t[1]}</button>`).join('');
+ try{const t=TABS.find(x=>x[0]===TAB);if(t[2])await t[2]();else A.innerHTML='<div class="card"><h2>비용 예측 (2단계 준비 자리)</h2><p>아직 만들지 않았어요. 일보 연결 방식이 정해지면 시작해요.</p><p class="mut">계획: 일자별 매출 예측 × 프로모션 계획(정상 · 행사1 · 행사2 · 원데이)의 비용율 + 계약조건 율 + 월 고정비 → 채널 · 소분류별 당월 비용율. 쿠팡처럼 셀인 · 셀아웃이 다른 채널은 셀아웃으로 비용을 계산하고 셀인 매출로 나눔.</p></div>'}
+ catch(e){st('');A.innerHTML=`<div class="card"><h2>불러오지 못했어요</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">다시 불러오기</button></div>`}
+ if(TAB==='day'){A.onclick=dClick;A.onchange=dChange;A.oninput=e=>{if(e.target.id==='cut')$('cutT').textContent=+e.target.value?e.target.value+'일':'전월 말'}}}
+function dClick(e){const f=e.target.closest('.f');if(f){const k=f.dataset.k;if(S.open[k])delete S.open[k];else S.open[k]=1;const w=document.querySelector('#dTab .tw'),y=w.scrollTop,x=w.scrollLeft;dayTab().then(()=>{const v=document.querySelector('#dTab .tw');v.scrollTop=y;v.scrollLeft=x;const b=[...v.querySelectorAll('.f')].find(b=>b.dataset.k===k);if(b)b.focus({preventScroll:true})});return}
+ const s=e.target.closest('[data-seg] button');if(s){const k=s.parentNode.dataset.seg,v=s.dataset.v;if(k==='lv')return openTo(+v);if(k==='order')S.open={};S[k]=k==='fc'?+v:v;if(k==='src'&&v==='out'&&!B.outMonths.includes(S.ym))S.ym='';keep();return dayTab().catch(err)}
+ if(e.target.id==='pCh')pop(e.target,chItems(),S.fch,v=>{S.fch=v;keep();dayTab().catch(err)});
+ if(e.target.id==='pIt')pop(e.target,itItems(),S.fsku.length?S.fsku:S.fit,v=>{S.fsku=v.filter(x=>B.items[x]);S.fit=v.filter(x=>!B.items[x]);keep();dayTab().catch(err)},t=>Object.entries(B.items).filter(([k,x])=>(k+x[0]).toLowerCase().includes(t)).slice(0,120).map(([k,x])=>({v:k,t:x[0]+' ('+k+')',d:1})));
+ if(e.target.id==='csv'&&LAST){const L=LAST,h=S.view==='m'?L.ix.map(i=>L.cols[i]):['실적','착지','전월',...L.ds.map(d=>d+'일')];dl(`판매일보_${S.src==='in'?'매출':'셀아웃'}_${S.view==='m'?'월별':S.ym}.csv`,[['단계1','단계2','단계3','단계4','단계5','제품',...h,'단위: 천원'],...L.rs.map(x=>[...[0,1,2,3,4,5].map(i=>x.p[i]==null?(i===0&&!x.l?'합계':''):lab(x.p,i)),...(S.view==='m'?L.ix.map(i=>Math.round(x.v.m[i])):[x.v.ac,x.v.t,x.v.pm||0,...L.ds.map(d=>x.v.a?x.v.a[d-1]+x.v.e[d-1]+x.v.f[d-1]:0)].map(Math.round))])])}}
+function dChange(e){const t=e.target,v=+t.value;if(t.id==='ym')S.ym=t.value;else if(t.id==='d1'){S.d1=v;if(S.d2<v)S.d2=v}else if(t.id==='d2'){S.d2=v;if(S.d1>v)S.d1=v}else if(t.id==='cut'){S.cut=v||0;S._c0=1}else return;dayTab().catch(err)}
+const err=e=>st('문제가 생겼어요: '+e.message);
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){TAB=t;go()}};
+(async()=>{if(!token){$('app').innerHTML='<div class="card"><h2>워크스페이스에서 열어 주세요</h2><p>판매일보는 직장인 work space에 들어간 다음 왼쪽 메뉴 「판매일보 ↗」로 열 수 있어요.</p><p><a href="/">워크스페이스 열기</a></p></div>';return}
+ const q=new URLSearchParams(location.search).get('tab');if(TABS.some(t=>t[0]===q))TAB=q;st('불러오는 중…');try{B=await get('base.json');const m=await get('master.json');for(const k in m.items||{})if(B.items[k]&&m.items[k].sub&&B.subs.includes(m.items[k].sub))B.items[k][1]=m.items[k].sub}catch(e){st('');$('app').innerHTML=`<div class="card"><h2>불러오지 못했어요</h2><p>${esc(e.message)}</p></div>`;return}
+ S.fch=S.fch.filter(x=>B.channels.some(c=>c.id===x));S.fit=S.fit.filter(x=>B.subs.includes(x));S.fsku=S.fsku.filter(x=>B.items[x]);await go()})();
+})();
+</script>
+</body>
+</html>
