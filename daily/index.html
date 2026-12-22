@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#1a1650">
 <title>판매일보</title>
 <style>
@@ -52,6 +52,7 @@ svg text{font-size:11px;fill:#6e6e73}
 .ck{border:.5px solid var(--ln);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
 .ci{border:.5px solid #b9b9c3;border-radius:7px;padding:3px 7px;width:104px;text-align:right;background:#fff}.ci.on{border-color:var(--blue);background:#eef5ff;font-weight:600}.cm{border:.5px solid var(--ln);border-radius:7px;padding:3px 7px;width:170px;background:#fff}
 @media(max-width:700px){.wrap{padding:8px 8px 40px}.card{padding:10px}.t1 th:first-child,.t1 td:first-child{max-width:150px}.kpi{grid-template-columns:1fr 1fr}.kpi b{font-size:17px}}
+.ro #csv,.ro #rCsv,.ro #iC,.ro #mS,.ro #kS,.ro #kA,.ro #fS,.ro #fA,.ro [data-x],.ro [data-del],.ro #fC{display:none!important}.ro .wr input:disabled,.ro .ci:disabled,.ro .cm:disabled{background:none;border-color:transparent;color:inherit;opacity:1}
 </style>
 </head>
 <body>
@@ -185,9 +186,13 @@ if (typeof module !== 'undefined') module.exports = DM;
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const REPO='https://api.github.com/repos/msg-85/price-data/contents/daily/';let token='';
 for(const s of['sessionStorage','localStorage']){try{token=token||window[s].getItem('data-window-token')||''}catch(e){}}
+// 팀 공유판(?share): 워크스페이스 공유 주소에서 받은 열쇠(sessionStorage daily-share)로 /share/d/ 봉인 파일을 풀어 읽음. 저장 · 올리기 · 내려받기 없음
+const QP=new URLSearchParams(location.search),RO=QP.has('share');let SH=null,SHK=null;if(RO){token='';try{SH=JSON.parse(sessionStorage.getItem('daily-share')||'null')}catch(e){}}
+const NOSH='공유 주소(비밀번호 화면)에서 들어와 「판매일보」 메뉴를 눌러 주세요.',ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function shRead(p){if(!SH)throw new Error(NOSH);const f=SH.files[p];if(!f){const e=new Error('공유판에 아직 없는 자료예요: '+p);e.status=404;throw e}SHK=SHK||await crypto.subtle.importKey('raw',ub(SH.k),{name:'AES-GCM'},false,['decrypt']);const r=await fetch('/share/d/'+SH.id+'/'+f.h+'.json',{cache:'no-store'});if(!r.ok)throw new Error('공유 파일을 받지 못했어요 ('+r.status+')');const b=await r.json();let u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(b.iv)},SHK,ub(b.ct)));return f.z?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))):new Response(u)}
 const HOL=new Set('2026-01-01 2026-02-16 2026-02-17 2026-02-18 2026-03-01 2026-03-02 2026-05-05 2026-05-24 2026-05-25 2026-06-03 2026-06-06 2026-08-15 2026-08-17 2026-09-24 2026-09-25 2026-09-26 2026-10-03 2026-10-05 2026-10-09 2026-12-25'.split(' '));
 const st=t=>{$('st').textContent=t||''};
-async function api(p,o={}){const r=await fetch(REPO+p,{cache:'no-store',...o,headers:{Authorization:'Bearer '+token,Accept:o.accept||'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});if(!r.ok){const e=new Error(r.status===401?'연결 열쇠가 맞지 않아요. 워크스페이스에서 다시 들어와 주세요.':r.status===404?'파일이 없어요: '+p:'읽지 못했어요 ('+r.status+')');e.status=r.status;throw e}return r}
+async function api(p,o={}){if(RO){if(o.method&&o.method!=='GET')throw new Error('보기 전용 공유판이에요');return shRead('daily/'+p)}const r=await fetch(REPO+p,{cache:'no-store',...o,headers:{Authorization:'Bearer '+token,Accept:o.accept||'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});if(!r.ok){const e=new Error(r.status===401?'연결 열쇠가 맞지 않아요. 워크스페이스에서 다시 들어와 주세요.':r.status===404?'파일이 없어요: '+p:'읽지 못했어요 ('+r.status+')');e.status=r.status;throw e}return r}
 const MEM={};function get(p){return MEM[p]||(MEM[p]=api(p).then(r=>r.json()).catch(e=>{delete MEM[p];throw e}))}
 async function save(p,obj){let sha;try{sha=(await(await api(p,{accept:'application/vnd.github+json'})).json()).sha}catch(e){if(e.status!==404)throw e}
  const b=new TextEncoder().encode(JSON.stringify(obj));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
@@ -289,7 +294,7 @@ async function monthView(seq){st('불러오는 중…');$('dChart').hidden=true;
  $('dInfo').innerHTML=(S.fsku.length&&S.src==='in'?'<div class="note">월별 매출은 소분류까지만 있어서 제품 필터는 적용되지 않아요.</div>':'')+`<p class="mut">${S.src==='in'?'SAP 총매출 (24.1~26.10 확정 원장, 26.11은 임시 자료). 영업 4개 부문만, 글로벌 · 외주 · 기타 제외':'셀아웃 공장도가 기준. 12월은 '+B.outLast+'까지'}</p>`;
  $('dTab').innerHTML=`<div class="bar" style="margin-bottom:8px"><span class="mut">단위 ${U[S.unit][1]} · 최근 달이 왼쪽</span><span class="sp"></span><button class="btn g" id="csv">CSV 받기</button></div><div class="tw"><table class="t1"><thead><tr><th>구분</th>${ix.map(i=>`<th>${cols[i].slice(2)}</th>`).join('')}</tr></thead><tbody>${rs.map(x=>`<tr class="L${x.l}">${name(x)}${ix.map(i=>`<td>${fmt(x.v.m[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;LAST={rs,cols,ix};st('')}
 function openTo(l){if(S.view==='m'||!LAST)return;S.open={};const seen=new Set();calc(S.ym,S.src,S.cut).then(D=>{for(const x of D.R){if(!passC(x.ch)||!passI(x.code))continue;const p=PATH(x.ch,x.code);for(let i=1;i<=l;i++)seen.add(p.slice(0,i).join('\u0001'))}seen.forEach(k=>S.open[k]=1);dayTab()})}
-function dl(nm,rows){const b=new Blob(['\ufeff'+rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c==null?'':c).join(',')).join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+function dl(nm,rows){if(RO)return;const b=new Blob(['\ufeff'+rows.map(r=>r.map(c=>/[",\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c==null?'':c).join(',')).join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
 /* ---------- 필터 창 ---------- */
 let POP=null;function closePop(ap){if(!POP)return;const p=POP;POP=null;p.el.remove();if(ap)p.ok()}
 function pop(btn,items,sel,ok,extra){closePop(false);const el=document.createElement('div');el.className='pop';el.setAttribute('role','dialog');const pick=new Set(sel);el.innerHTML=`<input type="search" placeholder="찾기" aria-label="찾기"><div class="ls"></div><div class="bar"><button class="btn" data-a="ok">조회</button><button class="btn g" data-a="no">모두 해제</button></div>`;document.body.appendChild(el);const r=btn.getBoundingClientRect();el.style.left=Math.max(10,Math.min(r.left,innerWidth-el.offsetWidth-10))+'px';el.style.top=r.bottom+scrollY+6+'px';const q=el.querySelector('input'),ls=el.querySelector('.ls');
@@ -309,7 +314,7 @@ async function rawTab(){const A=$('app'),X=SRC[RW.src];if(!X.ms().includes(RW.ym
  if(RW.src==='sap'){const f=await get('raw/sap/'+RW.ym+'.json');H=f.cols;R=f.rows.map(r=>({c:typeof r[0]==='number'?B.channels[r[0]].id:r[0],k:RW.ym==='2026-11'?'':r[1],n:RW.ym==='2026-11'?r[1]:nameOf(r[1]),v:r.slice(2)}))}
  else if(RW.src==='edi'){const f=await get('raw/edi/'+RW.ym+'.json');R=f.rows.map(r=>({c:B.channels[r[0]].id,k:r[1],n:r[1][0]==='?'?'제품코드 없음 '+(nm.edi[r[1]]||''):nm.edi[r[1]]||nameOf(r[1]),v:r[2+RW.me]}))}
  else if(RW.src==='nv'){const f=await get('raw/naver/'+RW.ym+'.json');R=f.rows.map(r=>({c:'G1.네이버',k:r[0],n:nm.naver[r[0]]||'',v:r[1+RW.me]}))}
- else{const f=await(MEM.cpx||(MEM.cpx=fetch('https://api.github.com/repos/msg-85/price-data/contents/forecast/coupang.json',{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github.raw+json'}}).then(r=>{if(!r.ok)throw new Error('쿠팡 자료를 읽지 못했어요 ('+r.status+')');return r.json()})));const ix=f.days.map((d,i)=>d.startsWith(RW.ym)?i:-1).filter(i=>i>=0),key='ugpua'[0]&&['u','g','pu','a'][RW.me];R=f.skus.map(s=>({c:'F1.쿠팡',k:s.id,n:s.name,v:ix.map(i=>s[key][i]||0)}))}
+ else{const f=await(MEM.cpx||(MEM.cpx=RO?shRead('forecast/coupang.json').then(r=>r.json()):fetch('https://api.github.com/repos/msg-85/price-data/contents/forecast/coupang.json',{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github.raw+json'}}).then(r=>{if(!r.ok)throw new Error('쿠팡 자료를 읽지 못했어요 ('+r.status+')');return r.json()})));const ix=f.days.map((d,i)=>d.startsWith(RW.ym)?i:-1).filter(i=>i>=0),key='ugpua'[0]&&['u','g','pu','a'][RW.me];R=f.skus.map(s=>({c:'F1.쿠팡',k:s.id,n:s.name,v:ix.map(i=>s[key][i]||0)}))}
  if(RW.src!=='sap')H=Array.from({length:Math.max(...R.map(r=>r.v.length))},(_,i)=>i+1+'일');
  const chs=[...new Set(R.map(r=>r.c))].sort(cmp);if(!chs.includes(RW.ch))RW.ch='';$('rCh').innerHTML='<option value="">채널 전체</option>'+chs.map(c=>`<option ${c===RW.ch?'selected':''}>${esc(c)}</option>`).join('');
  const sum=r=>RW.src==='sap'?r.v[RW.ym==='2026-11'?1:1]:r.v.reduce((a,b)=>a+b,0);
@@ -427,6 +432,7 @@ async function costTab(){const A=$('app'),[K,AL,F0]=await Promise.all([get('cont
  await draw()}
 /* ---------- 공통 ---------- */
 const TABS=[['day','일보',dayTab],['up','자료 올리기',upTab],['cost','비용 (고정비)',costTab],['raw','원자료',rawTab],['mst','기준정보',mstTab],['con','계약조건',conTab],['lnk','연결 방식',lnkTab]];
+if(RO){document.body.classList.add('ro');document.querySelector('.top h1').textContent='판매일보 · 팀 공유 (보기 전용)';TABS.splice(TABS.findIndex(t=>t[0]==='up'),1);new MutationObserver(()=>$('app').querySelectorAll('.wr input:enabled,.wr select:enabled,.ci:enabled,.cm:enabled,select[data-t]:enabled').forEach(x=>x.disabled=true)).observe($('app'),{childList:true,subtree:true})}
 async function go(){closePop(false);const A=$('app');if(TAB!=='day'||!A.querySelector('#dBar'))A.innerHTML='';A.oninput=A.onclick=A.onchange=null;$('tabs').innerHTML=TABS.map(t=>`<button role="tab" data-t="${t[0]}" aria-selected="${t[0]===TAB}">${t[1]}</button>`).join('');
  try{const t=TABS.find(x=>x[0]===TAB);await t[2]()}
  catch(e){st('');A.innerHTML=`<div class="card"><h2>불러오지 못했어요</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">다시 불러오기</button></div>`}
@@ -441,7 +447,7 @@ function dChange(e){const t=e.target,v=+t.value;if(t.id==='ym')S.ym=t.value;else
 addEventListener('popstate',e=>{if(S.det)S.view='c';S.det=(e.state&&e.state.det)||'';S.open={};if(TAB==='day')dayTab().catch(err)});
 const err=e=>st('문제가 생겼어요: '+e.message);
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){TAB=t;if(S.det)S.det='';go()}};
-(async()=>{if(!token){$('app').innerHTML='<div class="card"><h2>워크스페이스에서 열어 주세요</h2><p>판매일보는 직장인 work space에 들어간 다음 왼쪽 메뉴 「판매일보 ↗」로 열 수 있어요.</p><p><a href="/">워크스페이스 열기</a></p></div>';return}
+(async()=>{if(RO?!SH:!token){$('app').innerHTML='<div class="card"><h2>워크스페이스에서 열어 주세요</h2><p>판매일보는 직장인 work space에 들어간 다음 왼쪽 메뉴 「판매일보 ↗」로 열 수 있어요.</p><p><a href="/">워크스페이스 열기</a></p></div>';return}
  const q=new URLSearchParams(location.search).get('tab');if(TABS.some(t=>t[0]===q))TAB=q;if(q==='fc'){TAB='day';S.view='c'}st('불러오는 중…');try{B=await get('base.json');const m=await get('master.json');for(const k in m.items||{})if(B.items[k]&&m.items[k].sub&&B.subs.includes(m.items[k].sub))B.items[k][1]=m.items[k].sub}catch(e){st('');$('app').innerHTML=`<div class="card"><h2>불러오지 못했어요</h2><p>${esc(e.message)}</p></div>`;return}
  S.fch=S.fch.filter(x=>B.channels.some(c=>c.id===x));S.fit=S.fit.filter(x=>B.subs.includes(x));S.fsku=S.fsku.filter(x=>B.items[x]);await go()})();
 })();

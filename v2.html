@@ -6677,7 +6677,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   function navGo(id) {
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id === 'sharePw') { if (window.openPwDlg) window.openPwDlg(); return; }   // 12/9 기타 › 공유 비밀번호
-    if (id.startsWith('daily:')) { window.open('/daily/?tab=' + id.slice(6), '_blank'); return; }   // 12/22 판매일보
+    if (id.startsWith('daily:')) { window.open((document.body.classList.contains('ws') ? '/daily/?share&tab=' : '/daily/?tab=') + id.slice(6), '_blank'); return; }   // 12/22 판매일보
     if (id.startsWith('disp:')) { window.open((document.body.classList.contains('ws') ? '/display/?share&tab=' : '/display/?ws&tab=') + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
@@ -7399,11 +7399,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     WS = { id: L.id, files: L.files || {}, cache: new Map(), key: await crypto.subtle.importKey('raw', wsUnb64(L.k), { name: 'AES-GCM' }, false, ['decrypt']) };
     api = wsApi; token = 'ws'; reqTok = '';
     try { const df = {}; for (const [p, f] of Object.entries(WS.files)) if (p.startsWith('display/')) df[p] = f; sessionStorage.setItem('disp-share', JSON.stringify({ id: L.id, k: L.k, files: df })); } catch (e) {}   // 12/9 진열현황 ↗ 를 암호 없이 보기 전용으로
+    try { const df = {}; for (const [p, f] of Object.entries(WS.files)) if (p.startsWith('daily/') || p === 'forecast/coupang.json') df[p] = f; sessionStorage.setItem('daily-share', JSON.stringify({ id: L.id, k: L.k, files: df })); } catch (e) {}   // 12/22 판매일보 ↗ 보기 전용
     document.body.classList.add('ws', 'live');
     document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
     document.title = L.title || '직장인 work space';
     const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'nuke']   /* 12/11 사용자: 행사 결과 검증 · 프로모션 분석도 팀 공유판에 */), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
-    for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || id.startsWith('daily:') || (id === 'g' && (t === '판매일보' || t === '판매 예측' || HIDEG.has(t)))) NAV.splice(i, 1); }
+    for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || id === 'daily:up' || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
     document.body.classList.add('nav'); $('side').hidden = false;
