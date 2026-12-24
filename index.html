@@ -1316,7 +1316,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   let mode = 'read';
   function tab(name) {
     const send = name === 'send', trk = name === 'track', prf = name === 'profit', rtl = name === 'retail', home = name === 'home', lib = name === 'lib';
-    NAVCUR = prf ? 'p:coupang' : rtl ? 'r:' + RT.key : lib ? (LIBMODE === 'fc' && window.fcCurKey && window.fcCurKey() !== 'coupang' ? 'f:' + window.fcCurKey() : LIBMODE) : name; navMark();   // 12/10: 유통 채널 판매 예측 선택 표시
+    NAVCUR = prf ? 'p:coupang' : rtl ? 'r:' + RT.key : lib ? LIBMODE : name; navMark();   // 12/10: 유통 채널 판매 예측 선택 표시
     $('homePane').hidden = !home; $('libPane').hidden = !lib; $('skPane').hidden = name !== 'skills';
     $('sendPane').hidden = !send; $('readPane').hidden = send || trk || prf || rtl || home || lib || name === 'skills'; $('trackPane').hidden = !trk; $('profitPane').hidden = !prf; $('retailPane').hidden = !rtl;
     $('tabProfit').setAttribute('aria-selected', String(prf));
@@ -6719,16 +6719,16 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   const NAV = [
     ['home', '홈', 0],
     // 12/22 사용자: 판매일보 별도 스페이스 — 독립 페이지 msg-85.github.io/daily/ (워크스페이스에서 연결 열쇠를 이어받음)
-    ['g', '판매일보'], ['daily:fc', '채널 집계 · 예측 ↗', 1], ['daily:why', '예측 근거 ↗', 1], ['daily:rate', '채널별 비용율 ↗', 1], ['daily:up', '자료 올리기 ↗', 1], ['daily:cost', '비용 (고정비) ↗', 1], ['daily:raw', '원자료 ↗', 1], ['daily:mst', '기준정보 ↗', 1], ['daily:con', '계약조건 ↗', 1], ['daily:hist', '변경 이력 ↗', 1], ['daily:lnk', '연결 방식 ↗', 1],
+    ['g', '판매일보'], ['daily:fc', '채널 집계 · 예측 ↗', 1], ['daily:why', '예측 근거 ↗', 1], ['daily:rate', '채널별 비용율 ↗', 1], ['daily:up', '자료 올리기 ↗', 1], ['daily:cost', '비용 (고정비) ↗', 1], ['daily:raw', '원자료 ↗', 1], ['daily:mst', '기준정보 ↗', 1], ['daily:con', '계약조건 ↗', 1], ['daily:hist', '변경 이력 ↗', 1], ['daily:lnk', '연결 방식 ↗', 1], ['fc', '예측 정확도 · 행사 증가율', 1],
+    // 12/24 사용자: 연도별 매출 분석 및 목표수립 — 독립 페이지 /plan/ (숫자는 비공개 저장소 plan/)
+    ['g', '연도별 매출 분석 및 목표수립'], ['plan:now', '품목별 채널 현황 ↗', 1], ['plan:alloc', '27년 배분 기준안 ↗', 1], ['plan:rule', '배분 기준 설정 ↗', 1], ['plan:month', '월별 · 행사 달 ↗', 1],
     ['g', '데이터 인아웃'], ['send', '보내기', 1], ['read', '답장 보기', 1],
     ['g', '데이터 도서관'], ['libRaw', '원본실', 1], ['libClean', '정리실', 1], ['libCov', '보유 현황', 1], ['libStore', '저장소 용량', 1],
     ['g', '분석'], ['anaLink', '분석 연결', 1], ['ana', '분석표', 1], ['cimp', '비용율 영향도 (26 → 27)', 1], ['perf', '실적표', 1], ['sio', '실적표 셀인 · 셀아웃 비교', 1],
     // 12/8 사용자: 가격 추적 · 수익율 분석 · 판매 예측 · 월간 비용 예측을 같은 단계(대분류)로, 수익율 · 예측은 부문(회색 소제목) › 채널, 행사 캘린더는 가격 추적 묶음
     ['g', '가격 추적'], ['track', '가격 추적', 1], ['verify', '행사 결과 검증', 1], ['promo', '프로모션 분석', 1], ['cal', '행사 캘린더 ↗', 1],
     ['g', '수익율 분석 (POS 기준)'], ['sumMon', '채널별 월별 현황 (요약)', 1], ['sg2', '03.E커머스'], ['p:coupang', '쿠팡', 1], ['nv', '네이버 (E-2)', 1], ['sg2', '02.유통 · Hyper'], ['r:emart', '이마트', 1], ['r:lotte', '롯데마트', 1], ['r:c3', '홈플러스', 1], ['r:c4mega', 'H기타 (메가)', 1], ['r:c4kims', 'H기타 (킴스)', 1], ['sg2', '02.유통 · SSM'], ['r:nh', '농협', 1], ['r:d2', 'GS슈퍼', 1], ['r:d3', '롯데슈퍼', 1], ['r:d4', '이마트에브리', 1], ['r:d5', '익스프레스', 1], ['r:d6', '코스트코', 1], ['r:d7', '트레이더스', 1], ['r:d8', 'VIC', 1], ['r:d9', '서원유통', 1], ['sg2', '02.유통 · CVS'], ['r:e1', 'CU', 1], ['r:e2', 'GS25', 1], ['r:e3', '세븐일레븐', 1], ['r:e4', '이마트24', 1],
-    // 12/22 사용자: 판매 예측 = 채널 집계에서 채널을 누르면 세부 (판매일보 화면). 채널별 옛 화면은 정확도 점검 · 행사 증가율 때문에 「이전 화면」으로 남김
-    ['g', '판매 예측'], ['daily:fc', '채널별 예측 ↗', 1],
-    ['g', '판매 예측 이전 화면 (POS 기준)'], ['sg2', '03.E커머스'], ['fc', '쿠팡', 1], ['f:naver', '네이버 (E-2)', 1], ['sg2', '02.유통 · Hyper'], ['f:emart', '이마트', 1], ['f:lotte', '롯데마트', 1], ['f:c3', '홈플러스', 1], ['f:c4mega', 'H기타 (메가)', 1], ['f:c4kims', 'H기타 (킴스)', 1], ['sg2', '02.유통 · SSM'], ['f:nh', '농협', 1], ['f:d2', 'GS슈퍼', 1], ['f:d3', '롯데슈퍼', 1], ['f:d4', '이마트에브리', 1], ['f:d5', '익스프레스', 1], ['f:d6', '코스트코', 1], ['f:d7', '트레이더스', 1], ['f:d8', 'VIC', 1], ['f:d9', '서원유통', 1], ['sg2', '02.유통 · CVS'], ['f:e1', 'CU', 1], ['f:e2', 'GS25', 1], ['f:e3', '세븐일레븐', 1], ['f:e4', '이마트24', 1],
+    // 12/24 사용자: 판매 예측 · 이전 화면은 판매일보와 같은 내용이라 메뉴에서 뺌. 정확도 점검 · 행사 증가율만 판매일보 묶음의 'fc' 한 칸으로 (채널은 화면 안에서 고름, f:<채널> 주소는 그대로 동작)
     ['g', '월간 비용 예측 (SAP 기준)'], ['costFc', '준비 중', 1, 1],
     // 12/9 사용자: 거래처 진열현황 별도 카테고리 — 독립 페이지 msg-85.github.io/display/ (워크스페이스에서 열면 마스터)
     ['g', '진열현황'], ['sg2', 'VER 1. 자사'], ['dsOwn', '자사 입점현황 (유통 채널별)', 1], ['sg2', 'VER 2. 경쟁사 포함'], ['disp:view', '진열현황 ↗', 1], ['disp:edit', '조사기록 ↗', 1], ['disp:cat', '품목 마스터 ↗', 1], ['disp:up', '사진 업로드 ↗', 1], ['disp:admin', '직접입력 정리 ↗', 1],
@@ -6760,6 +6760,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id === 'cal') { window.open('https://msg-85.github.io/calendar/', '_blank', 'noopener'); return; }
     if (id === 'sharePw') { if (window.openPwDlg) window.openPwDlg(); return; }   // 12/9 기타 › 공유 비밀번호
     if (id.startsWith('daily:')) { window.open((document.body.classList.contains('ws') ? '/daily/?share&tab=' : '/daily/?tab=') + id.slice(6), '_blank'); return; }   // 12/22 판매일보
+    if (id.startsWith('plan:')) { window.open('/plan/?tab=' + id.slice(5), '_blank'); return; }   // 12/24 연도별 매출 분석 및 목표수립
     if (id.startsWith('disp:')) { window.open((document.body.classList.contains('ws') ? '/display/?share&tab=' : '/display/?ws&tab=') + id.slice(5), '_blank'); return; }   // 팀 공유판이면 보기 전용
     if (id.startsWith('r:')) { const k = id.slice(2); if (RT.key !== k) { RT.key = k; RT.data = null; RT.big = RT.sub = RT.sku = ''; rtClr(); rtSave(); } NAVCUR = id; tab('retail'); return; }
     if (id === 'p:coupang') { tab('profit'); return; }
@@ -6770,7 +6771,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (id === 'dsOwn') { LIBMODE = 'dsOwn'; NAVCUR = id; tab('lib'); return; }   // 12/10 진열현황 VER 1. 자사
     if (id === 'cimp') { LIBMODE = 'cimp'; NAVCUR = id; tab('lib'); return; }   // 12/22 비용율 영향도
     if (id === 'sumMon') { LIBMODE = 'sumMon'; NAVCUR = id; tab('lib'); return; }   // 12/10 채널별 월별 현황
-    if (id === 'fc' || id.startsWith('f:')) { if (window.fcSetKey) window.fcSetKey(id === 'fc' ? 'coupang' : id.slice(2)); LIBMODE = 'fc'; NAVCUR = id; tab('lib'); return; }   // 12/10 유통 채널 판매 예측
+    if (id === 'fc' || id.startsWith('f:')) { if (window.fcSetKey) window.fcSetKey(id === 'fc' ? 'coupang' : id.slice(2)); LIBMODE = 'fc'; NAVCUR = 'fc'; tab('lib'); return; }   // 12/10 유통 채널 판매 예측
     if (id === 'libRaw' || id === 'libClean' || id === 'libCov' || id === 'libStore' || id === 'anaLink' || id === 'verify' || id === 'promo') { LIBMODE = id; NAVCUR = id; tab('lib'); return; }
     tab(id);
   }
@@ -7303,6 +7304,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // ---------- 업무 · 판매 예측: price-data forecast/<ch>.json (일자별 SKU 셀아웃, g 천원 · u 개 · pu 행사 수량) ----------
   // 모델: SKU별 최근 7일·28일 일평균(요일 효과 제거, 7일 40% + 28일 60%) × 요일 지수(채널 전체 최근 8주) × 행사 증가율 → 남은 날 합 + 월 누적 실적 = 월말 착지
   const FC = { data: null, cut: '', open: {}, promos: [], k: 'g', bt: null, loading: null, key: 'coupang', cache: {} };   // 12/10: 유통 채널 forecast/<key>.json 추가
+  const FC_CH = [['coupang', '쿠팡'], ['naver', '네이버 (E-2)'], ['emart', '이마트'], ['lotte', '롯데마트'], ['c3', '홈플러스'], ['c4mega', 'H기타 (메가)'], ['c4kims', 'H기타 (킴스)'], ['nh', '농협'], ['d2', 'GS슈퍼'], ['d3', '롯데슈퍼'], ['d4', '이마트에브리'], ['d5', '익스프레스'], ['d6', '코스트코'], ['d7', '트레이더스'], ['d8', 'VIC'], ['d9', '서원유통'], ['e1', 'CU'], ['e2', 'GS25'], ['e3', '세븐일레븐'], ['e4', '이마트24']];   // 12/24 메뉴 대신 화면 안에서 채널 고르기
   const fcNm = () => (FC.data && FC.data.name) || '쿠팡';
   window.fcCurKey = () => FC.key;
   window.fcSetKey = k => { if (FC.key === k) return; FC.key = k; FC.data = FC.cache[k] || null; FC.bt = null; FC.open = {}; if (FC.data) { FC.di = FC.data._di; FC.G = FC.data._G; if (!FC.di.has(FC.cut)) FC.cut = FC.data.days[FC.data.days.length - 1]; } };
@@ -7422,7 +7424,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const mape = l => { const e = bt.map(r => r.e[l]).filter(v => v != null); return e.length ? e.reduce((a, b) => a + Math.abs(b), 0) / e.length : null; };
     B.innerHTML = `${J.notice ? `<div class="fc-notice" style="background:#fff4e5;border:1px solid #ffd8a8;color:#8a4b00;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:13px">⚠ ${esc(J.notice)}</div>` : ''}<div class="bar"><h2 style="margin:0;font-size:17px">판매 예측 · ${esc(fcNm())}</h2><span class="grow muted" style="font-size:13px">기준일까지 실적 + 남은 날 예측 = ${ymL} 착지 · 데이터 ${esc(J.days[0])} ~ ${esc(J.days[J.days.length - 1])} (${esc(J.src)})</span>
       <span class="seg" role="group"><button type="button" class="btn small" data-fk2="g" aria-pressed="${k === 'g'}">${esc(J.gLabel || '매출 (GMV)')}</button><button type="button" class="btn small" data-fk2="u" aria-pressed="${k === 'u'}">수량</button></span></div>
-      <div class="bar"><label class="muted">기준일 <select id="fcCut">${cutOpts}</select></label><span class="muted" style="font-size:13px">채널: ${esc(fcNm())}${FC.key !== "coupang" ? " · 납품금액(매입) 기준 · 행사 수량 없음 (행사 반영은 직접 입력)" : ""}</span></div>
+      <div class="bar"><label class="muted">기준일 <select id="fcCut">${cutOpts}</select></label><label class="muted">채널 <select id="fcCh">${FC_CH.map(([k, t]) => `<option value="${k}"${k === FC.key ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label><span class="muted" style="font-size:13px">${FC.key !== "coupang" ? "납품금액(매입) 기준 · 행사 수량 없음 (행사 반영은 직접 입력)" : ""}</span></div>
       <div class="fc-kpis">${full ? kpi(ymL + ' 예측', fcV(land, k) + ' ' + ku, '말일 기준 → 한 달 전체 예측') : kpi('누적 실적 (~' + M.cut.slice(5) + ')', fcV(mtd, k) + ' ' + ku, `${M.T.filter(d => d <= M.cut).length}일`)}
         ${full ? '' : kpi('남은 기간 예측', fcV(rest, k) + ' ' + ku, `${M.T.filter(d => d > M.cut).length}일`)}
         ${kpi('월말 착지', fcV(land, k) + ' ' + ku, FC.promos.length ? '행사 반영' : '행사 반영 없음')}
@@ -7441,7 +7443,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const hint = () => { const [t, v] = $('fcPT').value.split('|'); const h = fcUplift(c, s => fcMatch({ t, v }, s)); $('fcPU').placeholder = h ? Math.round(h.up * 100) : '%'; $('fcHint').textContent = h ? `지난 90일 행사일 ${h.days}일 평균 ${fcPct(h.up)}` : '지난 90일 행사일이 적어 참고값 없음'; };
     hint(); $('fcPT').addEventListener('change', hint);
   }
-  $('libBody').addEventListener('change', e => { if (e.target.id === 'fcCut') { FC.cut = e.target.value; fcSave(); fcRender(); } });
+  $('libBody').addEventListener('change', e => { if (e.target.id === 'fcCh') { window.fcSetKey(e.target.value); fcRender(); return; } if (e.target.id === 'fcCut') { FC.cut = e.target.value; fcSave(); fcRender(); } });
   $('libBody').addEventListener('click', e => {
     if (LIBMODE !== 'fc') return;
     const t = e.target.closest('[data-fk2]'); if (t) { FC.k = t.dataset.fk2; fcSave(); fcRender(); return; }
@@ -7491,8 +7493,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     document.body.classList.add('ws', 'live');
     document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
     document.title = L.title || '직장인 work space';
-    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'nuke']   /* 12/11 사용자: 행사 결과 검증 · 프로모션 분석도 팀 공유판에 */), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
-    for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
+    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'nuke']   /* 12/11 사용자: 행사 결과 검증 · 프로모션 분석도 팀 공유판에 */), HIDEG = new Set(['데이터 인아웃', '기타', '연도별 매출 분석 및 목표수립']);   // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
+    for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || id.startsWith('plan:') || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
     document.body.classList.add('nav'); $('side').hidden = false;
