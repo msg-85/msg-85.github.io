@@ -33,7 +33,7 @@ const n1=v=>v==null?'–':v.toLocaleString('ko-KR',{minimumFractionDigits:1,maxi
 const sum=l=>l.reduce((s,r)=>{for(const k of['a','o','n'])for(let i=0;i<3;i++)s[k][i]+=r[k][i]||0;for(let i=0;i<5;i++)s.st[i]+=r.st[i]||0;return s},{a:[0,0,0],o:[0,0,0],n:[0,0,0],st:[0,0,0,0,0]});
 const cells=r=>`<td>${n1(r.a[0])}</td><td>${n1(r.o[0])}</td><td><b>${n1(r.n[0])}</b></td><td class="${cl(r.n[0]-r.o[0])}">${sg(r.n[0]-r.o[0])}</td><td>${gw(r.a[0],r.n[0])}</td><td>${pc(r.a[1],r.a[0])}</td><td>${pc(r.o[1],r.o[0])}</td><td><b>${pc(r.n[1],r.n[0])}</b></td><td>${n1(r.a[2])}</td><td>${n1(r.o[2])}</td><td><b>${n1(r.n[2])}</b></td><td class="${cl(r.n[2]-r.o[2])}">${sg(r.n[2]-r.o[2])}</td>`;
 const HD='<tr><th>채널 · 품목군</th><th>26년 매출</th><th>27년 기존</th><th>27년 변경</th><th>변경-기존</th><th>26년 대비</th><th>26년 비용율</th><th>기존</th><th>변경</th><th>26년 이익</th><th>기존</th><th>변경</th><th>변경-기존</th></tr>';
-const STN=['배분','마케팅 검증','영업 · 중재','GT900 7회 유지'];
+const STN=['배분','마케팅 검증','영업 · 중재','이후 논의'];
 const li=l=>l.length?'<ul>'+l.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>':'<p class="mut">따로 논의한 내용 없음</p>';
 function det(r){const st=r.st.slice(0,4).map((v,i)=>Math.abs(v||0)>=.05?`<span>${STN[i]} <b class="${cl(v)}">${sg(v)}</b></span>`:'').join('');
  return `<div class="dt"><div class="br"><span>매출 변경 (억원)</span>${st||'<span>거의 없음</span>'}${Math.abs(r.st[4]||0)>=.05?`<span>고정비 반영 이익 <b class="${cl(r.st[4])}">${sg(r.st[4])}</b></span>`:''}${r.e[1]||r.e[0]?`<span>${r.c.startsWith('F1')?'원데이':'할인 행사'} (제품 × 회) 26년 ${r.e[0]} · 등록안 ${r.e[1]} · 권장안 ${r.e[2]}</span>`:''}</div>
