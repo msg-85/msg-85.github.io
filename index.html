@@ -6736,7 +6736,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('rtBig').innerHTML = opt('', '대분류 전체', RT.big) + bigs.map(b => opt(b, b, RT.big)).join('');
     $('rtSub').innerHTML = opt('', '소분류 전체', RT.sub) + subs.map(b => opt(b, b, RT.sub)).join('');
     $('rtSku').innerHTML = opt('', `SKU 전체 (${skus.length}개)`, RT.sku) + skus.map(s => opt(s.sku, s.nm, RT.sku)).join('');
-    $('rtInfo').textContent = `${D.channel} · 기준월 ${m.label} 채널 EDI 납품 로우 · ${m.est ? '장려금 · 판관비 분배 금액은 자료가 10월까지라 8~10월 평균으로 넣은 추정' : '실 분배 금액 기준'}`;
+    $('rtInfo').textContent = `${D.channel} · 기준월 ${m.label} 채널 EDI 납품 로우 · ${m.memo || '실 분배 금액 기준'}${D.note && /SAP 영업비/.test(D.note) ? ' · 판관비 합계는 SAP에 맞춤' : ''}`;
     $('rtNow').textContent = '선택: ' + (RT.sku ? RT.idx.get(RT.sku).nm : RT.sub || RT.big || '채널 전체') + (RT.sku ? '' : ` (SKU ${rtScope().filter(s => sold.has(s.sku)).length}개 합산)`);
     rtSim();
   }
