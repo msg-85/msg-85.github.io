@@ -6723,7 +6723,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const D = RT.data; if (!D) return;
     const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
     $('rtCh').innerHTML = (RT.list || [D.key]).map(k => opt(k, k === D.key ? D.channel : RT_CH[k] || k, RT.key)).join('');
-    if (!D.months.some(m => m.ym === RT.ym)) RT.ym = D.months[D.months.length - 1].ym;
+    if (!D.months.some(m => m.ym === RT.ym)) RT.ym = (D.months.filter(m => m.full !== false).pop() || D.months[D.months.length - 1]).ym;
     $('rtYm').innerHTML = D.months.map(m => opt(m.ym, m.ym.slice(0, 4) + '년 ' + m.label, RT.ym)).join('');
     const m = rtMonth(), sold = new Set(Object.keys(m.rows).filter(k => m.rows[k][0] || m.rows[k][1]));
     const pool = D.skus.filter(s => sold.has(s.sku));
@@ -6736,7 +6736,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('rtBig').innerHTML = opt('', '대분류 전체', RT.big) + bigs.map(b => opt(b, b, RT.big)).join('');
     $('rtSub').innerHTML = opt('', '소분류 전체', RT.sub) + subs.map(b => opt(b, b, RT.sub)).join('');
     $('rtSku').innerHTML = opt('', `SKU 전체 (${skus.length}개)`, RT.sku) + skus.map(s => opt(s.sku, s.nm, RT.sku)).join('');
-    $('rtInfo').textContent = `${D.channel} · 기준월 ${m.label} 채널 EDI 납품 로우 · 실 분배 금액 기준`;
+    $('rtInfo').textContent = `${D.channel} · 기준월 ${m.label} 채널 EDI 납품 로우 · ${m.est ? '장려금 · 판관비 분배 금액은 자료가 10월까지라 8~10월 평균으로 넣은 추정' : '실 분배 금액 기준'}`;
     $('rtNow').textContent = '선택: ' + (RT.sku ? RT.idx.get(RT.sku).nm : RT.sub || RT.big || '채널 전체') + (RT.sku ? '' : ` (SKU ${rtScope().filter(s => sold.has(s.sku)).length}개 합산)`);
     rtSim();
   }
@@ -7782,7 +7782,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const topName = fil ? [SM.f.ch.length ? smPillTxt('ch') : '', SM.f.sub.length ? smPillTxt('sub') : ''].filter(Boolean).join(' · ') : '전체';
     const sumOf = n => { const t = [0, 0, 0, 0, 0, 0, 0, 0]; let any = false; for (const m of mons) if (n.m[m]) { any = true; for (let i = 0; i < 8; i++) t[i] += n.m[m][i]; } return any ? t : null; };
     const avgOf = n => { const t = sumOf(n), k = mons.filter(m => n.m[m]).length; return t && k ? t.map(x => x / k) : null; };
-    const mets = SM_MET.filter((_, i) => SM.ms.includes(i)), part = (D.partial && D.partial.coupang || []).filter(ym => ym.startsWith(SM.y)).map(ym => +ym.slice(5));
+    const mets = SM_MET.filter((_, i) => SM.ms.includes(i)), part = [...new Set(Object.values(D.partial || {}).flat())].filter(ym => ym.startsWith(SM.y)).map(ym => +ym.slice(5));
     const noteOf = (n, lv) => { const ch = lv === 0 ? (SM.f.ch.length === 1 ? SM.f.ch[0] : '') : !n.kids.size ? n.name : ''; return ch && D.notes && D.notes[ch] ? `<div class="sm-note">${esc(D.notes[ch])}</div>` : ''; };
     let body = '';
     const walk = (n, lv) => {
@@ -7803,8 +7803,8 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         <span class="seg" role="group"><button type="button" class="btn small" data-smv="org" aria-pressed="${SM.view === 'org'}">부문 › 팀 › 채널</button><button type="button" class="btn small" data-smv="cat" aria-pressed="${SM.view === 'cat'}">대분류 › 소분류 › 채널</button></span>
         <button type="button" class="btn small" id="smAll">모두 펼치기</button><button type="button" class="btn small" id="smNone">모두 접기</button></div>
         <div class="pline sm-chips"><span class="muted" style="font-size:12px">항목</span>${chips}</div></div>
-      <div class="tw sm-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">구분</th><th class="l">항목</th>${mons.map(m => `<th>${m}월${part.includes(m) ? '<sup title="쿠팡 이달은 데이터가 일부 기간">*</sup>' : ''}</th>`).join('')}<th>누계 합계</th><th>월평균<br><small class="muted">(데이터 있는 달)</small></th></tr></thead><tbody>${body || `<tr><td colspan="16" class="muted">고른 조건에 데이터가 없습니다.</td></tr>`}</tbody></table></div>
-      <p class="muted" style="font-size:12px">${esc(D.note)}${part.length ? ` · * 쿠팡 ${part.join('·')}월은 일부 기간 데이터.` : ''} 기준 채널: ${[...new Set(D.rows.map(r => r.ch))].length}개 (올라온 채널만).</p>`;
+      <div class="tw sm-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">구분</th><th class="l">항목</th>${mons.map(m => `<th>${m}월${part.includes(m) ? '<sup title="일부 기간 데이터">*</sup>' : ''}</th>`).join('')}<th>누계 합계</th><th>월평균<br><small class="muted">(데이터 있는 달)</small></th></tr></thead><tbody>${body || `<tr><td colspan="16" class="muted">고른 조건에 데이터가 없습니다.</td></tr>`}</tbody></table></div>
+      <p class="muted" style="font-size:12px">${esc(D.note)}${part.length ? ` · * ${part.join('·')}월은 일부 기간 데이터(유통 12월 = 1~22일).` : ''} 기준 채널: ${[...new Set(D.rows.map(r => r.ch))].length}개 (올라온 채널만).</p>`;
     if (typeof slicerFold === 'function') slicerFold($('smBar'), 'sumMon', { label: '필터' });
     const q = SM.dd && B.querySelector(`[data-smq="${SM.dd}"]`); if (q) q.focus();
   }
