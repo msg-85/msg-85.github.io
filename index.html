@@ -691,7 +691,7 @@ body {
 .login { background: rgba(255,255,255,.96); }
 
 /* ===== 팀 공유판 (보기 전용): 원본 · 요청 · 공유 버튼 숨김 ===== */
-body.ws [data-v="vSrc"], body.ws [data-v="vReq"], body.ws [data-v="vNote"], body.ws [data-v="vTable"], body.ws #shareBtn, body.ws #trkShare, body.ws #trkReq, body.ws #linkedBtn, body.ws #reportBtn, body.ws #anaRefresh, body.ws #hmRefresh, body.ws #chatBtn, body.ws #who { display: none !important; }
+body.ws [data-v="vReq"], body.ws #qaBox, body.ws #skEdit, body.ws #skNew, body.ws #lkSend, body.ws #lkNote, body.ws #lkData, body.ws #lkFrame, body.ws #lkMsg, body.ws #shareBtn, body.ws #trkShare, body.ws #trkReq, body.ws #anaRefresh, body.ws #hmRefresh, body.ws #chatBtn, body.ws #who { display: none !important; }
 body.ws #hmTask { display: none !important; }
 body.ws .hm-card:has(#hmTask) { display: none !important; }
 body.ws #hmLinks [data-nav="send"] { display: none !important; }
@@ -732,9 +732,8 @@ svg line[stroke-dasharray], svg .grid line { stroke: rgba(60,60,67,.12) !importa
 #trkDate, #trkSel { border: 0 !important; border-radius: 10px; background: rgba(118,118,128,.12) !important; }
 .trk-h { border-bottom: .5px solid rgba(60,60,67,.18) !important; font-weight: 700; }
 .trk-t tbody tr.trk-brand th, .trk-t tbody th.trk-prod.on, .stp-col > b button { color: #007aff !important; }
-/* 공유판: 내려받기 없음 */
-body.ws #trkList, body.ws #trkXlsx, body.ws #xlsxBtn, body.ws [data-dl], body.ws .pdl { display: none !important; }
-body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
+/* 12/28 사용자: 공유판도 내려받기 열림 */
+body.ws #shFile { display: none !important; }
 .chdl { margin: 4px 0; background: #007aff !important; color: #fff !important; border: 0 !important; border-radius: 999px; }
 
 /* 채널별 월별 현황 (12/10) */
@@ -779,8 +778,7 @@ body.ws #brPpt, body.ws #brPair, body.ws #shFile { display: none !important; }
 .batt .g .bx s.on { background: #34c759; } .batt .o .bx s.on { background: #ff9500; } .batt .r .bx s.on { background: #ff3b30; }
 /* 12/8 공유 정리: 공유는 팀 공유판(워크스페이스) 하나만 — 기존 공유하기(HTML·비밀번호 링크) 버튼 숨김 (코드는 백업으로 둠) */
 #trkShare, #shareBtn { display: none !important; }
-/* 공유판: 엑셀용 복사 · 인사이트 엑셀 받기도 없음 */
-body.ws .insx, body.ws #copyBtn, body.ws #sCopy { display: none !important; }
+
 /* ===== 슬라이서 접기/펼치기 (12/8, 모든 화면 기본 — slicer-fold.js) ===== */
 .slc-fold { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 .slc-fold:has(> [hidden]) { display: none; }
@@ -7541,6 +7539,21 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // ---------- 팀 공유판 (보기 전용 work space, 12/4) ----------
   // s/?id=… 가 비밀번호로 목록을 풀어 window.__LIVE = { view:'ws', id, files:{경로:{h,z,n}}, k(열쇠) } 로 넘김.
   // 저장소 대신 /share/d/<id>/<h>.json (12/8 share 저장소) 봉인 파일을 필요할 때마다 받아 풀어서 씀. 쓰기 · 원본 받기 · 보내기 · 대화 · 도서관 · 스킬은 없음.
+  // 표 → 엑셀 (dl.js 와 같은 코드)
+/* 화면에 보이는 표를 엑셀로 받기 (12/28 사용자: 공유 링크에서도 전체 내려받기). 쓰는 법: tablesXlsx(담는 곳, 파일 이름) */
+(()=>{const te=new TextEncoder(),X=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})(),crc=u=>{let c=~0;for(const b of u)c=T[(c^b)&255]^(c>>>8);return~c>>>0};
+function zip(fs){const out=[],cd=[];let off=0;for(const[n,s]of fs){const N=te.encode(n),D=te.encode(s),c=crc(D),h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,33,true);h.setUint32(14,c,true);h.setUint32(18,D.length,true);h.setUint32(22,D.length,true);h.setUint16(26,N.length,true);const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x800,true);e.setUint16(14,33,true);e.setUint32(16,c,true);e.setUint32(20,D.length,true);e.setUint32(24,D.length,true);e.setUint16(28,N.length,true);e.setUint32(42,off,true);out.push(h.buffer,N,D);cd.push(e.buffer,N);off+=30+N.length+D.length}
+ const cs=cd.reduce((a,b)=>a+(b.byteLength||b.length),0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,fs.length,true);z.setUint16(10,fs.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);return new Blob([...out,...cd,z.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const col=i=>{let s='';for(i++;i;i=(i-1)/26|0)s=String.fromCharCode(65+(i-1)%26)+s;return s};
+const val=c=>{const q=c.querySelector('input:not([type=checkbox]),select');let t=q&&c.innerText.trim()===''?q.value:c.innerText;t=(t||'').replace(/\s*\n\s*/g,' ').trim();const m=t.replace(/[,\s]/g,'').replace(/^[△−–](?=[\d.])/,'-');if(/^[+-]?\d+(\.\d+)?$/.test(m)&&!/^0\d/.test(m)&&m.replace(/\D/g,'').length<16)return{n:+m};if(/^[+-]?\d+(\.\d+)?%$/.test(m))return{n:+(parseFloat(m)/100).toFixed(8),p:1};return{t}};
+function sheet(tb){const occ=[],mg=[],rows=[];let W=0;[...tb.rows].forEach((r)=>{if(!r.getClientRects().length)return;const y=rows.length;occ[y]=occ[y]||[];const o=[];let x=0;for(const c of r.cells){while(occ[y][x])x++;const v=val(c),cs=c.colSpan||1,rs=c.rowSpan||1;o.push([x,v,c.tagName==='TH'&&!!c.closest('thead')]);for(let a=0;a<rs;a++)for(let b=0;b<cs;b++)(occ[y+a]=occ[y+a]||[])[x+b]=1;if(cs>1||rs>1)mg.push([y,x,rs,cs]);x+=cs}W=Math.max(W,x);rows.push(o)});
+ const H=rows.length;return{n:H,x:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="26" customWidth="1"/>'+(W>1?`<col min="2" max="${W}" width="13" customWidth="1"/>`:'')+'</cols><sheetData>'+rows.map((o,y)=>`<row r="${y+1}">`+o.map(([x,v,h])=>v.t===undefined?`<c r="${col(x)}${y+1}" s="${v.p?2:h?1:3}"><v>${v.n}</v></c>`:v.t===''?'':`<c r="${col(x)}${y+1}" s="${h?1:0}" t="inlineStr"><is><t xml:space="preserve">${X(v.t)}</t></is></c>`).join('')+'</row>').join('')+'</sheetData>'+(()=>{const m=mg.map(([y,x,a,b])=>[y,x,Math.min(a,H-y),b]).filter(q=>q[2]>1||q[3]>1);return m.length?`<mergeCells count="${m.length}">`+m.map(([y,x,a,b])=>`<mergeCell ref="${col(x)}${y+1}:${col(x+b-1)}${y+a}"/>`).join('')+'</mergeCells>':''})()+'</worksheet>'}}
+window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySelectorAll('table')){if(!t.getClientRects().length||t.parentElement.closest('table'))continue;const q=sheet(t);if(!q.n)continue;let h='',e=t;while(e&&e!==host&&!h){let p=e.previousElementSibling;while(p&&!h){const g=p.matches('h1,h2,h3,h4')?p:[...p.querySelectorAll('h1,h2,h3,h4')].pop();if(g)h=g.innerText;p=p.previousElementSibling}e=e.parentElement}h=(h||'표').replace(/[\[\]:*?\/\\']/g,' ').replace(/\s+/g,' ').trim().slice(0,24)||'표';used[h]=(used[h]||0)+1;S.push([used[h]>1?h+' '+used[h]:h,q.x])}
+ if(!S.length)return 0;const P='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',O='http://schemas.openxmlformats.org/',M=O+'spreadsheetml/2006/main',R=O+'officeDocument/2006/relationships',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const b=zip([['[Content_Types].xml',P+`<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>`+S.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${CT}worksheet+xml"/>`).join('')+'</Types>'],['_rels/.rels',P+`<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],['xl/workbook.xml',P+`<workbook xmlns="${M}" xmlns:r="${R}"><sheets>`+S.map(([n],i)=>`<sheet name="${X(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'],['xl/_rels/workbook.xml.rels',P+`<Relationships xmlns="${O}package/2006/relationships">`+S.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${S.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+ ['xl/styles.xml',P+`<styleSheet xmlns="${M}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="2"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>`],...S.map(([,x],i)=>[`xl/worksheets/sheet${i+1}.xml`,x])]);
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name.replace(/[\\/:*?"<>|]+/g,' ')+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return S.length}})();
   let WS = null;
   const wsUnb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   async function wsFile(p) {
@@ -7561,7 +7574,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (opts.method && opts.method !== 'GET') throw new ApiError(403, '보기 전용 공유판입니다');
     const p = String(path).replace(/^\/contents\/?/, '').replace(/\/$/, '');
     if (path === '' || path === '/') return new Response('{}');
-    if (WS.files[p]) { const raw = await wsFile(p); return new Response(raw); }
+    if (WS.files[p]) { const raw = await wsFile(p); if (/^skills\/.+\.md$/.test(p)) { const u = new Uint8Array(await new Response(raw).arrayBuffer()); let b = ''; for (const x of u) b += String.fromCharCode(x); return new Response(JSON.stringify({ sha: '', content: btoa(b) })); } return new Response(raw); }
     const pre = p ? p + '/' : '', seen = new Map();
     for (const k of Object.keys(WS.files)) if (k.startsWith(pre)) { const rest = k.slice(pre.length), i = rest.indexOf('/'); const nm = i < 0 ? rest : rest.slice(0, i); if (!seen.has(nm)) seen.set(nm, { name: nm, path: pre + nm, type: i < 0 ? 'file' : 'dir', size: i < 0 ? WS.files[k].n || 0 : 0 }); }
     if (seen.size) return new Response(JSON.stringify([...seen.values()]));
@@ -7575,16 +7588,15 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     document.body.classList.add('ws', 'live');
     document.querySelector('.top h1').textContent = (L.title || '직장인 work space') + ' · 팀 공유 (보기 전용)';
     document.title = L.title || '직장인 work space';
-    const HIDE = new Set(['send', 'read', 'libRaw', 'libClean', 'libStore', 'anaLink', 'skills', 'nuke']   /* 12/11 사용자: 행사 결과 검증 · 프로모션 분석도 팀 공유판에 */), HIDEG = new Set(['데이터 인아웃', '기타']);   // 12/28 사용자: 연도별 매출 분석 및 목표수립도 팀 공유판에 공개
+    const HIDE = new Set(['send', 'daily:up', 'sharePw', 'devices', 'nuke']   /* 12/28 사용자: 항목도 다 공개. 올리기 · 비밀번호 · 기기 · 자폭만 숨김 */   /* 12/11 사용자: 행사 결과 검증 · 프로모션 분석도 팀 공유판에 */), HIDEG = new Set([]);   // 12/28 사용자: 연도별 매출 분석 및 목표수립도 팀 공유판에 공개
       // 12/8 사용자: 데이터 도서관은 보유 현황만 공개
     for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
+    { const b = document.createElement('button'); b.className = 'btn small'; b.id = 'wsDl'; b.type = 'button'; b.textContent = '⬇ 이 화면 표 엑셀로 받기'; b.title = '지금 보이는 표를 시트별로 받아요'; document.querySelector('header.top').appendChild(b);   // 12/28 사용자: 공유판에서 모든 화면 내려받기
+      b.addEventListener('click', () => { const p = [...document.querySelectorAll('section.pane')].find(x => x.getClientRects().length), n = NAV.find(x => x[0] === NAVCUR), go = () => { if (!p || !window.tablesXlsx(p, `${n ? n[1].replace(' ↗', '') : '화면'}_${new Date().toLocaleDateString('sv')}`)) toastWs('이 화면에는 받을 표가 없어요'); }; go(); }); }
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
     document.body.classList.add('nav'); $('side').hidden = false;
-    // 12/8: 파일 내려받기 전부 막음 (엑셀·pptx·html) — 사용자 「분석표 엑셀 내려받기 없앤 기준으로 공유」
-    const aClick = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) { toastWs('보기 전용 공유판이라 내려받기는 안 됩니다'); return; } return aClick.call(this); };
-    document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[download]'); if (a) { e.preventDefault(); e.stopPropagation(); toastWs('보기 전용 공유판이라 내려받기는 안 됩니다'); } }, true);
+    // 12/28 사용자: 공유 링크에서도 전부 내려받기 가능, 고치기만 막음 (wsApi가 GET 말고는 403)
     // 12/8: 캘린더 메뉴 링크가 바로 그 화면으로 열리게 (?tab=track · p:coupang · r:emart …)
     const want = new URLSearchParams(location.search).get('tab');
     if (want && NAV.some(n => n[0] === want)) navGo(want); else tab('home');

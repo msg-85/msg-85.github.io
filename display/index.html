@@ -247,6 +247,7 @@ async function go(t) {
   if (S.share && t !== 'view') {   // 12/9 사용자: 공유본에도 진열현황 메뉴 다 열기 — 지금은 보기 전용 (저장은 최종 운영 배포 때)
     const m = $('#main'); m.insertAdjacentHTML('afterbegin', '<div class="banner new" style="margin-bottom:10px">🔒 보기 전용 — 조사 기록 저장 · 직접입력 정리는 최종 운영 배포 때 열려요. 지금은 내용 확인만 돼요.</div>');
     m.querySelectorAll('#save, #newSv, #addProd, #addStore, [data-a], .btn.primary').forEach(b => { b.disabled = true; b.title = '보기 전용'; });
+    if (t === 'edit' && !$('#roCss')) document.head.insertAdjacentHTML('beforeend', '<style id="roCss">td input, td select, td button { pointer-events: none; opacity: .65; }</style>');
   }
 }
 
@@ -780,6 +781,7 @@ async function renderCat() {
   let qt; $('#cmQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { CM.q = e.target.value; CM.pg = 1; renderCat().then(() => { const i = $('#cmQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 350); };
   main.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { CM.pg = +b.dataset.pg; renderCat().then(() => $('#main').scrollIntoView({ block: 'start' })); });
   $('#cmDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cmCsv(list)], { type: 'text/csv;charset=utf-8' })); a.download = `품목마스터_${today()}.csv`; a.click(); };
+  if (S.share) { $('#cmFxSave').style.display = 'none'; const w = $('#cmWho'); if (w) w.style.display = 'none'; main.querySelectorAll('[data-fx], [data-fxn]').forEach(e => { e.disabled = true; e.title = '보기 전용'; }); }   // 12/28 사용자: 공유본은 내려받기만
   const fxBtn = () => { const b = $('#cmFxSave'), k = Object.keys(CM.pend).length; if (b) { b.disabled = !k; b.textContent = '체크 저장' + (k ? ' (' + k + ')' : ''); } };
   const fxSet = (id, ch) => { const r = R.find(x => x.id === id) || {}; const cur = CM.pend[id] || { fix: !!r.fix, note: r.fixNote || '' }; Object.assign(cur, ch); if (cur.fix === !!r.fix && cur.note === (r.fixNote || '')) delete CM.pend[id]; else CM.pend[id] = cur; fxBtn(); };
   main.querySelectorAll('[data-fx]').forEach(c => c.onchange = () => { fxSet(c.dataset.fx, { fix: c.checked }); renderCat(); });
