@@ -8037,13 +8037,13 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     try { await devWrite(x => { const o = x.devices[id]; if (!o) return; if (b.dataset.devrev) o.revoked = kstNow(); else if (b.dataset.devundo) delete o.revoked; else delete x.devices[id]; });
       if (b.dataset.devrev && id === DEV_ID) return devWipe(); devRender(); } catch (err) { alert('저장하지 못했어요: ' + (err.message || err.status)); b.disabled = false; }
   });
-  // ---------- 진열현황 VER 1. 자사 입점현황 (12/10 사용자): 열 = 유통 채널, 행 = 대분류 › 소분류 › 가격구분 › SKU, 월별 O/X + 그달 최고 · 최저가 — price-data retail/sum/own.json ----------
-  const OW = { data: null, loading: null, ym: '', f: { big: [], sub: [], team: [] }, on: '', open: {}, dd: '', pend: null };
+  // ---------- 진열현황 VER 1. 자사 입점현황 (12/10 사용자): 열 = 유통 채널, 행 = 대분류 › 소분류 › 세분류 › 가격구분 › SKU, 월별 O/X + 그달 최고 · 최저가 — price-data retail/sum/own.json ----------
+  const OW = { data: null, loading: null, ym: '', f: { big: [], sub: [], det: [], team: [] }, on: '', open: {}, dd: '', pend: null };
   try { const s = JSON.parse(localStorage.getItem('data-window-own') || '{}'); if (s.f) OW.f = Object.assign(OW.f, s.f); if (s.open) OW.open = s.open; if (s.on) OW.on = s.on; } catch (e) {}
   const owSave = () => { try { localStorage.setItem('data-window-own', JSON.stringify({ f: OW.f, open: OW.open, on: OW.on })); } catch (e) {} };
-  const OW_DIM = { big: '대분류', sub: '소분류', team: '채널 팀' };
+  const OW_DIM = { big: '대분류', sub: '소분류', det: '세분류', team: '채널 팀' };
   async function owLoad() { if (OW.data) return; if (OW.loading) return OW.loading;
-    OW.loading = (async () => { OW.data = JSON.parse(await api('/contents/retail/sum/own.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); })();
+    OW.loading = (async () => { OW.data = JSON.parse(await api('/contents/retail/sum/own.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); for (const s of OW.data.skus) s.det = s.det || '미분류'; })();
     try { await OW.loading; } finally { OW.loading = null; } }
   const owN = v => Math.round(v).toLocaleString('ko-KR');
   function owPill(d, vals) {
@@ -8054,20 +8054,76 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     return `<details class="pdd on" data-owdd="${d}"${OW.dd === d ? ' open' : ''}><summary><span class="pk">${label}</span> <b>${esc((opts.find(o => o[0] === cur) || opts[0])[1])}</b> ▾</summary><div class="pdp sm-pdp" style="width:260px"><div class="sm-list">${opts.map(([v, l]) => `<label class="sm-o"><input type="radio" name="ow${d}" data-owr="${d}" value="${esc(v)}"${v === cur ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div></div></details>`;
   }
   function owApply() { if (OW.dd && OW.pend) OW.f[OW.dd] = OW.pend; OW.dd = ''; OW.pend = null; owSave(); owRender(); }
+  /* 12/28 사용자: 세분류 추가 + 원본 앞에 수식표. 시트 = 입점현황(위쪽 파란 칸에서 고르면 바뀜) · 분류별 요약 · 원본, 숨김 = 계산 · 자료. 값도 함께 넣어 휴대폰 미리보기에서도 보임 */
+  function owBook() {
+    const D = OW.data, ALL = '전체', V1 = '전체 SKU', V2 = '미입점 채널 있는 SKU만', CH = D.chs, N = CH.length, one = d => OW.f[d].length === 1 ? OW.f[d][0] : ALL;
+    const F0 = { ym: OW.ym, big: one('big'), sub: one('sub'), det: one('det'), team: one('team'), on: OW.on === 'x' ? V2 : V1 };
+    const L = i => { let s = ''; for (i++; i; i = (i - 1) / 26 | 0) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; }, cmp = (a, b) => a.localeCompare(b, 'ko', { numeric: true });
+    const SK = D.skus.slice().sort((a, b) => cmp(a.big, b.big) || cmp(a.sub, b.sub) || cmp(a.det, b.det) || cmp(a.pg, b.pg) || cmp(a.nm, b.nm)), n = SK.length, E = n + 1;
+    const PC = CH.filter(c => D.months.some(m => Object.values((D.cell[m] || {})[c.key] || {}).some(x => x[0] != null)));
+    const uniq = a => [...new Set(a)].sort(cmp), LS = [D.months.slice(), [ALL, ...uniq(SK.map(s => s.big))], [ALL, ...uniq(SK.map(s => s.sub))], [ALL, ...uniq(SK.map(s => s.det))], [ALL, ...new Set(CH.map(c => c.team))], [V1, V2]];
+    const c = (v, s = 0, f) => ({ v, s, f }), X = (rows, o = {}) => {
+      const cell = (q, x, y) => { if (q == null) return ''; if (typeof q !== 'object') q = { v: q, s: 0 }; const r = L(x) + (y + 1), v = q.v, s = q.s ? ` s="${q.s}"` : '', f = q.f ? `<f>${xesc(q.f)}</f>` : '';
+        if (v == null || v === '') return f ? `<c r="${r}"${s} t="str">${f}<v></v></c>` : q.s ? `<c r="${r}"${s}/>` : '';
+        if (typeof v === 'number') return `<c r="${r}"${s}>${f}<v>${v}</v></c>`;
+        return f ? `<c r="${r}"${s} t="str">${f}<v>${xesc(v)}</v></c>` : `<c r="${r}"${s} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`; };
+      const out = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><outlinePr summaryBelow="0"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"' + (o.active ? ' tabSelected="1"' : '') + '>' + (o.fz ? `<pane xSplit="${o.fz[0]}" ySplit="${o.fz[1]}" topLeftCell="${L(o.fz[0])}${o.fz[1] + 1}" activePane="bottomRight" state="frozen"/>` : '') + '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>' + (o.w || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.abs(w) || 9}" customWidth="1"${w < 0 ? ' hidden="1"' : ''}/>`).join('') + '</cols><sheetData>'];
+      rows.forEach((r, y) => { out.push(`<row r="${y + 1}"${o.lv && o.lv[y] ? ` outlineLevel="${o.lv[y]}"` : ''}>` + r.map((q, x) => cell(q, x, y)).join('') + '</row>'); });
+      out.push('</sheetData>' + (o.af ? `<autoFilter ref="${o.af}"/>` : '') + (o.mg && o.mg.length ? `<mergeCells count="${o.mg.length}">${o.mg.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '') + (o.cf || '') + (o.dv ? `<dataValidations count="${o.dv.length}">${o.dv.map(([r, f]) => `<dataValidation type="list" allowBlank="0" showErrorMessage="1" sqref="${r}"><formula1>${xesc(f)}</formula1></dataValidation>`).join('')}</dataValidations>` : '') + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>');
+      return out; };
+    // 자료: 월 × SKU 한 줄
+    const dat = [['월|코드', ...CH.map(q => q.name + ' 수량'), ...PC.flatMap(q => [q.name + ' 최고', q.name + ' 최저'])]], at = {};
+    for (const m of D.months) { const C = D.cell[m] || {}; for (const s of SK) if (CH.some(q => C[q.key] && C[q.key][s.id])) { const g = q => (C[q.key] || {})[s.id]; at[m + '|' + s.id] = dat.length + 1; dat.push([m + '|' + s.id, ...CH.map(q => g(q) ? g(q)[2] || 1 : null), ...PC.flatMap(q => g(q) && g(q)[0] != null ? [g(q)[0], g(q)[1]] : [null, null])]); } }
+    const dE = dat.length, dr = i => `자료!$${L(i)}$1:$${L(i)}$${dE}`, W = '입점현황!', P = { ym: W + '$A$5', big: W + '$B$5', sub: W + '$C$5', det: W + '$D$5', team: W + '$E$5', on: W + '$F$5' };
+    // 계산: SKU 한 줄 (1행 = 채널이 고른 팀에 들어가는지)
+    const act = CH.map(q => F0.team === ALL || F0.team === q.team ? 1 : 0), nAct = act.reduce((a, b) => a + b, 0), fc = i => 9 + i, cumC = 9 + N, R = [];
+    const cal = [['대분류', '소분류', '세분류', '가격구분', 'SAP 코드', 'SKU', '자료 줄', '입점 채널 수', '보임', ...CH.map((q, i) => c(act[i], 0, `IF(OR(${P.team}="${ALL}",${P.team}="${q.team}"),1,0)`)), '순번', null, ...['월', '대분류', '소분류', '세분류', '채널 팀', '보기']]]; let cum = 0;
+    SK.forEach((s, i) => { const y = i + 2, a = at[F0.ym + '|' + s.id] || 0, x = (D.cell[F0.ym] || {}), fl = CH.map((q, k) => act[k] && x[q.key] && x[q.key][s.id] ? 1 : 0), h = fl.reduce((p, q) => p + q, 0), show = a && h && (F0.big === ALL || F0.big === s.big) && (F0.sub === ALL || F0.sub === s.sub) && (F0.det === ALL || F0.det === s.det) && (F0.on === V1 || h < nAct) ? 1 : 0; cum += show; R.push({ s, a, fl, h, show });
+      cal.push([s.big, s.sub, s.det, s.pg, s.id, s.nm, c(a, 0, `IFERROR(MATCH(${P.ym}&"|"&E${y},${dr(0)},0),0)`), c(h, 0, `SUM(${L(fc(0))}${y}:${L(fc(N - 1))}${y})`),
+        c(show, 0, `IF(AND(G${y}>0,H${y}>0,OR(${P.big}="${ALL}",${P.big}=A${y}),OR(${P.sub}="${ALL}",${P.sub}=B${y}),OR(${P.det}="${ALL}",${P.det}=C${y}),OR(${P.on}="${V1}",H${y}<SUM($${L(fc(0))}$1:$${L(fc(N - 1))}$1))),1,0)`),
+        ...CH.map((q, k) => c(fl[k], 0, `IF($G${y}=0,0,IF(N(INDEX(${dr(1 + k)},$G${y}))>0,${L(fc(k))}$1,0))`)), c(cum, 0, i ? `${L(cumC)}${y - 1}+I${y}` : `I${y}`)]); });
+    LS.forEach((l, k) => l.forEach((v, i) => { const r = cal[i + 1] || (cal[i + 1] = []); while (r.length < cumC + 2 + k) r.push(null); r[cumC + 2 + k] = v; }));
+    const kr = j => `계산!$${L(j)}$2:$${L(j)}$${E}`;
+    // 입점현황
+    const vis = R.filter(r => r.show), top = 11, hp = 7 + N + PC.length * 2, tot = CH.map((q, k) => vis.reduce((a, r) => a + r.fl[k], 0)), B = { t: 1, m: 2, h: 3, i: 4, x: 5, o: 6, n: 7, p: 8, b: 9, pr: 10, g: 11, ns: 12 };
+    const main = [[c('자사 입점현황 (유통 채널별)', B.t)], [c('파란 칸(월 · 대분류 · 소분류 · 세분류 · 채널 팀 · 보기)을 누르고 목록에서 고르면 아래 표와 「분류별 요약」이 바뀌어요. O = 그달 납품 있음, 판매가 = 그달 최고 · 최저(원). 전체 원자료는 「원본」 시트', B.m)], [],
+      ['월', '대분류', '소분류', '세분류', '채널 팀', '보기'].map(v => c(v, B.h)), ['ym', 'big', 'sub', 'det', 'team', 'on'].map(k => c(F0[k], B.i)), [],
+      [c('보이는 SKU 수', B.b), null, null, null, null, null, c(vis.length, B.n, `SUM(${kr(8)})`), ...CH.map((q, k) => c(tot[k], B.n, `SUMIF(${kr(8)},1,${kr(fc(k))})`))],
+      [c('입점율', B.b), null, null, null, null, null, null, ...CH.map((q, k) => c(vis.length ? tot[k] / vis.length : 0, B.p, `IF($G$7=0,0,${L(7 + k)}7/$G$7)`))], [],
+      [...Array(7).fill(0).map(() => c('', B.h)), ...CH.map((q, i) => c(i && CH[i - 1].team === q.team ? '' : q.team, B.h)), ...PC.flatMap(q => [c(q.name + ' 판매가', B.h), c('', B.h)])],
+      [...['대분류', '소분류', '세분류', '가격구분', 'SKU', 'SAP 코드', '입점 채널 수'].map(v => c(v, B.h)), ...CH.map(q => c(q.name, B.h)), ...PC.flatMap(() => [c('최고', B.h), c('최저', B.h)]), c('줄', B.m)]];
+    const co = [0, 1, 2, 3, 5, 4], H$ = '$' + L(hp);
+    for (let i = 0; i < n; i++) { const y = top + 1 + i, r = vis[i], w = r ? R.indexOf(r) + 1 : 0, f = [r && r.s.big, r && r.s.sub, r && r.s.det, r && r.s.pg, r && r.s.nm, r && r.s.id], z = r && D.cell[F0.ym];
+      main.push([...co.map((j, k) => c(r ? f[k] : '', B.x, `IF(${H$}${y}=0,"",INDEX(${kr(j)},${H$}${y}))`)), c(r ? r.h : '', B.n, `IF(${H$}${y}=0,"",INDEX(${kr(7)},${H$}${y}))`),
+        ...CH.map((q, k) => c(r && act[k] ? r.fl[k] ? 'O' : 'X' : '', B.o, `IF(OR(${H$}${y}=0,계산!${L(fc(k))}$1=0),"",IF(INDEX(${kr(fc(k))},${H$}${y})=1,"O","X"))`)),
+        ...PC.flatMap((q, k) => [0, 1].map(j => { const v = r && (z[q.key] || {})[r.s.id]; const ix = `N(INDEX(${dr(1 + N + k * 2 + j)},INDEX(${kr(6)},${H$}${y})))`; return c(v && v[j] != null ? v[j] : '', B.pr, `IF(${H$}${y}=0,"",IF(${ix}=0,"",${ix}))`); })),
+        c(w, B.m, `IFERROR(MATCH(ROW()-${top},${kr(cumC)},0),0)`)]); }
+    const mg = [], tg = (r, a, b) => { if (b > a) mg.push(`${L(a)}${r}:${L(b)}${r}`); }; for (let i = 0; i < N;) { let j = i; while (j + 1 < N && CH[j + 1].team === CH[i].team) j++; tg(10, 7 + i, 7 + j); i = j + 1; } PC.forEach((q, k) => tg(10, 7 + N + k * 2, 8 + N + k * 2));
+    const dv = LS.map((l, k) => [L(k) + '5', `계산!$${L(cumC + 2 + k)}$2:$${L(cumC + 2 + k)}$${l.length + 1}`]), rng = `H${top + 1}:${L(6 + N)}${top + n}`;
+    const cf = `<conditionalFormatting sqref="${rng}"><cfRule type="cellIs" dxfId="0" priority="1" operator="equal"><formula>"X"</formula></cfRule><cfRule type="cellIs" dxfId="1" priority="2" operator="equal"><formula>"O"</formula></cfRule></conditionalFormatting>`;
+    // 분류별 요약
+    const sum = [[c('분류별 입점 SKU 수', B.t)], [c('「입점현황」 시트에서 고른 월 · 조건 그대로. 왼쪽 위 1 · 2 · 3 단추로 대분류 · 소분류 · 세분류까지 펼치고 접어요. 숫자 = 그 채널에 들어간 SKU 수', B.m)], [c(`월 ${F0.ym} · 채널 팀 ${F0.team}`, B.b, `"월 "&${P.ym}&" · 채널 팀 "&${P.team}`)], [...['대분류', '소분류', '세분류', 'SKU 수'].map(v => c(v, B.h)), ...CH.map(q => c(q.name, B.h))]], lv = [0, 0, 0, 0];
+    const line = (t, L_, cond, d, st) => { const k = (j) => cond ? `SUMIFS(${kr(j)},${kr(8)},1,${cond.map(([p, v]) => `${kr(p)},$${L(p)}${sum.length + 1}`).join(',')})` : `SUMIF(${kr(8)},1,${kr(j)})`, S = L_.filter(r => r.show); sum.push([...t.map(v => c(v, d < 2 ? B.b : B.x)), c(S.length, st, k(8)), ...CH.map((q, i) => c(S.reduce((a, r) => a + r.fl[i], 0), st, k(fc(i))))]); lv.push(d); };
+    line([ALL, '', ''], R, null, 0, B.ns);
+    for (const b of uniq(R.map(r => r.s.big))) { const Lb = R.filter(r => r.s.big === b); line([b, '', ''], Lb, [[0, b]], 0, B.ns); for (const u of uniq(Lb.map(r => r.s.sub))) { const Lu = Lb.filter(r => r.s.sub === u); line([b, u, ''], Lu, [[0, b], [1, u]], 1, B.g); for (const d of uniq(Lu.map(r => r.s.det))) line([b, u, d], Lu.filter(r => r.s.det === d), [[0, b], [1, u], [2, d]], 2, B.g); } }
+    const raw = [['월', '채널 팀', '채널', '대분류', '소분류', '세분류', '가격구분', 'SAP 코드', 'SKU', '입점', '최고 판매가', '최저 판매가', '납품 수량'].map(v => c(v, B.h))];
+    for (const m of D.months) { const Cm = D.cell[m] || {}, inM = SK.filter(s => at[m + '|' + s.id]); for (const q of CH) for (const s of inM) { const x = Cm[q.key] && Cm[q.key][s.id]; raw.push([m, q.team, q.name, s.big, s.sub, s.det, s.pg, s.id, s.nm, x ? 'O' : 'X', x && x[0] != null ? x[0] : null, x && x[1] != null ? x[1] : null, x ? x[2] : null]); } }
+    const SH = [['입점현황', X(main, { active: 1, fz: [5, top], w: [15, 27, 22, 22, 48, 12, 10, ...CH.map(() => 11), ...PC.flatMap(() => [9, 9]), -5], af: `A${top}:${L(hp - 1)}${top + n}`, mg, cf, dv })], ['분류별 요약', X(sum, { fz: [4, 4], w: [16, 28, 24, 9, ...CH.map(() => 10)], lv })], ['원본', X(raw, { fz: [0, 1], w: [9, 9, 12, 14, 26, 20, 14, 11, 44, 6, 11, 11, 11], af: `A1:M${raw.length}` })], ['계산', X(cal, { w: [14, 24, 20, 12, 10, 40] }), 1], ['자료', X(dat, { w: [18] }), 1]];
+    const hd = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', ns = 'http://schemas.openxmlformats.org/', M = ns + 'spreadsheetml/2006/main', RL = ns + 'officeDocument/2006/relationships', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const fo = (z, b, col) => `<font>${b ? '<b/>' : ''}<sz val="${z}"/>${col ? `<color rgb="FF${col}"/>` : ''}<name val="맑은 고딕"/><family val="3"/></font>`;
+    const xf = (nf, fn, bd, al) => `<xf numFmtId="${nf}" fontId="${fn}" fillId="0" borderId="${bd}" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"${al ? ` applyAlignment="1"><alignment horizontal="${al}" vertical="center"${al === 'center' ? ' wrapText="1"' : ''}/></xf>` : '/>'}`;
+    const styles = hd + `<styleSheet xmlns="${M}"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0;-#,##0;&quot;-&quot;"/><numFmt numFmtId="165" formatCode="0%"/></numFmts><fonts count="6">${fo(10)}${fo(14, 1)}${fo(9, 0, '7F7F7F')}${fo(10, 1)}${fo(10, 1, '0000FF')}${fo(10)}</fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="hair"><color rgb="FFBFBFBF"/></bottom><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13">` +
+      [xf(0, 0, 0), xf(0, 1, 0), xf(0, 2, 0), xf(0, 3, 2, 'center'), xf(0, 4, 2, 'left'), xf(0, 0, 1), xf(0, 0, 1, 'center'), xf(164, 0, 1), xf(165, 0, 1), xf(0, 3, 1), xf(3, 0, 1), xf(164, 0, 1), xf(164, 3, 1)].join('') + `</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="2"><dxf><font><color rgb="FFBFBFBF"/></font></dxf><dxf><font><b/></font></dxf></dxfs></styleSheet>`;
+    return zip([{ name: '[Content_Types].xml', data: hd + `<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>` + SH.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}worksheet+xml"/>`).join('') + '</Types>' },
+      { name: '_rels/.rels', data: hd + `<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${RL}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+      { name: 'xl/workbook.xml', data: hd + `<workbook xmlns="${M}" xmlns:r="${RL}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>` + SH.map((s, i) => `<sheet name="${s[0]}" sheetId="${i + 1}"${s[2] ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('') + `</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">입점현황!$A$${top}:$${L(hp - 1)}$${top + n}</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="2" hidden="1">원본!$A$1:$M$${raw.length}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
+      { name: 'xl/_rels/workbook.xml.rels', data: hd + `<Relationships xmlns="${ns}package/2006/relationships">` + SH.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${RL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${SH.length + 1}" Type="${RL}/styles" Target="styles.xml"/></Relationships>` },
+      { name: 'xl/styles.xml', data: styles }, ...SH.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: s[1] }))]);
+  }
   async function owXlsx(btn) {
-    const D = OW.data; if (!D) return; btn.disabled = true; const old = btn.textContent; btn.textContent = '엑셀 만드는 중…';
+    const D = OW.data; if (!D) return; btn.disabled = true; const old = btn.textContent; btn.textContent = '엑셀 만드는 중…'; await new Promise(r => setTimeout(r, 30));
     try {
-      const chs = D.chs.filter(c => !OW.f.team.length || OW.f.team.includes(c.team)), C = D.cell[OW.ym] || {};
-      const ok = s => (!OW.f.big.length || OW.f.big.includes(s.big)) && (!OW.f.sub.length || OW.f.sub.includes(s.sub));
-      const sk = D.skus.filter(s => ok(s) && chs.some(c => C[c.key] && C[c.key][s.id]) && (OW.on !== 'x' || !chs.every(c => C[c.key] && C[c.key][s.id]))).sort((a, b) => a.big.localeCompare(b.big, 'ko') || a.sub.localeCompare(b.sub, 'ko') || a.pg.localeCompare(b.pg, 'ko', { numeric: true }) || a.nm.localeCompare(b.nm, 'ko'));
-      const p1 = [['대분류', '소분류', '가격구분', 'SAP 코드', 'SKU', '입점 채널 수', ...chs.flatMap(c => [c.team + ' ' + c.name + ' 입점', c.name + ' 최고 판매가', c.name + ' 최저 판매가'])]];
-      for (const s of sk) { const xs = chs.map(c => C[c.key] && C[c.key][s.id]); p1.push([s.big, s.sub, s.pg, s.id, s.nm, xs.filter(Boolean).length, ...xs.flatMap(x => x ? ['O', x[0] ?? '', x[1] ?? ''] : ['X', '', ''])]); }
-      const raw = [['월', '채널 팀', '채널', '대분류', '소분류', '가격구분', 'SAP 코드', 'SKU', '입점', '최고 판매가', '최저 판매가', '납품 수량']];
-      for (const m of D.months) { const Cm = D.cell[m] || {}; const inM = D.skus.filter(s => Object.values(Cm).some(o => o[s.id]));
-        for (const c of D.chs) for (const s of inM) { const x = Cm[c.key] && Cm[c.key][s.id]; raw.push([m, c.team, c.name, s.big, s.sub, s.pg, s.id, s.nm, x ? 'O' : 'X', x && x[0] != null ? x[0] : '', x && x[1] != null ? x[1] : '', x ? x[2] : '']); } }
-      const note = [['진열현황 VER 1. 자사 입점현황'], [D.note], ['피벗형 시트 = 화면에서 고른 월(' + OW.ym + ') · 필터 그대로, 원본 시트 = 전 월 · 전 채널 (그달 어느 채널이든 납품된 SKU × 채널, 입점 O/X) — 원본 시트로 엑셀 「삽입 › 피벗 테이블」 바로 만들 수 있어요'], ['받은 시각 ' + new Date().toLocaleString('ko-KR')]];
-      const blob = await buildXlsx([{ name: '원본', rows: raw, header: true }]);   /* 12/10 사용자: 원본만 (피벗은 직접) */
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '자사입점현황_원본_' + D.months[0].slice(2).replace('-', '') + '-' + D.months[D.months.length - 1].slice(5) + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await owBook()); a.download = '자사입점현황_' + D.months[0].slice(2).replace('-', '') + '-' + D.months[D.months.length - 1].slice(5) + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) { alert('엑셀을 만들지 못했습니다: ' + e.message); } finally { btn.disabled = false; btn.textContent = old; }
   }
   /* 표 높이를 화면 남은 높이에 맞춤 → 바깥(페이지)은 안 움직이고 표 안에서만 스크롤 · 방향키도 표 기준 */
@@ -8082,26 +8138,27 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     const TB = new Set(chs.filter((c, i) => i === 0 || chs[i - 1].team !== c.team).map(c => c.key)), tb = c => TB.has(c.key) ? ' tb' : '';
     const inAny = s => chs.some(c => C[c.key] && C[c.key][s.id]);
     const base = D.skus.filter(s => Object.values(C).some(o => o[s.id]));   // 그달 어느 채널이든 납품된 SKU
-    const pass = (s, skip) => (skip === 'big' || !OW.f.big.length || OW.f.big.includes(s.big)) && (skip === 'sub' || !OW.f.sub.length || OW.f.sub.includes(s.sub));
+    const pass = (s, skip) => (skip === 'big' || !OW.f.big.length || OW.f.big.includes(s.big)) && (skip === 'sub' || !OW.f.sub.length || OW.f.sub.includes(s.sub)) && (skip === 'det' || !OW.f.det.length || OW.f.det.includes(s.det));
     const vals = d => [...new Set(base.filter(s => pass(s, d)).map(s => s[d]))].sort((a, b) => a.localeCompare(b, 'ko'));
     const rows = base.filter(s => pass(s) && (OW.on !== 'x' || !chs.every(c => C[c.key] && C[c.key][s.id])) && inAny(s));
-    const tree = new Map(); for (const s of rows) { const a = tree.get(s.big) || tree.set(s.big, new Map()).get(s.big), b = a.get(s.sub) || a.set(s.sub, new Map()).get(s.sub); (b.get(s.pg) || b.set(s.pg, []).get(s.pg)).push(s); }
+    const tree = new Map(); for (const s of rows) { const a = tree.get(s.big) || tree.set(s.big, new Map()).get(s.big), b = a.get(s.sub) || a.set(s.sub, new Map()).get(s.sub), t = b.get(s.det) || b.set(s.det, new Map()).get(s.det); (t.get(s.pg) || t.set(s.pg, []).get(s.pg)).push(s); }
     const cnt = (L, c) => { const o = C[c.key] || {}; const k = L.filter(s => o[s.id]).length; return k ? `<b>${k}</b><span class="muted">/${L.length}</span>` : `<span class="muted">0/${L.length}</span>`; };
     const grpRow = (lab, L, lv, key) => `<tr class="lv${lv} ow-g" data-owk="${esc(key)}"><td class="l ow-nm" style="padding-left:${8 + lv * 14}px">${OW.open[key] ? '▾' : '▸'} ${esc(lab)} <span class="muted" style="font-weight:400">SKU ${L.length}</span></td>${chs.map(c => `<td class="c${tb(c)}">${cnt(L, c)}</td>`).join('')}</tr>`;
     let body = '';
-    for (const [a, A] of [...tree].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LA = [...A.values()].flatMap(m => [...m.values()].flat()), ka = a; body += grpRow(a, LA, 0, ka); if (!OW.open[ka]) continue;
-      for (const [b, Bm] of [...A].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LB = [...Bm.values()].flat(), kb = ka + '>' + b; body += grpRow(b, LB, 1, kb); if (!OW.open[kb]) continue;
-        for (const [g, L] of [...Bm].sort((x, y) => x[0].localeCompare(y[0], 'ko', { numeric: true }))) { const kg = kb + '>' + g; body += grpRow(g, L, 2, kg); if (!OW.open[kg]) continue;
-          for (const s of L.slice().sort((x, y) => x.nm.localeCompare(y.nm, 'ko'))) body += `<tr class="lv3"><td class="l ow-nm" style="padding-left:58px"><span title="${esc(s.id)}">${esc(s.nm)}</span></td>${chs.map(c => { const x = C[c.key] && C[c.key][s.id]; return x ? `<td class="c ow-o${tb(c)}"><b class="ox-o">O</b>${x[0] == null ? '' : `<div class="ow-p">`}${x[0] == null ? '' : x[0] === x[1] ? owN(x[0]) : `<span title="최고">${owN(x[0])}</span><br><span class="muted" title="최저">${owN(x[1])}</span>`}${x[0] == null ? '' : '</div>'}</td>` : `<td class="c${tb(c)}"><span class="ox-x">X</span></td>`; }).join('')}</tr>`; } } }
+    for (const [a, A] of [...tree].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LA = [...A.values()].flatMap(m => [...m.values()].flatMap(t => [...t.values()].flat())), ka = a; body += grpRow(a, LA, 0, ka); if (!OW.open[ka]) continue;
+      for (const [b, Bm] of [...A].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LB = [...Bm.values()].flatMap(t => [...t.values()].flat()), kb = ka + '>' + b; body += grpRow(b, LB, 1, kb); if (!OW.open[kb]) continue;
+        for (const [d, Dm] of [...Bm].sort((x, y) => x[0].localeCompare(y[0], 'ko', { numeric: true }))) { const LD = [...Dm.values()].flat(), kd = kb + '>' + d; body += grpRow(d, LD, 2, kd); if (!OW.open[kd]) continue;
+        for (const [g, L] of [...Dm].sort((x, y) => x[0].localeCompare(y[0], 'ko', { numeric: true }))) { const kg = kd + '>>' + g; body += grpRow(g, L, 3, kg); if (!OW.open[kg]) continue;
+          for (const s of L.slice().sort((x, y) => x.nm.localeCompare(y.nm, 'ko'))) body += `<tr class="lv3"><td class="l ow-nm" style="padding-left:72px"><span title="${esc(s.id)}">${esc(s.nm)}</span></td>${chs.map(c => { const x = C[c.key] && C[c.key][s.id]; return x ? `<td class="c ow-o${tb(c)}"><b class="ox-o">O</b>${x[0] == null ? '' : `<div class="ow-p">`}${x[0] == null ? '' : x[0] === x[1] ? owN(x[0]) : `<span title="최고">${owN(x[0])}</span><br><span class="muted" title="최저">${owN(x[1])}</span>`}${x[0] == null ? '' : '</div>'}</td>` : `<td class="c${tb(c)}"><span class="ox-x">X</span></td>`; }).join('')}</tr>`; } } } }
     const teams = [...new Set(chs.map(c => c.team))];
-    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">진열현황 VER 1. 자사 입점현황</h2><span class="grow muted" style="font-size:13px">유통 채널별 · O = 그달 납품 있음 · 숫자 = 그달 최고 / 최저 판매가 (원, 매익률 확인된 이마트 · 롯데마트 · 농협만) · 행을 누르면 펼쳐집니다</span></div>
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">진열현황 VER 1. 자사 입점현황</h2><span class="grow muted" style="font-size:13px">유통 채널별 · O = 그달 납품 있음 · 숫자 = 그달 최고 / 최저 판매가 (원, 매익률이 확인된 채널만) · 행을 누르면 펼쳐집니다</span></div>
       <div id="owBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         ${owOne('ym', '월', D.months.map(m => [m, m.replace('-', '년 ') + '월']), OW.ym)}
-        ${owPill('big', vals('big'))}${owPill('sub', vals('sub'))}${owPill('team', [...new Set(D.chs.map(c => c.team))])}
+        ${owPill('big', vals('big'))}${owPill('sub', vals('sub'))}${owPill('det', vals('det'))}${owPill('team', [...new Set(D.chs.map(c => c.team))])}
         ${owOne('on', '보기', [['', '전체 SKU'], ['x', '미입점 채널 있는 SKU만']], OW.on)}
         <span class="sp" style="flex:1"></span><button type="button" class="btn small" data-owxl>⬇ 엑셀 받기</button>
         <button type="button" class="btn small" data-owall>모두 펼치기</button><button type="button" class="btn small" data-ownone>모두 접기</button></div></div>
-      <div class="tw sm-tw ow-tw" tabindex="0"><table class="at pr-t sm-t ow-t"><thead><tr><th class="l" rowspan="2">대분류 › 소분류 › 가격구분 › SKU</th>${teams.map(t => `<th class="tb" colspan="${chs.filter(c => c.team === t).length}">${esc(t)}</th>`).join('')}</tr><tr>${chs.map(c => `<th class="${tb(c).trim()}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${chs.length + 1}" class="muted">고른 조건에 SKU가 없습니다.</td></tr>`}</tbody></table></div>
+      <div class="tw sm-tw ow-tw" tabindex="0"><table class="at pr-t sm-t ow-t"><thead><tr><th class="l" rowspan="2">대분류 › 소분류 › 세분류 › 가격구분 › SKU</th>${teams.map(t => `<th class="tb" colspan="${chs.filter(c => c.team === t).length}">${esc(t)}</th>`).join('')}</tr><tr>${chs.map(c => `<th class="${tb(c).trim()}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${chs.length + 1}" class="muted">고른 조건에 SKU가 없습니다.</td></tr>`}</tbody></table></div>
       <p class="muted" style="font-size:12px">${esc(D.note)} · 데이터 ${D.months[0].replace('-', '.')}~${D.months[D.months.length - 1].replace('-', '.')} · SKU = 그달 어느 유통 채널이든 납품된 자사 제품.</p>`;
     if (typeof slicerFold === 'function') slicerFold($('owBar'), 'dsOwn', { label: '필터' });
     owFit(); const tw = B.querySelector('.ow-tw'); if (tw) { if (keep) { tw.scrollTop = keep[0]; tw.scrollLeft = keep[1]; } if (hadF || OW.focusTw) tw.focus({ preventScroll: true }); OW.focusTw = false; }
@@ -8124,7 +8181,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     if (e.target.closest('[data-owok]')) { owApply(); return; }
     if (e.target.closest('[data-owclr]')) { OW.pend = []; owApply(); return; }
     const r = e.target.closest('tr[data-owk]'); if (r) { const k = r.dataset.owk; OW.open[k] = !OW.open[k]; OW.focusTw = true; owSave(); owRender(); return; }
-    if (e.target.closest('[data-owall]')) { for (const s of OW.data.skus) { OW.open[s.big] = true; OW.open[s.big + '>' + s.sub] = true; OW.open[s.big + '>' + s.sub + '>' + s.pg] = true; } owSave(); owRender(); return; }
+    if (e.target.closest('[data-owall]')) { for (const s of OW.data.skus) { OW.open[s.big] = true; OW.open[s.big + '>' + s.sub] = true; const kd = s.big + '>' + s.sub + '>' + s.det; OW.open[kd] = true; OW.open[kd + '>>' + s.pg] = true; } owSave(); owRender(); return; }
     if (e.target.closest('[data-ownone]')) { OW.open = {}; owSave(); owRender(); }
   });
   // ---------- 사용량 배터리 (12/4): price-data usage/usage.json (본체 PC가 대화 기록 토큰으로 추정, 한도는 /usage로 보정) ----------
