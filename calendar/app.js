@@ -41,9 +41,9 @@
   function showLogin() {
     $('mainView').hidden = true; $('loginView').hidden = false;
     const sid = savedId(); if (sid) { $('lId').value = sid; $('lSave').checked = true; setTimeout(() => $('lPw').focus(), 50); }
-    if (api.demo) { $('demoLogin').hidden = false; $('demoLogin').textContent = '시연용 화면입니다 (데이터는 이 기기에만 저장). 마스터: master / 1234, 담당자: kim / 1234, 가입 코드: DEMO-2026'; }
+    if (api.demo) { $('demoLogin').hidden = false; $('demoLogin').textContent = '시연용 화면임 (데이터는 이 기기에만 저장). 마스터: master / 1234, 담당자: kim / 1234, 가입 코드: DEMO-2026'; }
   }
-  $('toSignup').addEventListener('click', () => { const s = $('signupForm').hidden; $('signupForm').hidden = !s; $('loginForm').hidden = s; $('toSignup').textContent = s ? '이미 계정이 있으면 로그인하기' : '처음이신가요? 가입 코드로 등록하기'; });
+  $('toSignup').addEventListener('click', () => { const s = $('signupForm').hidden; $('signupForm').hidden = !s; $('loginForm').hidden = s; $('toSignup').textContent = s ? '이미 계정이 있으면 로그인하기' : '최초 접속 시? 가입 코드로 등록하기'; });
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault(); $('lErr').hidden = true; $('lBtn').disabled = true;
     try { S.user = await api.login($('lId').value, $('lPw').value); $('lPw').value = ''; rememberId($('lId').value); await start(); }
@@ -52,7 +52,7 @@
   });
   $('signupForm').addEventListener('submit', async e => {
     e.preventDefault(); $('sErr').hidden = true; $('sBtn').disabled = true;
-    try { S.user = await api.signup($('sCode').value, $('sId').value, $('sName').value, $('sPw').value); $('sPw').value = ''; rememberId($('sId').value); await start(); toast('등록되었습니다. 환영합니다!'); }
+    try { S.user = await api.signup($('sCode').value, $('sId').value, $('sName').value, $('sPw').value); $('sPw').value = ''; rememberId($('sId').value); await start(); toast('등록되었음. 환영합니다!'); }
     catch (x) { $('sErr').textContent = x.message; $('sErr').hidden = false; }
     $('sBtn').disabled = false;
   });
@@ -80,18 +80,18 @@
     let done = false, close;
     btn.addEventListener('click', async () => {
       err.hidden = true;
-      if (n1.value !== n2.value) { err.textContent = '새 비밀번호 두 칸이 서로 다릅니다.'; err.hidden = false; return; }
+      if (n1.value !== n2.value) { err.textContent = '새 비밀번호 두 칸이 서로 다름.'; err.hidden = false; return; }
       btn.disabled = true;
-      try { await api.changePassword(cur.value, n1.value); done = true; close(); toast('비밀번호를 바꿨습니다.'); }
+      try { await api.changePassword(cur.value, n1.value); done = true; close(); toast('비밀번호를 바꿨음.'); }
       catch (x) { err.textContent = x.message; err.hidden = false; }
       btn.disabled = false;
     });
     n2.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
     close = sheet(forced ? '새 비밀번호 정하기' : '비밀번호 변경', el('div', {},
-      forced ? el('div', { class: 'ok' }, '마스터가 준 임시 비밀번호로 로그인했습니다.\n계속 쓰려면 본인만 아는 새 비밀번호를 정해 주세요.') : null,
+      forced ? el('div', { class: 'ok' }, '마스터가 준 임시 비밀번호로 로그인했음.\n계속 쓰려면 본인만 아는 새 비밀번호를 결정 바람.') : null,
       cur, n1, n2, err, el('div', { class: 'acts' }, btn),
-      el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, forced ? '창을 닫으면 로그아웃됩니다.' : '비밀번호를 잊었으면 마스터에게 "비밀번호 초기화"를 부탁하세요.')),
-      () => { if (forced && !done) { api.logout(); S.user = null; showLogin(); toast('새 비밀번호를 정해야 쓸 수 있습니다.'); } });
+      el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, forced ? '창을 닫으면 로그아웃됨.' : '비밀번호를 잊었으면 마스터에게 "비밀번호 초기화"를 부탁할 것.')),
+      () => { if (forced && !done) { api.logout(); S.user = null; showLogin(); toast('새 비밀번호를 정해야 쓸 수 있음.'); } });
     setTimeout(() => cur.focus(), 60);
   }
   function fail(x) { if (x.code === 401) { api.logout(); showLogin(); } else toast(x.message); }
@@ -136,7 +136,7 @@
         const cb = el('input', { type: 'checkbox' }); cb.checked = chosen.has(v);
         cb.addEventListener('change', () => { cb.checked ? chosen.add(v) : chosen.delete(v); show(); });
         return el('label', {}, cb, el('span', {}, lab(v)));
-      }) : [el('div', { class: 'empty' }, '맞는 항목이 없습니다.')]));
+      }) : [el('div', { class: 'empty' }, '맞는 항목이 없음.')]));
       show();
     };
     all.addEventListener('click', () => { const sh = shown(), on = sh.every(v => chosen.has(v)); for (const v of sh) on ? chosen.delete(v) : chosen.add(v); drawL(); });
@@ -285,8 +285,8 @@
     for (const r of rows) { const k = mkKey(r), c = by.get(k); if (!c || r.d > c.d) by.set(k, r); }
     const items = [...by.values()].sort((a, b) => [a.grp, a.maker, a.brand, a.variant].join('|').localeCompare([b.grp, b.maker, b.brand, b.variant].join('|')) || a.qty - b.qty);
     const chosen = new Set(S.mk);
-    if (!items.length) return sheet('경쟁사 비교 (베타)', el('div', {}, el('div', { class: 'empty' }, '이 달에는 아직 시세 기록이 없습니다.'),
-      el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, '가격 추적이 돌 때마다 (하루 2번) 쿠팡 계열 최저가가 자동으로 들어옵니다.')));
+    if (!items.length) return sheet('경쟁사 비교 (베타)', el('div', {}, el('div', { class: 'empty' }, '이 달에는 아직 시세 기록이 없음.'),
+      el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, '가격 추적이 돌 때마다 (하루 2번) 쿠팡 계열 최저가가 자동으로 들어옴.')));
     const sel = (name) => el('select', { class: 'in', 'aria-label': name, style: 'flex:1;min-width:0;padding:8px' });
     const sG = sel('품목군'), sM = sel('제조사'), sB = sel('브랜드');
     const q = el('input', { class: 'in', placeholder: '검색 (예: 서울우유, 900)', style: 'margin:8px 0' });
@@ -304,11 +304,11 @@
       list.replaceChildren(...(sh.length ? sh.map(r => {
         const k = mkKey(r), cb = el('input', { type: 'checkbox' }); cb.checked = chosen.has(k);
         cb.addEventListener('change', () => {
-          if (cb.checked && chosen.size >= MK_MAX) { cb.checked = false; return toast(`경쟁 품목은 ${MK_MAX}개까지 고를 수 있어요.`); }
+          if (cb.checked && chosen.size >= MK_MAX) { cb.checked = false; return toast(`경쟁 품목은 ${MK_MAX}개까지 고를 수 있음.`); }
           cb.checked ? chosen.add(k) : chosen.delete(k); show();
         });
         return el('label', {}, cb, el('span', { style: 'min-width:0' }, mkName(r), el('small', { style: 'display:block;color:var(--muted);font-size:12px' }, `${r.grp} · ${r.maker} · 최근 ${won(r.price)} (${r.channel}, ${fmtD(r.d)})`)));
-      }) : [el('div', { class: 'empty' }, '맞는 품목이 없습니다.')]));
+      }) : [el('div', { class: 'empty' }, '맞는 품목이 없음.')]));
       show();
     };
     for (const s of [sG, sM, sB]) s.addEventListener('change', () => { refill(); drawL(); });
@@ -320,7 +320,7 @@
       close(); drawChart();
     } }, '적용');
     close = sheet('경쟁사 비교 (베타 · 쿠팡가 / 이마트 역산가)', el('div', {},
-      el('p', { class: 's', style: 'color:var(--muted);font-size:13px;margin:0 0 8px' }, '가격 추적에서 쿠팡 계열(로켓배송·로켓프레시·로켓직구) 하루 최저가를 가져와 점선으로 겹쳐 그립니다. 입수량이 같은 품목끼리 비교하세요.'),
+      el('p', { class: 's', style: 'color:var(--muted);font-size:13px;margin:0 0 8px' }, '가격 추적에서 쿠팡 계열(로켓배송·로켓프레시·로켓직구) 하루 최저가를 가져와 점선으로 겹쳐 그림. 입수량이 같은 품목끼리 비교할 것.'),
       el('div', { style: 'display:flex;gap:6px' }, sG, sM, sB), q,
       el('div', { class: 'fpick-h' }, info, el('span', { class: 'grow' }), clear), list, el('div', { class: 'acts' }, apply)));
     refill(); drawL();
@@ -346,9 +346,9 @@
     const mkBtn = el('button', { class: 'fsel' + (S.mk.length ? ' on' : ''), onclick: pickMarket }, S.mk.length ? `경쟁사 비교 ${S.mk.length}` : '경쟁사 비교');
     const mkbar = el('div', { class: 'mkbar' }, mkBtn, el('span', { class: 'beta' }, '베타'), el('small', {}, '쿠팡가 · 이마트 역산가'));
     const head = el('div', { class: 'ch-h' }, el('span', {}, '판매가 추이 ', el('small', {}, `${S.m + 1}/1 ~ ${S.m + 1}/${days.length}`)), el('small', {}, list.length ? `선 ${list.length}개` + (comps.length ? ` + 경쟁 ${comps.length}` : '') : ''));
-    const mkNote = noData.length ? el('div', { class: 'ch-note' }, `고른 경쟁 품목 중 ${noData.length}개는 이 달 쿠팡 시세 기록이 없어요.`) : null;
-    if (!series.length) return box.replaceChildren(head, mkbar, mkNote || '', el('div', { class: 'empty' }, '이 달에 고른 조건의 행사가 없습니다.'));
-    const note = total > chartMax() ? el('div', { class: 'ch-note' }, `선이 ${total}개라 판매가 높은 ${chartMax()}개만 보여요. 위 필터로 좁히면 다 보여요.`) : null;
+    const mkNote = noData.length ? el('div', { class: 'ch-note' }, `고른 경쟁 품목 중 ${noData.length}개는 이 달 쿠팡 시세 기록이 없음.`) : null;
+    if (!series.length) return box.replaceChildren(head, mkbar, mkNote || '', el('div', { class: 'empty' }, '이 달에 고른 조건의 행사가 없음.'));
+    const note = total > chartMax() ? el('div', { class: 'ch-note' }, `선이 ${total}개라 판매가 높은 ${chartMax()}개만 보임. 위 필터로 좁히면 다 보임.`) : null;
     if (S.hl && !series.some(s => s.k === S.hl)) S.hl = '';
     // geometry (px, drawn at the box's real width so text stays the same size on any screen)
     const W = Math.max(280, (box.clientWidth || 360) - 16), H = Math.round(Math.min(260, Math.max(190, W * 0.55)));
@@ -413,7 +413,7 @@
     const d = S.sel, list = visible().filter(e => e.start_date <= d && e.end_date >= d);
     const seg = el('div', { class: 'seg' }, ...[['sub', '소분류별'], ['promo', '행사별']].map(([v, t]) => el('button', { class: S.dv === v ? 'on' : '', onclick: () => { S.dv = v; try { localStorage.setItem('evcal-dv', v); } catch (x) {} drawDay(); } }, t)));
     $('dayHead').replaceChildren(el('span', {}, fmtD(d), ' ', el('small', {}, list.length ? `행사 채널 ${nCh(list)}곳 · SKU ${list.length}개` : '')), list.length ? seg : '');
-    if (!list.length) return $('dayList').replaceChildren(el('div', { class: 'empty' }, '이 날 행사가 없습니다.'));
+    if (!list.length) return $('dayList').replaceChildren(el('div', { class: 'empty' }, '이 날 행사가 없음.'));
     if (S.dv === 'sub') $('dayList').replaceChildren(...sorted(groupBy(list, x => catOf(x).l || '(대분류 없음)')).map(([l, xs]) => catLCard(l, xs)));
     else $('dayList').replaceChildren(...byChannels(groupBy(list, x => divOf(x.channel_code)[0])).map(([dv, xs]) => divCard(dv, xs)));
   }
@@ -567,18 +567,18 @@
         el('dt', {}, '최근 수정'), el('dd', {}, `${userName(e.updated_by)} · ${new Date(e.updated_at).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}`)));
     let close;
     if (mine) body.append(el('div', { class: 'acts' },
-      el('button', { class: 'btn del', onclick: async () => { if (!confirm('이 일정을 삭제할까요?')) return; try { await api.deleteEvent(e.id); close(); toast('삭제했습니다.'); load(); } catch (x) { toast(x.message); } } }, '삭제'),
+      el('button', { class: 'btn del', onclick: async () => { if (!confirm('이 일정을 삭제하시겠습니까?')) return; try { await api.deleteEvent(e.id); close(); toast('삭제 완료.'); load(); } catch (x) { toast(x.message); } } }, '삭제'),
       el('button', { class: 'btn pri', onclick: () => { close(); openForm(e); } }, '수정')));
     else if (canRequest(S.user, e)) {
       const pend = S.requests.filter(r => r.event_id === e.id && r.status === 'pending');
       body.append(pend.length
-        ? el('div', { class: 'ok', style: 'margin-top:14px' }, `⏳ 마스터 승인 대기 중인 요청이 ${pend.length}건 있습니다. (☰ 메뉴 → 내 요청에서 확인)`)
-        : el('div', {}, el('div', { class: 'pick', style: 'margin-top:14px' }, '고칠 내용이 있으면 수정 요청을 보내 주세요. 마스터가 승인하면 반영됩니다.'),
+        ? el('div', { class: 'ok', style: 'margin-top:14px' }, `⏳ 마스터 승인 대기 중인 요청이 ${pend.length}건 있음. (☰ 메뉴 → 내 요청에서 확인)`)
+        : el('div', {}, el('div', { class: 'pick', style: 'margin-top:14px' }, '고칠 내용이 있으면 수정 요청을 전송 바람. 마스터가 승인하면 반영됨.'),
           el('div', { class: 'acts' },
             el('button', { class: 'btn del', onclick: () => { close(); requestDelete(e); } }, '삭제 요청'),
             el('button', { class: 'btn pri', onclick: () => { close(); openForm(e, 'request'); } }, '수정 요청'))));
     }
-    else if (S.user.role === 'manager') body.append(el('div', { class: 'pick', style: 'margin-top:14px' }, '담당 채널이 아닌 행사는 보기만 할 수 있습니다.'));
+    else if (S.user.role === 'manager') body.append(el('div', { class: 'pick', style: 'margin-top:14px' }, '담당 채널이 아닌 행사는 보기만 할 수 있음.'));
     close = sheet('행사 상세', body);
   }
   function requestDelete(e) {
@@ -587,7 +587,7 @@
     let close;
     go.addEventListener('click', async () => {
       err.hidden = true; go.disabled = true;
-      try { await api.createRequest({ event_id: e.id, kind: 'delete', reason: reason.value }); close(); toast('삭제 요청을 보냈습니다.'); await refreshRequests(); }
+      try { await api.createRequest({ event_id: e.id, kind: 'delete', reason: reason.value }); close(); toast('삭제 요청을 보냈음.'); await refreshRequests(); }
       catch (x) { err.textContent = x.message; err.hidden = false; }
       go.disabled = false;
     });
@@ -627,9 +627,9 @@
       r.status !== 'pending' ? el('div', { class: 's', style: 'font-size:13px;margin-top:4px;color:var(--muted)' }, `${userName(r.decided_by)} · ${new Date(r.decided_at).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}${r.comment ? ' · ' + r.comment : ''}`) : null);
     if (isM && r.status === 'pending') {
       const act = async approve => {
-        const comment = approve ? '' : prompt('반려 사유를 적어 주세요 (담당자에게 보입니다)', '');
+        const comment = approve ? '' : prompt('반려 사유를 입력 바람 (담당자에게 보임)', '');
         if (!approve && comment === null) return;
-        try { await api.decideRequest(r.id, approve, comment); toast(approve ? '승인하고 일정에 반영했습니다.' : '반려했습니다.'); await refreshRequests(); load(); redraw(); }
+        try { await api.decideRequest(r.id, approve, comment); toast(approve ? '승인하고 일정에 반영 완료.' : '반려했음.'); await refreshRequests(); load(); redraw(); }
         catch (x) { toast(x.message); }
       };
       box.append(el('div', { class: 'acts' }, el('button', { class: 'btn del', onclick: () => act(false) }, '반려'), el('button', { class: 'btn pri', onclick: () => act(true) }, '승인')));
@@ -643,14 +643,14 @@
       const pend = S.requests.filter(r => r.status === 'pending'), done = S.requests.filter(r => r.status !== 'pending');
       wrap.replaceChildren(
         el('h3', { style: 'margin:4px 0 8px' }, isM ? `승인 대기 (${pend.length})` : `대기 중 (${pend.length})`),
-        el('div', { class: 'list' }, ...(pend.length ? pend.map(r => requestCard(r, isM, redraw)) : [el('div', { class: 'li' }, '대기 중인 요청이 없습니다.')])),
+        el('div', { class: 'list' }, ...(pend.length ? pend.map(r => requestCard(r, isM, redraw)) : [el('div', { class: 'li' }, '대기 중인 요청이 없음.')])),
         el('h3', { style: 'margin:18px 0 8px' }, `처리 완료 (${done.length})`),
-        el('div', { class: 'list' }, ...(done.length ? done.slice(0, 100).map(r => requestCard(r, isM, redraw)) : [el('div', { class: 'li' }, '처리된 요청이 없습니다.')])));
+        el('div', { class: 'list' }, ...(done.length ? done.slice(0, 100).map(r => requestCard(r, isM, redraw)) : [el('div', { class: 'li' }, '처리된 요청이 없음.')])));
     };
     redraw();
     if (!isM) { try { localStorage.setItem(SEEN_KEY(), String(Date.now())); } catch (e) {} drawBadge(); }
     sheet(isM ? '요청 승인' : '내 요청', el('div', {},
-      el('p', { class: 's', style: 'color:var(--muted);margin-top:0;font-size:13px' }, isM ? '승인하면 일정에 바로 반영되고, 변경 이력에 "요청 #번호 승인"으로 남습니다.' : '내가 보낸 등록·수정·삭제 요청과 결과입니다.'),
+      el('p', { class: 's', style: 'color:var(--muted);margin-top:0;font-size:13px' }, isM ? '승인하면 일정에 바로 반영되고, 변경 이력에 "요청 #번호 승인"으로 남음.' : '내가 보낸 등록·수정·삭제 요청과 결과임.'),
       wrap));
   }
 
@@ -660,13 +660,13 @@
     const sug = el('div', { class: 'sug' }); sug.hidden = true;
     const info = el('div', { class: 'pick' });
     let chosen = S.products.find(p => p.code === initialCode) || null;
-    const show = p => { info.textContent = p ? `선택됨: ${p.code} · ${p.name}${p.list_price ? ' · 정상가 ' + won(p.list_price) : ''}` : '목록에서 제품을 눌러 선택해 주세요.'; info.style.color = p ? '' : 'var(--danger)'; };
+    const show = p => { info.textContent = p ? `선택됨: ${p.code} · ${p.name}${p.list_price ? ' · 정상가 ' + won(p.list_price) : ''}` : '목록에서 제품을 눌러 선택 바람.'; info.style.color = p ? '' : 'var(--danger)'; };
     if (chosen) input.value = chosen.code + ' · ' + chosen.name;
     const search = () => {
       const q = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const hits = S.products.filter(p => p.active !== false && q.every(w => (p.code + ' ' + p.name).toLowerCase().includes(w))).slice(0, 40);
       sug.replaceChildren(...(hits.length ? hits.map(p => el('button', { type: 'button', onmousedown: ev => ev.preventDefault(), onclick: () => { chosen = p; input.value = p.code + ' · ' + p.name; sug.hidden = true; show(p); onPick(p); } },
-        `${p.code} · ${p.name}`, el('small', {}, [p.cat_l, p.cat_s].filter(Boolean).join(' / ') + (p.list_price ? ' · ' + won(p.list_price) : '')))) : [el('div', { class: 'li' }, '맞는 제품이 없습니다.')]));
+        `${p.code} · ${p.name}`, el('small', {}, [p.cat_l, p.cat_s].filter(Boolean).join(' / ') + (p.list_price ? ' · ' + won(p.list_price) : '')))) : [el('div', { class: 'li' }, '맞는 제품이 없음.')]));
       sug.hidden = !q.length && !hits.length;
     };
     input.addEventListener('input', () => { chosen = null; show(null); onPick(null); search(); });
@@ -691,7 +691,7 @@
     const lp = el('input', { class: 'in', id: 'fe_lp', inputmode: 'numeric', value: v.list_price != null ? Number(v.list_price).toLocaleString('ko-KR') : '' });
     const sp = el('input', { class: 'in', id: 'fe_sp', inputmode: 'numeric', value: v.sale_price != null ? Number(v.sale_price).toLocaleString('ko-KR') : '' });
     const calc = el('div', { class: 'calc' });
-    const upd = () => { const a = num(lp.value), b = num(sp.value); calc.textContent = a > 0 && b >= 0 ? `할인율 ${discount(a, b)}% (정상가 ${won(a)} → ${won(b)})` : '정상가와 판매단가를 넣으면 할인율이 자동 계산됩니다.'; };
+    const upd = () => { const a = num(lp.value), b = num(sp.value); calc.textContent = a > 0 && b >= 0 ? `할인율 ${discount(a, b)}% (정상가 ${won(a)} → ${won(b)})` : '정상가와 판매단가를 넣으면 할인율이 자동 계산됨.'; };
     const commas = inp => inp.addEventListener('input', () => { const n = num(inp.value); if (!isNaN(n)) inp.value = n.toLocaleString('ko-KR'); upd(); });
     commas(lp); commas(sp);
     const pp = productPicker(v.product_code, p => { if (p && p.list_price && (!lp.value || isNew)) { lp.value = Number(p.list_price).toLocaleString('ko-KR'); upd(); } });
@@ -699,7 +699,7 @@
     const saveBtn = el('button', { class: 'btn pri', type: 'submit' }, isReq ? '마스터에게 요청 보내기' : isNew ? '등록' : '저장');
     const reason = el('textarea', { class: 'in', id: 'fe_reason', rows: 2, placeholder: isNewReq ? '(선택) 마스터에게 남길 말' : '예: 거래처 요청으로 판매단가 정정' });
     const form = el('form', {},
-      el('div', { class: 'f' }, el('label', {}, '채널 ', el('i', {}, '*')), chSel, chDetBox, myCh ? el('div', { class: 'pick' }, '본인 담당 채널만 보입니다.') : null),
+      el('div', { class: 'f' }, el('label', {}, '채널 ', el('i', {}, '*')), chSel, chDetBox, myCh ? el('div', { class: 'pick' }, '본인 담당 채널만 보임.') : null),
       el('div', { class: 'f' }, el('label', {}, '행사명 ', el('i', {}, '*')), el('input', { class: 'in', id: 'fe_title', value: v.title || '', placeholder: '예: 월초 특가' })),
       pp.box,
       el('div', { class: 'two' },
@@ -713,7 +713,7 @@
       el('div', { class: 'f' }, el('label', {}, '예상수량 (선택)'), el('input', { class: 'in', id: 'fe_q', inputmode: 'numeric', value: v.expected_qty ?? '' })),
       el('div', { class: 'f' }, el('label', {}, '메모 (선택)'), el('textarea', { class: 'in', id: 'fe_memo', rows: 2 }, v.memo || '')),
       isReq ? el('div', { class: 'f' }, el('label', {}, isNewReq ? '전달 메모 (선택)' : '요청 사유 ', isNewReq ? null : el('i', {}, '*')), reason) : null,
-      el('div', { class: 'pick' }, isNewReq ? '등록 요청을 보내면 마스터가 승인한 뒤 달력에 올라갑니다.' : isReq ? '바꿀 값만 고친 뒤 사유를 적어 보내세요. 마스터가 승인하면 반영됩니다.' : '마스터가 직접 저장하면 바로 반영됩니다.'),
+      el('div', { class: 'pick' }, isNewReq ? '등록 요청을 보내면 마스터가 승인한 뒤 달력에 올라감.' : isReq ? '바꿀 값만 고친 뒤 사유를 적어 보낼 것. 마스터가 승인하면 반영됨.' : '마스터가 직접 저장하면 바로 반영됨.'),
       err, el('div', { class: 'acts' }, saveBtn));
     upd(); syncEtc();
     let close;
@@ -721,26 +721,26 @@
       ev.preventDefault(); err.hidden = true;
       const p = pp.get(); const q = f('fe_q').value.trim();
       const pk = f('fe_pk').value.trim(), chObj = S.channels.find(x => x.code === chSel.value);
-      if (chObj && isEtc(chObj.name) && !chDet.value.trim()) { err.textContent = '"기타" 채널은 세부 채널명을 적어 주세요.'; err.hidden = false; return; }
+      if (chObj && isEtc(chObj.name) && !chDet.value.trim()) { err.textContent = '"기타" 채널은 세부 채널명을 입력 바람.'; err.hidden = false; return; }
       const out = { id: v.id, channel_code: chSel.value, channel_detail: chObj && isEtc(chObj.name) ? chDet.value.trim() : '', title: f('fe_title').value, product_code: p ? p.code : '', start_date: f('fe_s').value, end_date: f('fe_e').value,
         list_price: num(lp.value), sale_price: num(sp.value), pack_qty: pk === '' ? null : num(pk), expected_qty: q === '' ? null : num(q), memo: f('fe_memo').value.trim() };
-      if (!p) { err.textContent = '제품을 목록에서 눌러 선택해 주세요.'; err.hidden = false; return; }
+      if (!p) { err.textContent = '제품을 목록에서 눌러 선택 바람.'; err.hidden = false; return; }
       if (isNewReq) {
         const changes = {}; for (const k of REQ_FIELDS) changes[k] = out[k] ?? null;
         saveBtn.disabled = true;
-        try { await api.createRequest({ kind: 'create', changes, reason: reason.value }); close(); toast('등록 요청을 보냈습니다. 마스터가 승인하면 달력에 올라갑니다.'); await refreshRequests(); }
+        try { await api.createRequest({ kind: 'create', changes, reason: reason.value }); close(); toast('등록 요청을 보냈음. 마스터가 승인하면 달력에 올라감.'); await refreshRequests(); }
         catch (x) { err.textContent = x.message; err.hidden = false; }
         saveBtn.disabled = false; return;
       }
       if (isReq) {
         const changes = {}; for (const k of REQ_FIELDS) { const a = out[k] ?? null, b = v[k] ?? null; if (String(a ?? '') !== String(b ?? '')) changes[k] = a; }
         saveBtn.disabled = true;
-        try { await api.createRequest({ event_id: v.id, kind: 'update', changes, reason: reason.value }); close(); toast('요청을 보냈습니다. 마스터가 승인하면 반영됩니다.'); await refreshRequests(); }
+        try { await api.createRequest({ event_id: v.id, kind: 'update', changes, reason: reason.value }); close(); toast('요청을 보냈음. 마스터가 승인하면 반영됨.'); await refreshRequests(); }
         catch (x) { err.textContent = x.message; err.hidden = false; }
         saveBtn.disabled = false; return;
       }
       saveBtn.disabled = true;
-      try { const r = await api.saveEvent(out); close(); toast(isNew ? '등록했습니다.' : '저장했습니다.'); S.sel = r.start_date <= S.sel && r.end_date >= S.sel ? S.sel : r.start_date; const [yy, mm] = S.sel.split('-').map(Number); S.y = yy; S.m = mm - 1; load(); }
+      try { const r = await api.saveEvent(out); close(); toast(isNew ? '등록 완료.' : '저장 완료.'); S.sel = r.start_date <= S.sel && r.end_date >= S.sel ? S.sel : r.start_date; const [yy, mm] = S.sel.split('-').map(Number); S.y = yy; S.m = mm - 1; load(); }
       catch (x) { err.textContent = x.message; err.hidden = false; }
       saveBtn.disabled = false;
     });
@@ -768,13 +768,13 @@
       r.dataset.q = [chDisp(e), e.title, e.product_code, e.product_name].join(' ').toLowerCase();
       return r;
     });
-    list.append(...(rows.length ? rows : [el('div', { class: 'empty' }, isM ? '이번 달 행사가 없습니다.' : '이번 달에 삭제 요청할 수 있는 행사가 없습니다.')]));
+    list.append(...(rows.length ? rows : [el('div', { class: 'empty' }, isM ? '이번 달 행사가 없음.' : '이번 달에 삭제 요청할 수 있는 행사가 없음.')]));
     q.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); for (const r of rows) r.hidden = !!t && !r.dataset.q.includes(t); });
     let close;
     go.addEventListener('click', async () => {
       err.hidden = true;
-      if (!isM && !reason.value.trim()) { err.textContent = '요청 사유를 적어 주세요.'; err.hidden = false; return; }
-      if (isM && !confirm(`고른 행사 ${picked.size}건을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+      if (!isM && !reason.value.trim()) { err.textContent = '요청 사유를 입력 바람.'; err.hidden = false; return; }
+      if (isM && !confirm(`고른 행사 ${picked.size}건을 삭제하시겠습니까? 되돌릴 수 없음.`)) return;
       go.disabled = true; let done = 0; const fails = [];
       for (const id of picked) {
         const e = ok.find(x => x.id === id);
@@ -784,12 +784,12 @@
       }
       if (fails.length) { err.textContent = `${done}건 완료, ${fails.length}건 실패 · ` + fails.join(' / '); err.hidden = false; go.textContent = isM ? '삭제하기' : '삭제 요청 보내기'; }
       else close();
-      toast(isM ? `${done}건 삭제했습니다.` : `삭제 요청 ${done}건을 보냈습니다.`);
+      toast(isM ? `${done}건 삭제 완료.` : `삭제 요청 ${done}건을 보냈음.`);
       if (isM) load(); else await refreshRequests();
     });
     upd();
     close = sheet(isM ? `행사 골라서 삭제 (${S.m + 1}월)` : `삭제 요청 (${S.m + 1}월)`, el('div', {},
-      el('p', { class: 'pick', style: 'margin-top:0' }, (isM ? '지우려는 행사를 체크하세요. 바로 삭제됩니다.' : '삭제할 행사를 체크하세요. 마스터가 승인하면 삭제됩니다.') + (skipped ? ` (담당 채널이 아니거나 승인 대기 중인 ${skipped}건은 빠졌습니다)` : '') + ' 다른 달은 달력을 넘긴 뒤 − 를 누르세요.'),
+      el('p', { class: 'pick', style: 'margin-top:0' }, (isM ? '지우려는 행사를 체크할 것. 바로 삭제됨.' : '삭제할 행사를 체크할 것. 마스터가 승인하면 삭제됨.') + (skipped ? ` (담당 채널이 아니거나 승인 대기 중인 ${skipped}건은 빠졌음)` : '') + ' 다른 달은 달력을 넘긴 뒤 − 를 클릭 바람.'),
       q, list, el('div', { class: 'pick' }, cnt),
       isM ? null : el('div', { class: 'f' }, el('label', {}, '요청 사유 ', el('i', {}, '*')), reason),
       err, el('div', { class: 'acts' }, go)));
@@ -827,9 +827,9 @@
   // master-only full-screen view of a linked page (app_links). Same-origin share links get their password filled in.
   async function openLink(key) {
     let link;
-    try { link = await api.getLink(key); } catch (e) { return toast(e.message || '불러오지 못했습니다.'); }
-    if (!link || !/^https:\/\//.test(link.url)) return toast('아직 연결된 주소가 없습니다.');
-    if (!link.secret && S.user.role !== 'master') return toast('아직 준비 중입니다. 조금 뒤에 다시 열어 주세요.');
+    try { link = await api.getLink(key); } catch (e) { return toast(e.message || '불러오지 못했음.'); }
+    if (!link || !/^https:\/\//.test(link.url)) return toast('아직 연결된 주소가 없음.');
+    if (!link.secret && S.user.role !== 'master') return toast('아직 준비 중. 조금 뒤에 다시 열기 바람.');
     const frame = el('iframe', { src: link.url, title: link.label, referrerpolicy: 'no-referrer' });
     const view = el('div', { class: 'fullview', role: 'dialog', 'aria-label': link.label });
     const close = () => { view.remove(); document.body.style.overflow = ''; };
@@ -867,15 +867,15 @@
       try {
         const d0 = ym(a) + '-01', d1 = ymd(Math.floor(b / 12), b % 12 + 1, 0);
         const list = await api.listEvents(d0, d1);
-        if (!list.length) throw new Error('선택한 기간에 행사가 없습니다.');
+        if (!list.length) throw new Error('선택한 기간에 행사가 없음.');
         const rows = [[...EV_HEAD, ...EV_AUTO], ...list.map(evRow)];
         download(await buildXlsx([{ name: '행사일정', rows, header: true }]), `행사일정_${ym(a).replace('-', '')}${a === b ? '' : '-' + ym(b).replace('-', '')}.xlsx`);
-        close(); toast(`${list.length}건 받았습니다.`);
+        close(); toast(`${list.length}건 받았음.`);
       } catch (x) { msg.textContent = x.message; msg.hidden = false; go.disabled = false; go.textContent = '엑셀로 받기'; }
     });
     const chip = (label, a, b) => el('button', { class: 'btn', style: 'flex:1;padding:8px 4px', onclick: () => preset(a, b) }, label);
     const close = sheet('일정 엑셀로 내려받기', el('div', {},
-      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '받을 연월을 고르세요. 기간에 하루라도 걸친 행사가 모두 들어갑니다 (예: 10/28~11/3 행사는 10월·11월 둘 다).'),
+      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '받을 연월을 선택 바람. 기간에 하루라도 걸친 행사가 모두 들어감 (예: 10/28~11/3 행사는 10월·11월 둘 다).'),
       el('div', { style: 'display:flex;gap:6px;margin-bottom:10px' }, chip('이번 달', cur, cur), chip('지난 달', cur - 1, cur - 1), chip('최근 3개월', cur - 2, cur), chip('다음 달', cur + 1, cur + 1)),
       el('div', { style: 'display:flex;gap:8px;align-items:center' }, el('div', { class: 'f', style: 'flex:1;margin:0' }, el('label', {}, '시작 월'), from), el('span', { style: 'padding-top:18px' }, '~'), el('div', { class: 'f', style: 'flex:1;margin:0' }, el('label', {}, '끝 월'), to)),
       msg, go));
@@ -897,7 +897,7 @@
         const ALIAS = { '단위당 정상가': ['정상가'], '단위당 판매가': ['판매단가', '판매가'], '제품번호': ['제품코드'] };
         const ix = n => { let i = head.indexOf(n); for (const a of ALIAS[n] || []) if (i < 0) i = head.indexOf(a); return i; };
         const miss = ['채널', '행사명', '제품번호', '시작일', '종료일', '단위당 정상가', '단위당 판매가', '단위당 입수량'].filter(h => ix(h) < 0);
-        if (miss.length) throw new AppError('양식의 머리글이 다릅니다. 없는 열: ' + miss.join(', '));
+        if (miss.length) throw new AppError('양식의 머리글이 다름. 없는 열: ' + miss.join(', '));
         const errs = [], subs = {};
         // 제품번호 치환표 (master keeps it on the server): wrong / temporary numbers -> real product number
         const AL = new Map((await api.listAliases()).map(a => [String(a.alias).trim().toUpperCase(), String(a.code).trim()]));
@@ -920,7 +920,7 @@
         msg.append(el('div', { class: 'ok' }, `${isM ? '등록할 수 있는 행' : '등록 요청할 수 있는 행'} ${ready.length}개`));
         const sk = Object.keys(subs);
         if (sk.length) msg.append(el('div', { class: 's', style: 'color:var(--muted);margin:6px 0' }, `제품번호 치환표로 바꾼 행 ${Object.values(subs).reduce((a, b) => a + b, 0)}개: ` + sk.map(k => `${k} (${subs[k]})`).join(', ')));
-        if (errs.length) msg.append(el('div', { class: 'err' }, `확인이 필요한 행 ${errs.length}개 (이 행들은 빼고 등록됩니다)\n` + errs.slice(0, 30).join('\n') + (errs.length > 30 ? `\n… 외 ${errs.length - 30}개` : '')));
+        if (errs.length) msg.append(el('div', { class: 'err' }, `확인이 필요한 행 ${errs.length}개 (이 행들은 빼고 등록됨)\n` + errs.slice(0, 30).join('\n') + (errs.length > 30 ? `\n… 외 ${errs.length - 30}개` : '')));
         go.disabled = !ready.length;
       } catch (x) { msg.append(el('div', { class: 'err' }, x.message)); }
     });
@@ -928,14 +928,14 @@
     go.addEventListener('click', async () => {
       go.disabled = true;
       try {
-        if (isM) { await api.importEvents(ready); close(); toast(`${ready.length}건 등록했습니다.`); load(); }
-        else { for (const e of ready) await api.createRequest({ kind: 'create', changes: e, reason: '엑셀 일괄 등록' }); close(); toast(`${ready.length}건 등록 요청을 보냈습니다. 마스터가 승인하면 달력에 올라갑니다.`); refreshRequests(); }
+        if (isM) { await api.importEvents(ready); close(); toast(`${ready.length}건 등록 완료.`); load(); }
+        else { for (const e of ready) await api.createRequest({ kind: 'create', changes: e, reason: '엑셀 일괄 등록' }); close(); toast(`${ready.length}건 등록 요청을 보냈음. 마스터가 승인하면 달력에 올라감.`); refreshRequests(); }
       }
       catch (x) { msg.append(el('div', { class: 'err' }, x.message)); go.disabled = false; }
     });
     close = sheet(isM ? '일정 엑셀로 등록' : '일정 엑셀로 등록 요청', el('div', {},
-      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '양식은 "엑셀로 내려받기" 파일과 같습니다. 앞의 11개 열(채널~메모)만 읽고, (자동) 열은 비워도 됩니다. 세부채널명은 "기타" 채널일 때만 씁니다. 단위당 정상가를 비우면 제품 기준정보의 정상가가 들어갑니다. 날짜는 2026-11-01 형식이나 엑셀 날짜 모두 됩니다. 치환표에 있는 임시·오류 제품번호는 실제 번호로 자동으로 바뀝니다.' + (isM ? '' : ' 담당자가 올리면 한 줄씩 등록 요청으로 마스터에게 갑니다.')),
-      el('button', { class: 'btn', style: 'margin-bottom:12px', onclick: async () => download(await buildXlsx([{ name: '일정등록', rows: [[...EV_HEAD, ...EV_AUTO], ['F1.쿠팡', '', '월초 특가 (예시 줄, 지우고 쓰세요)', '2105345', todayKst(), addDays(todayKst(), 6), 1500, 1250, 24, 1000, '']], header: true },
+      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '양식은 "엑셀로 내려받기" 파일과 같음. 앞의 11개 열(채널~메모)만 읽고, (자동) 열은 비워도 됨. 세부채널명은 "기타" 채널일 때만 씀. 단위당 정상가를 비우면 제품 기준정보의 정상가가 들어감. 날짜는 2026-11-01 형식이나 엑셀 날짜 모두 됨. 치환표에 있는 임시·오류 제품번호는 실제 번호로 자동으로 바뀜.' + (isM ? '' : ' 담당자가 올리면 한 줄씩 등록 요청으로 마스터에게 감.')),
+      el('button', { class: 'btn', style: 'margin-bottom:12px', onclick: async () => download(await buildXlsx([{ name: '일정등록', rows: [[...EV_HEAD, ...EV_AUTO], ['F1.쿠팡', '', '월초 특가 (예시 줄, 지우고 쓸 것)', '2105345', todayKst(), addDays(todayKst(), 6), 1500, 1250, 24, 1000, '']], header: true },
         { name: '채널목록', rows: [['채널'], ...S.channels.map(c => [chLabel(c.code)])], header: true },
         { name: '제품번호', rows: [['제품번호', '제품번호 Name', '대카테고리', '소카테고리'], ...S.products.map(p => [p.code, p.name, p.cat_l || '', p.cat_s || ''])], header: true }]), '일정등록_양식.xlsx') }, '📄 양식 내려받기'),
       file, msg, el('div', { class: 'acts' }, go)));
@@ -953,12 +953,12 @@
           const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
           const find = (h, ...names) => h.findIndex(x => names.some(n => norm(x) === norm(n) || norm(x).startsWith(norm(n) + '(')));
           let hi = rows.findIndex(r => find(r, ...(isP ? ['제품번호', '제품코드'] : ['경로세부', '채널', '채널코드'])) >= 0);
-          if (hi < 0) throw new AppError(isP ? '"제품번호" 열을 찾지 못했습니다.' : '"경로세부" (또는 채널코드·채널명) 열을 찾지 못했습니다.');
+          if (hi < 0) throw new AppError(isP ? '"제품번호" 열을 찾지 못했음.' : '"경로세부" (또는 채널코드·채널명) 열을 찾지 못했음.');
           const h = rows[hi]; const body = rows.slice(hi + 1);
           const seen = new Set(), list = [];
           if (isP) {
             const iCode = find(h, '제품번호', '제품코드'), iName = find(h, '제품번호Name', '제품명', 'Name'), iL = find(h, '대카테고리'), iS = find(h, '소카테고리'), iP = find(h, '정상가');
-            if (iName < 0) throw new AppError('"제품번호 Name" (또는 제품명) 열을 찾지 못했습니다.');
+            if (iName < 0) throw new AppError('"제품번호 Name" (또는 제품명) 열을 찾지 못했음.');
             for (const r of body) {
               const code = String(r[iCode] ?? '').trim(); if (!code || seen.has(code)) continue; seen.add(code);
               list.push({ code, name: String(r[iName] ?? '').trim(), cat_l: iL >= 0 ? String(r[iL] ?? '').trim() : '', cat_s: iS >= 0 ? String(r[iS] ?? '').trim() : '', list_price: iP >= 0 && r[iP] !== '' ? num(r[iP]) : null, active: true });
@@ -972,13 +972,13 @@
               if (!code || seen.has(code)) continue; seen.add(code); list.push({ code, name, sort_no: list.length + 1, active: true });
             }
           }
-          if (!list.length) throw new AppError('올릴 내용이 없습니다.');
+          if (!list.length) throw new AppError('올릴 내용이 없음.');
           const bad = list.filter(x => !x.name);
-          if (bad.length) throw new AppError(`이름이 비어 있는 행이 ${bad.length}개 있습니다: ${bad.slice(0, 5).map(x => x.code).join(', ')}`);
+          if (bad.length) throw new AppError(`이름이 비어 있는 행이 ${bad.length}개 있음: ${bad.slice(0, 5).map(x => x.code).join(', ')}`);
           if (isP) await api.upsertProducts(list); else await api.upsertChannels(list);
           if (isP) S.products = await api.listProducts(); else S.channels = await api.listChannels();
           fillFilters(); draw();
-          msg.append(el('div', { class: 'ok' }, `${list.length}개를 올렸습니다. 같은 코드는 새 내용으로 바뀌고, 새 코드는 추가됩니다.`));
+          msg.append(el('div', { class: 'ok' }, `${list.length}개를 올렸음. 같은 코드는 새 내용으로 바뀌고, 새 코드는 추가됨.`));
         } catch (x) { msg.append(el('div', { class: 'err' }, x.message)); }
         file.value = '';
       });
@@ -989,7 +989,7 @@
         file, msg);
     };
     sheet('기준정보 올리기', el('div', {},
-      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '엑셀 첫 줄에 머리글을 그대로 두고 올려 주세요. 같은 코드가 있으면 내용이 바뀌고, 없는 코드는 추가됩니다 (지워지지는 않음).'),
+      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '엑셀 첫 줄에 머리글을 그대로 두고 업로드 바람. 같은 코드가 있으면 내용이 바뀌고, 없는 코드는 추가됨 (지워지지는 않음).'),
       part('channels'), part('products')));
   }
   // checkbox list of channels with a search box; get() returns the chosen channel codes
@@ -1020,32 +1020,32 @@
     const roleK = r => (r === 'master' ? '마스터' : r === 'manager' ? '담당자' : '조회');
     const drawInv = () => invList.replaceChildren(...(invites.length ? invites.map(i => el('div', { class: 'li' },
       el('div', { class: 'grow' }, el('span', { class: 'code' }, i.code), el('div', { class: 's', style: 'color:var(--muted);font-size:12px' }, `${roleK(i.role)} · ${i.note || ''}${(i.channels || []).length ? ' · ' + i.channels.map(c => chLabel(c)).join(', ') : ''} · ${i.used_by ? '사용됨: ' + (users.find(u => u.id === i.used_by) || {}).display_name : i.revoked ? '회수됨' : '미사용'}`)),
-      !i.used_by && !i.revoked ? el('button', { class: 'btn del', onclick: async () => { if (!confirm('이 코드를 회수할까요?')) return; await api.revokeInvite(i.code); i.revoked = true; drawInv(); } }, '회수') : null)) : [el('div', { class: 'li' }, '발급한 코드가 없습니다.')]));
+      !i.used_by && !i.revoked ? el('button', { class: 'btn del', onclick: async () => { if (!confirm('이 코드를 회수하시겠습니까?')) return; await api.revokeInvite(i.code); i.revoked = true; drawInv(); } }, '회수') : null)) : [el('div', { class: 'li' }, '발급한 코드가 없음.')]));
     drawInv();
     const userList = el('div', { class: 'list' }, ...users.map(u => {
       const sel = el('select', { class: 'in', style: 'width:auto;padding:6px' }, ...['master', 'manager', 'viewer'].map(r => el('option', { value: r }, roleK(r))));
       sel.value = u.role; sel.disabled = u.id === S.user.id;
-      sel.addEventListener('change', async () => { try { await api.setUser(u.id, { role: sel.value }); toast('권한을 바꿨습니다.'); } catch (x) { toast(x.message); } });
+      sel.addEventListener('change', async () => { try { await api.setUser(u.id, { role: sel.value }); toast('권한을 바꿨음.'); } catch (x) { toast(x.message); } });
       const act = el('button', { class: 'btn' + (u.active ? ' del' : ''), disabled: u.id === S.user.id }, u.active ? '중지' : '다시 사용');
       act.addEventListener('click', async () => { try { await api.setUser(u.id, { active: !u.active }); u.active = !u.active; act.textContent = u.active ? '중지' : '다시 사용'; act.className = 'btn' + (u.active ? ' del' : ''); } catch (x) { toast(x.message); } });
       const chInfo = el('div', { class: 's', style: 'color:var(--muted);font-size:12px' }, (u.channels || []).length ? '담당: ' + u.channels.map(c => chLabel(c)).join(', ') : (u.role === 'manager' ? '담당 채널 미지정' : ''));
       const pwBtn = u.id === S.user.id ? null : el('button', { class: 'lnk', style: 'border:0;background:none;padding:2px 0;color:var(--accent,#2e7d6b);font-size:12px;cursor:pointer;text-decoration:underline' }, '비밀번호 초기화');
       if (pwBtn) pwBtn.addEventListener('click', async () => {
-        if (!confirm(u.display_name + '(' + u.login + ')의 비밀번호를 임시 비밀번호로 바꿀까요?\n지금 쓰던 비밀번호는 바로 안 되고, 다른 기기 로그인도 끊깁니다.')) return;
+        if (!confirm(u.display_name + '(' + u.login + ')의 비밀번호를 임시 비밀번호로 바꾸시겠습니까?\n지금 쓰던 비밀번호는 바로 안 되고, 다른 기기 로그인도 끊김.')) return;
         try {
           const temp = await api.resetPassword(u.id);
-          const msg = '[행사 일정 캘린더] ' + location.origin + location.pathname + '\n아이디: ' + u.login + '\n임시 비밀번호: ' + temp + '\n로그인하면 새 비밀번호를 정하는 화면이 나옵니다.';
+          const msg = '[행사 일정 캘린더] ' + location.origin + location.pathname + '\n아이디: ' + u.login + '\n임시 비밀번호: ' + temp + '\n로그인하면 새 비밀번호를 정하는 화면이 나옴.';
           sheet('임시 비밀번호', el('div', {},
-            el('div', { class: 'ok' }, u.display_name + '님의 임시 비밀번호입니다. 본인에게만 전달하세요.\n\n', el('span', { class: 'code' }, temp)),
-            el('div', { class: 'acts' }, el('button', { class: 'btn pri', onclick: () => navigator.clipboard.writeText(msg).then(() => toast('복사했습니다.')) }, '안내 문구 복사')),
-            el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, '이 창을 닫으면 다시 볼 수 없습니다. 잊으면 한 번 더 초기화하면 됩니다.')));
+            el('div', { class: 'ok' }, u.display_name + '님의 임시 비밀번호임. 본인에게만 전달할 것.\n\n', el('span', { class: 'code' }, temp)),
+            el('div', { class: 'acts' }, el('button', { class: 'btn pri', onclick: () => navigator.clipboard.writeText(msg).then(() => toast('복사 완료.')) }, '안내 문구 복사')),
+            el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, '이 창을 닫으면 다시 볼 수 없음. 잊으면 한 번 더 초기화하면 됨.')));
         } catch (x) { toast(x.message); }
       });
       const chBtn = el('button', { class: 'btn', style: 'padding:6px 10px' }, '채널');
       chBtn.addEventListener('click', () => {
         const pk = channelPicker(u.channels || []); let close2;
         const save = el('button', { class: 'btn pri' }, '저장');
-        save.addEventListener('click', async () => { try { const v = pk.get(); await api.setUser(u.id, { channels: v }); u.channels = v; chInfo.textContent = v.length ? '담당: ' + v.map(c => chLabel(c)).join(', ') : '담당 채널 미지정'; close2(); toast('담당 채널을 바꿨습니다.'); } catch (x) { toast(x.message); } });
+        save.addEventListener('click', async () => { try { const v = pk.get(); await api.setUser(u.id, { channels: v }); u.channels = v; chInfo.textContent = v.length ? '담당: ' + v.map(c => chLabel(c)).join(', ') : '담당 채널 미지정'; close2(); toast('담당 채널을 바꿨음.'); } catch (x) { toast(x.message); } });
         close2 = sheet(u.display_name + ' 담당 채널', el('div', {}, pk.box, el('div', { class: 'acts' }, save)));
       });
       return el('div', { class: 'li' }, el('div', { class: 'grow' }, el('b', {}, u.display_name), el('div', { class: 's', style: 'color:var(--muted);font-size:12px' }, u.login), chInfo, pwBtn), u.role === 'manager' ? chBtn : null, sel, act);
@@ -1054,13 +1054,13 @@
       el('h3', { style: 'margin:4px 0 8px' }, '새 가입 코드 만들기'),
       el('div', { class: 'row' }, role, el('button', { class: 'btn pri', onclick: async () => {
         try { const inv = await api.createInvite(role.value, note.value.trim(), invCh.get()); invites.unshift(inv); drawInv(); note.value = '';
-          out.replaceChildren(el('div', { class: 'ok' }, '코드가 만들어졌습니다. 아래 안내를 복사해 전달하세요.\n\n', el('span', { class: 'code' }, inv.code)),
-            el('button', { class: 'btn', onclick: () => navigator.clipboard.writeText(`[행사 일정 캘린더] ${location.origin + location.pathname}\n가입 코드: ${inv.code}\n처음 들어가서 "가입 코드로 등록하기"를 누르고 코드·아이디·이름·비밀번호를 넣어 주세요.`).then(() => toast('복사했습니다.')) }, '안내 문구 복사'));
+          out.replaceChildren(el('div', { class: 'ok' }, '코드가 만들어졌음. 아래 안내를 복사해 전달할 것.\n\n', el('span', { class: 'code' }, inv.code)),
+            el('button', { class: 'btn', onclick: () => navigator.clipboard.writeText(`[행사 일정 캘린더] ${location.origin + location.pathname}\n가입 코드: ${inv.code}\n처음 들어가서 "가입 코드로 등록하기"를 누르고 코드·아이디·이름·비밀번호를 입력 바람.`).then(() => toast('복사 완료.')) }, '안내 문구 복사'));
         } catch (x) { toast(x.message); } } }, '만들기')),
       note, el('div', { style: 'margin-top:10px;font-size:13px;color:var(--muted)' }, '담당 채널 (여러 개 선택 가능, 담당자만 해당)'), invCh.box, out,
       el('h3', { style: 'margin:18px 0 8px' }, '발급한 코드'), invList,
       el('h3', { style: 'margin:18px 0 8px' }, `사용자 (${users.length}명)`), userList,
-      el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, '중지하면 그 사람은 바로 로그인해도 아무것도 볼 수 없습니다. 등록했던 일정은 그대로 남습니다.')));
+      el('p', { class: 's', style: 'color:var(--muted);font-size:13px' }, '중지하면 그 사람은 바로 로그인해도 아무것도 볼 수 없음. 등록했던 일정은 그대로 남음.')));
   }
   async function showLog() {
     let log; try { log = await api.listLog(200); } catch (x) { return toast(x.message); }
@@ -1071,7 +1071,7 @@
         el('div', {}, el('b', {}, act[l.action] || l.action), ` · ${r.channel || ''} ${r.title || ''}`, l.note ? el('span', { class: 'badge', style: 'margin-left:6px' }, l.note) : null),
         el('div', { class: 's', style: 'color:var(--muted);font-size:12px' }, `${userName(l.actor)} · ${new Date(l.at).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}`),
         ch.length ? el('div', { style: 'font-size:13px;margin-top:4px' }, ch.join(' / ')) : null);
-    }) : [el('div', { class: 'li' }, '변경 이력이 없습니다.')])));
+    }) : [el('div', { class: 'li' }, '변경 이력이 없음.')])));
   }
   // master: change history (event_log) + requests (edit_requests) for a month range -> xlsx with 2 sheets
   function exportLog() {
@@ -1100,18 +1100,18 @@
       msg.hidden = true; go.disabled = true; go.textContent = '받는 중…';
       try {
         const [log, reqs] = await Promise.all([api.listLogRange(kst0(a), kst0(b + 1)), api.listRequestsRange(kst0(a), kst0(b + 1))]);
-        if (!log.length && !reqs.length) throw new Error('선택한 기간에 변경 이력이 없습니다.');
+        if (!log.length && !reqs.length) throw new Error('선택한 기간에 변경 이력이 없음.');
         const s1 = [['일시', '작업자', '구분', '행사번호', '채널', '세부채널명', '행사명', '제품번호', '제품명', '시작일', '종료일', '바뀐 내용 (전 → 후)', '메모'], ...log.map(logRow)];
         const s2 = [['요청번호', '요청 일시', '요청자', '구분', '행사번호', '채널', '세부채널명', '행사명', '제품번호', '제품명', '시작일', '종료일', '요청 내용 (전 → 후)', '사유', '결과', '처리자', '처리 일시', '처리 의견'], ...reqs.map(reqRow)];
         const tag = ym(a).replace('-', '') + (a === b ? '' : '-' + ym(b).replace('-', ''));
         download(await buildXlsx([{ name: '변경이력', rows: s1, header: true, wrap: [11], widths: [17, 10, 6, 8, 16, 12, 22, 10, 30, 11, 11, 40, 16] },
           { name: '요청내역', rows: s2, header: true, wrap: [12, 13, 17], widths: [8, 17, 10, 6, 8, 16, 12, 22, 10, 30, 11, 11, 40, 24, 6, 10, 17, 24] }]), `행사캘린더_변경이력_${tag}.xlsx`);
-        close(); toast(`변경 ${log.length}건 · 요청 ${reqs.length}건 받았습니다.`);
+        close(); toast(`변경 ${log.length}건 · 요청 ${reqs.length}건 받았음.`);
       } catch (x) { msg.textContent = x.message; msg.hidden = false; go.disabled = false; go.textContent = '엑셀로 받기'; }
     });
     const chip = (label, x, y) => el('button', { class: 'btn', style: 'flex:1;padding:8px 4px', onclick: () => { from.value = x; to.value = y; } }, label);
     const close = sheet('변경 이력 엑셀로 받기', el('div', {},
-      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '변경이 일어난 연월을 고르세요. 시트1 변경이력(등록·수정·삭제, 누가·언제·전→후), 시트2 요청내역(요청·사유·승인/반려)으로 받습니다.'),
+      el('p', { class: 's', style: 'color:var(--muted);margin-top:0' }, '변경이 일어난 연월을 선택 바람. 시트1 변경이력(등록·수정·삭제, 누가·언제·전→후), 시트2 요청내역(요청·사유·승인/반려)으로 받음.'),
       el('div', { style: 'display:flex;gap:6px;margin-bottom:10px' }, chip('이번 달', cur, cur), chip('지난 달', cur - 1, cur - 1), chip('최근 3개월', cur - 2, cur)),
       el('div', { style: 'display:flex;gap:8px;align-items:center' }, el('div', { class: 'f', style: 'flex:1;margin:0' }, el('label', {}, '시작 월'), from), el('span', { style: 'padding-top:18px' }, '~'), el('div', { class: 'f', style: 'flex:1;margin:0' }, el('label', {}, '끝 월'), to)),
       msg, go));
@@ -1122,33 +1122,33 @@
     const sec = (title, ...lines) => el('div', { style: 'margin-bottom:14px' }, el('h3', { style: 'margin:0 0 6px;font-size:16px' }, title),
       el('ul', { style: 'margin:0;padding-left:20px;line-height:1.6' }, ...lines.map(l => el('li', {}, l))));
     const body = el('div', {},
-      el('p', { style: 'margin-top:0;color:var(--muted)' }, '행사 일정은 마스터가 확정해서 올리고, 담당자는 요청을 보내는 방식입니다. 그래서 등록된 행사는 마스터 승인 없이 바뀌지 않습니다.'),
+      el('p', { style: 'margin-top:0;color:var(--muted)' }, '행사 일정은 마스터가 확정해서 올리고, 담당자는 요청을 보내는 방식임. 그래서 등록된 행사는 마스터 승인 없이 바뀌지 않음.'),
       sec('📅 보기',
-        '달력을 좌우로 밀면 달이 바뀌고, 날짜를 누르면 아래에 그날 행사가 나옵니다.',
-        '위쪽에서 채널·대카테고리로 골라 볼 수 있습니다.',
-        '행사를 누르면 제품·기간·정상가·판매단가·할인율이 나옵니다. 할인율은 자동 계산입니다.'),
+        '달력을 좌우로 밀면 달이 바뀌고, 날짜를 누르면 아래에 그날 행사가 나옴.',
+        '위쪽에서 채널·대카테고리로 골라 볼 수 있음.',
+        '행사를 누르면 제품·기간·정상가·판매단가·할인율이 나옴. 할인율은 자동 계산임.'),
       isM ? sec('👑 마스터',
-        '＋ 버튼이나 행사 상세의 [수정]·[삭제]로 직접 등록·수정합니다. 바로 반영됩니다.',
+        '＋ 버튼이나 행사 상세의 [수정]·[삭제]로 직접 등록·수정함. 바로 반영됨.',
         '여러 개를 지울 때: 오른쪽 아래 − → 그 달 행사를 체크 → [삭제하기].',
-        '☰ 옆 빨간 숫자 = 승인 대기 요청 수. ☰ → 요청 승인에서 기존 값과 요청 값을 비교한 뒤 [승인] 또는 [반려]를 누릅니다.',
-        '승인하면 바로 반영되고, 변경 이력에 "요청 #번호 승인"으로 남습니다. 반려 사유는 담당자에게 보입니다.',
-        '☰ → 가입 코드 관리에서 담당자 코드를 만들어 전달합니다. 그만둔 사람은 [중지]합니다.',
-        '☰ → 기준정보 올리기에서 채널·제품 목록을 엑셀로 바꿉니다.',
-        '☰ → 변경 이력 엑셀로 받기: 고른 기간의 변경 이력(누가·언제·전→후)과 요청 내역(사유·승인/반려)을 시트 2개로 받습니다.')
+        '☰ 옆 빨간 숫자 = 승인 대기 요청 수. ☰ → 요청 승인에서 기존 값과 요청 값을 비교한 뒤 [승인] 또는 [반려]를 누름.',
+        '승인하면 바로 반영되고, 변경 이력에 "요청 #번호 승인"으로 남음. 반려 사유는 담당자에게 보임.',
+        '☰ → 가입 코드 관리에서 담당자 코드를 만들어 전달함. 그만둔 사람은 [중지]함.',
+        '☰ → 기준정보 올리기에서 채널·제품 목록을 엑셀로 바꿈.',
+        '☰ → 변경 이력 엑셀로 받기: 고른 기간의 변경 이력(누가·언제·전→후)과 요청 내역(사유·승인/반려)을 시트 2개로 받음.')
       : sec('✍️ 담당자: 모든 변경은 요청으로',
-        '신규 행사: 오른쪽 아래 ＋ → 내용 입력 → [마스터에게 요청 보내기]. 승인되면 달력에 올라갑니다.',
-        '삭제 요청: 오른쪽 아래 − → 그 달 행사 중 지울 것을 체크 → 사유 적고 [삭제 요청 보내기]. 여러 건을 한 번에 보낼 수 있습니다.',
-        '기존 행사 수정: 행사 누르기 → [수정 요청] → 기존 내용이 채워진 화면에서 바꿀 값만 고치고 사유를 적어 보냅니다.',
+        '신규 행사: 오른쪽 아래 ＋ → 내용 입력 → [마스터에게 요청 보내기]. 승인되면 달력에 올라감.',
+        '삭제 요청: 오른쪽 아래 − → 그 달 행사 중 지울 것을 체크 → 사유 적고 [삭제 요청 보내기]. 여러 건을 한 번에 보낼 수 있음.',
+        '기존 행사 수정: 행사 누르기 → [수정 요청] → 기존 내용이 채워진 화면에서 바꿀 값만 고치고 사유를 적어 보냄.',
         '삭제: 행사 누르기 → [삭제 요청] → 사유 입력.',
-        '수정·삭제 요청은 본인 담당 채널의 행사(또는 본인이 등록한 행사)에만 할 수 있습니다.',
-        '결과(승인·반려)가 나오면 ☰ 옆에 빨간 숫자가 뜹니다. ☰ → 내 요청에서 확인합니다.'),
+        '수정·삭제 요청은 본인 담당 채널의 행사(또는 본인이 등록한 행사)에만 할 수 있음.',
+        '결과(승인·반려)가 나오면 ☰ 옆에 빨간 숫자가 뜸. ☰ → 내 요청에서 확인함.'),
       sec('📊 엑셀',
-        '☰ → 엑셀로 내려받기: 전체 행사를 엑셀로 받습니다.',
-        '☰ → 엑셀로 한꺼번에 등록' + (isM ? '' : ' 요청') + ': 내려받은 파일과 같은 양식입니다. 앞의 11개 열(채널~메모)만 읽고 (자동) 열은 비워도 됩니다.' + (isM ? '' : ' 한 줄이 등록 요청 1건이 됩니다.')),
+        '☰ → 엑셀로 내려받기: 전체 행사를 엑셀로 받음.',
+        '☰ → 엑셀로 한꺼번에 등록' + (isM ? '' : ' 요청') + ': 내려받은 파일과 같은 양식임. 앞의 11개 열(채널~메모)만 읽고 (자동) 열은 비워도 됨.' + (isM ? '' : ' 한 줄이 등록 요청 1건이 됨.')),
       sec('📱 기타',
-        '☰ → 홈 화면에 앱으로 설치하면 아이콘으로 바로 열립니다.',
-        '☰ → 화면 색에서 밝게·어둡게를 고를 수 있습니다.',
-        '이 안내는 ☰ → 사용 안내에서 언제든 다시 볼 수 있습니다.'));
+        '☰ → 홈 화면에 앱으로 설치하면 아이콘으로 바로 열림.',
+        '☰ → 화면 색에서 밝게·어둡게를 고를 수 있음.',
+        '이 안내는 ☰ → 사용 안내에서 언제든 다시 볼 수 있음.'));
     sheet('사용 안내', body);
   }
 
@@ -1170,7 +1170,7 @@
     $('installBtn2').hidden = !can;
   }
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; refreshInstall(); });
-  window.addEventListener('appinstalled', () => { installEvt = null; refreshInstall(); toast('설치했습니다. 홈 화면의 아이콘으로 열어 보세요.'); });
+  window.addEventListener('appinstalled', () => { installEvt = null; refreshInstall(); toast('설치 완료. 홈 화면의 아이콘으로 열어 볼 것.'); });
   async function install() {
     if (installEvt) {
       installEvt.prompt();
@@ -1180,21 +1180,21 @@
     }
     const ios = isIOS(), inApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
     sheet('홈 화면에 설치하기', el('div', {},
-      inApp ? el('div', { class: 'err' }, '카카오톡·네이버 같은 앱 안에서 열린 화면에서는 설치가 안 됩니다. 오른쪽 위 메뉴에서 "다른 브라우저로 열기"(사파리/크롬)를 누른 뒤 다시 해 주세요.') : null,
+      inApp ? el('div', { class: 'err' }, '카카오톡·네이버 같은 앱 안에서 열린 화면에서는 설치가 안 됨. 오른쪽 위 메뉴에서 "다른 브라우저로 열기"(사파리/크롬)를 누른 뒤 다시 해 줄 것.') : null,
       ios ? el('div', {},
-        el('h3', {}, '아이폰은 두 번만 누르면 됩니다'),
+        el('h3', {}, '아이폰은 두 번만 누르면 됨'),
         el('p', {}, '1. 화면 아래쪽 가운데 공유 버튼 (네모에 위쪽 화살표 □↑)'),
         el('p', {}, '2. 목록을 조금 내려서 "홈 화면에 추가" → 오른쪽 위 "추가"'),
-        el('p', { class: 's', style: 'color:var(--muted)' }, '※ 사파리에서만 됩니다. 크롬으로 열었다면 주소를 복사해 사파리에서 열어 주세요.'))
+        el('p', { class: 's', style: 'color:var(--muted)' }, '※ 사파리에서만 됨. 크롬으로 열었다면 주소를 복사해 사파리에서 열기 바람.'))
       : el('div', {},
         el('h3', {}, '안드로이드 (크롬·삼성 인터넷)'),
         el('p', {}, '오른쪽 위 ⋮ (또는 아래쪽 ≡) 메뉴 → "앱 설치" 또는 "홈 화면에 추가"'),
-        el('p', { class: 's', style: 'color:var(--muted)' }, '※ 설치 버튼이 바로 안 뜨면 페이지를 한 번 새로고침한 뒤 다시 눌러 보세요.')),
-      el('p', { class: 's', style: 'color:var(--muted)' }, '설치하면 앱 아이콘이 생기고, 누르면 주소창 없이 전체 화면으로 열립니다. 로그인은 한 번 하면 유지됩니다.')));
+        el('p', { class: 's', style: 'color:var(--muted)' }, '※ 설치 버튼이 바로 안 뜨면 페이지를 한 번 새로고침한 뒤 다시 눌러 볼 것.')),
+      el('p', { class: 's', style: 'color:var(--muted)' }, '설치하면 앱 아이콘이 생기고, 누르면 주소창 없이 전체 화면으로 열림. 로그인은 한 번 하면 유지됨.')));
   }
   $('installBtn').addEventListener('click', install);
   $('installBtn2').addEventListener('click', install);
-  $('installX').addEventListener('click', () => { try { localStorage.setItem('evcal-install-x', '1'); } catch (e) {} $('installBar').hidden = true; toast('나중에 ☰ 메뉴에서 설치할 수 있어요.'); });
+  $('installX').addEventListener('click', () => { try { localStorage.setItem('evcal-install-x', '1'); } catch (e) {} $('installBar').hidden = true; toast('나중에 ☰ 메뉴에서 설치할 수 있음.'); });
   refreshInstall();
 
   // ---------------- boot ----------------

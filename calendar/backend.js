@@ -15,19 +15,19 @@
   function canCreate(user, ev) { return !!user && user.role === 'master'; }
   function validate(ev) {
     const need = { channel_code: '채널', title: '행사명', product_code: '제품', start_date: '시작일', end_date: '종료일', list_price: '정상가', sale_price: '판매단가' };
-    for (const [k, label] of Object.entries(need)) if (ev[k] === '' || ev[k] == null || (typeof ev[k] === 'number' && isNaN(ev[k]))) throw new AppError(label + '을(를) 입력해 주세요.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.start_date) || !/^\d{4}-\d{2}-\d{2}$/.test(ev.end_date)) throw new AppError('날짜 형식이 맞지 않습니다.');
-    if (ev.end_date < ev.start_date) throw new AppError('종료일이 시작일보다 빠릅니다.');
-    if (!(ev.list_price > 0)) throw new AppError('정상가는 0보다 커야 합니다.');
-    if (!(ev.sale_price >= 0)) throw new AppError('판매단가를 확인해 주세요.');
-    if (ev.expected_qty != null && !(ev.expected_qty >= 0)) throw new AppError('예상수량을 확인해 주세요.');
-    if (!(Number.isInteger(ev.pack_qty) && ev.pack_qty > 0)) throw new AppError('단위당 입수량을 1 이상의 정수로 적어 주세요.');
+    for (const [k, label] of Object.entries(need)) if (ev[k] === '' || ev[k] == null || (typeof ev[k] === 'number' && isNaN(ev[k]))) throw new AppError(label + '을(를) 입력 바람.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.start_date) || !/^\d{4}-\d{2}-\d{2}$/.test(ev.end_date)) throw new AppError('날짜 형식이 맞지 않음.');
+    if (ev.end_date < ev.start_date) throw new AppError('종료일이 시작일보다 빠름.');
+    if (!(ev.list_price > 0)) throw new AppError('정상가는 0보다 커야 함.');
+    if (!(ev.sale_price >= 0)) throw new AppError('판매단가를 확인 바람.');
+    if (ev.expected_qty != null && !(ev.expected_qty >= 0)) throw new AppError('예상수량을 확인 바람.');
+    if (!(Number.isInteger(ev.pack_qty) && ev.pack_qty > 0)) throw new AppError('단위당 입수량을 1 이상의 정수로 입력 바람.');
   }
   // temporary password a master hands out: no look-alike characters, easy to read out
   const tempPassword = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (const x of crypto.getRandomValues(new Uint8Array(8))) s += a[x % a.length]; return s; };
   function checkNewPw(cur, next) {
-    if (!next || next.length < 6) throw new AppError('새 비밀번호는 6자 이상으로 정해 주세요.');
-    if (cur === next) throw new AppError('지금 비밀번호와 다른 비밀번호로 정해 주세요.');
+    if (!next || next.length < 6) throw new AppError('새 비밀번호는 6자 이상으로 결정 바람.');
+    if (cur === next) throw new AppError('지금 비밀번호와 다른 비밀번호로 결정 바람.');
   }
   const randomCode = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(8)); for (const x of r) s += a[x % a.length]; return s.slice(0, 4) + '-' + s.slice(4); };
 
@@ -45,10 +45,10 @@
       try { localStorage.setItem(this.SKEY, JSON.stringify(this.sess)); } catch (e) {}
     }
     async _token() {
-      if (!this.sess) throw new AppError('다시 로그인해 주세요.', 401);
+      if (!this.sess) throw new AppError('다시 로그인 바람.', 401);
       if (Date.now() > this.sess.expires_at - 60000) {
         try { this._save(await this._auth('token?grant_type=refresh_token', { refresh_token: this.sess.refresh_token })); }
-        catch (e) { this.sess = null; try { localStorage.removeItem(this.SKEY); } catch (x) {} throw new AppError('로그인이 만료되었습니다. 다시 로그인해 주세요.', 401); }
+        catch (e) { this.sess = null; try { localStorage.removeItem(this.SKEY); } catch (x) {} throw new AppError('로그인이 만료되었음. 다시 로그인 바람.', 401); }
       }
       return this.sess.access_token;
     }
@@ -63,7 +63,7 @@
       const j = await r.json().catch(() => null);
       if (!r.ok) {
         const m = (j && (j.message || j.hint)) || '';
-        if (/row-level security|permission denied/i.test(m)) throw new AppError('수정은 마스터만 직접 할 수 있습니다. 담당자는 행사를 누르고 [수정 요청]을 보내 주세요.', 403);
+        if (/row-level security|permission denied/i.test(m)) throw new AppError('수정은 마스터만 직접 할 수 있음. 담당자는 행사를 누르고 [수정 요청]을 전송 바람.', 403);
         throw new AppError(m || ('서버 오류 ' + r.status), r.status);
       }
       return j;
@@ -76,8 +76,8 @@
     async _loadMe() {
       const rows = await this._rest('profiles?select=*&id=eq.' + this.sess.uid);
       const p = rows && rows[0];
-      if (!p) throw new AppError('가입 코드 등록이 끝나지 않은 계정입니다.', 'noprofile');
-      if (!p.active) throw new AppError('사용이 중지된 계정입니다. 마스터에게 문의해 주세요.', 'inactive');
+      if (!p) throw new AppError('가입 코드 등록이 끝나지 않은 계정임.', 'noprofile');
+      if (!p.active) throw new AppError('사용이 중지된 계정임. 마스터에게 문의 바람.', 'inactive');
       this.user = { id: p.id, login: p.login, name: p.display_name, role: p.role, channels: p.channels || [], mustChange: !!p.must_change_pw };
       return this.user;
     }
@@ -86,9 +86,9 @@
       checkNewPw(cur, next);
       let email = this.sess && this.sess.email;
       if (!email) { const t = await this._token(); const r = await fetch(this.url + '/auth/v1/user', { headers: { apikey: this.key, Authorization: 'Bearer ' + t } }); email = r.ok ? (await r.json()).email : (this.user.login || '').toLowerCase() + EMAIL_DOMAIN; }
-      this._save(await this._auth('token?grant_type=password', { email, password: cur }).catch(e => { throw new AppError(e.code === 400 ? '지금 비밀번호가 맞지 않습니다.' : e.message); }));
+      this._save(await this._auth('token?grant_type=password', { email, password: cur }).catch(e => { throw new AppError(e.code === 400 ? '지금 비밀번호가 맞지 않음.' : e.message); }));
       const r = await fetch(this.url + '/auth/v1/user', { method: 'PUT', headers: { apikey: this.key, Authorization: 'Bearer ' + this.sess.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: next }) });
-      if (!r.ok) { const j = await r.json().catch(() => ({})), m = j.msg || j.message || j.error_description || ''; throw new AppError(/different/i.test(m) ? '지금 비밀번호와 다른 비밀번호로 정해 주세요.' : /weak|length|short/i.test(m) ? '비밀번호가 너무 쉽습니다. 6자 이상으로 다시 정해 주세요.' : ('비밀번호를 바꾸지 못했습니다. ' + m)); }
+      if (!r.ok) { const j = await r.json().catch(() => ({})), m = j.msg || j.message || j.error_description || ''; throw new AppError(/different/i.test(m) ? '지금 비밀번호와 다른 비밀번호로 결정 바람.' : /weak|length|short/i.test(m) ? '비밀번호가 너무 쉽음. 6자 이상으로 다시 결정 바람.' : ('비밀번호를 바꾸지 못했음. ' + m)); }
       // the password is already changed here; a server without migrate-password.sql has no flag to clear
       try { await this._rest('rpc/password_changed', { method: 'POST', body: {} }); } catch (e) { if (this.user.mustChange) throw e; }
       this.user.mustChange = false;
@@ -97,11 +97,11 @@
     async resetPassword(userId) {
       const temp = tempPassword();
       try { await this._rest('rpc/admin_reset_password', { method: 'POST', body: { p_user: userId, p_temp: temp } }); }
-      catch (e) { if (e.code === 404 || /admin_reset_password/.test(e.message)) throw new AppError('서버 설정이 아직 안 됐습니다 (migrate-password.sql 실행 필요).'); throw e; }
+      catch (e) { if (e.code === 404 || /admin_reset_password/.test(e.message)) throw new AppError('서버 설정이 아직 안 됐음 (migrate-password.sql 실행 필요).'); throw e; }
       return temp;
     }
     async login(login, pw) {
-      this._save(await this._auth('token?grant_type=password', { email: login.trim().toLowerCase() + EMAIL_DOMAIN, password: pw }).catch(e => { throw new AppError(e.code === 400 ? '아이디 또는 비밀번호가 맞지 않습니다.' : e.message); }));
+      this._save(await this._auth('token?grant_type=password', { email: login.trim().toLowerCase() + EMAIL_DOMAIN, password: pw }).catch(e => { throw new AppError(e.code === 400 ? '아이디 또는 비밀번호가 맞지 않음.' : e.message); }));
       return this._loadMe();
     }
     async signup(code, login, name, pw) {
@@ -109,11 +109,11 @@
       let j;
       try { j = await this._auth('signup', { email, password: pw }); }
       catch (e) {
-        if (/already|registered|exists/i.test(e.message)) j = await this._auth('token?grant_type=password', { email, password: pw }).catch(() => { throw new AppError('이미 있는 아이디입니다. 다른 아이디를 써 주세요.'); });
-        else if (/password/i.test(e.message)) throw new AppError('비밀번호는 6자 이상으로 정해 주세요.');
+        if (/already|registered|exists/i.test(e.message)) j = await this._auth('token?grant_type=password', { email, password: pw }).catch(() => { throw new AppError('이미 있는 아이디임. 다른 아이디를 입력 바람.'); });
+        else if (/password/i.test(e.message)) throw new AppError('비밀번호는 6자 이상으로 결정 바람.');
         else throw e;
       }
-      if (!j.access_token) throw new AppError('가입 설정을 확인해야 합니다 (이메일 확인 끄기). 마스터에게 알려 주세요.');
+      if (!j.access_token) throw new AppError('가입 설정을 확인해야 함 (이메일 확인 끄기). 마스터에게 회신 바람.');
       this._save(j);
       await this._rest('rpc/redeem_invite', { method: 'POST', body: { p_code: code, p_login: login, p_name: name } });
       return this._loadMe();
@@ -133,11 +133,11 @@
       const body = { channel_code: ev.channel_code, title: ev.title.trim(), product_code: ev.product_code, start_date: ev.start_date, end_date: ev.end_date,
         list_price: ev.list_price, sale_price: ev.sale_price, pack_qty: ev.pack_qty ?? null, expected_qty: ev.expected_qty ?? null, memo: ev.memo || null, channel_detail: (ev.channel_detail || '').trim() || null };
       const r = ev.id ? await this._rest('events?id=eq.' + ev.id, { method: 'PATCH', body }) : await this._rest('events', { method: 'POST', body });
-      if (!r || !r.length) throw new AppError('수정은 마스터만 직접 할 수 있습니다. 담당자는 행사를 누르고 [수정 요청]을 보내 주세요.', 403);
+      if (!r || !r.length) throw new AppError('수정은 마스터만 직접 할 수 있음. 담당자는 행사를 누르고 [수정 요청]을 전송 바람.', 403);
       return r[0];
     }
     async importEvents(list) { for (const e of list) validate(e); return this._rest('events', { method: 'POST', body: list }); }
-    async deleteEvent(id) { const r = await this._rest('events?id=eq.' + id, { method: 'DELETE' }); if (!r || !r.length) throw new AppError('삭제는 마스터만 직접 할 수 있습니다. 담당자는 행사를 누르고 [삭제 요청]을 보내 주세요.', 403); }
+    async deleteEvent(id) { const r = await this._rest('events?id=eq.' + id, { method: 'DELETE' }); if (!r || !r.length) throw new AppError('삭제는 마스터만 직접 할 수 있음. 담당자는 행사를 누르고 [삭제 요청]을 전송 바람.', 403); }
     listProducts() { return this._rest('products?select=*&order=code.asc'); }
     listAliases() { return this._rest('product_alias?select=alias,code').catch(() => []); } // table missing -> no substitution
     listChannels() { return this._rest('channels?select=*&order=sort_no.asc,code.asc'); }
@@ -204,44 +204,44 @@
     async restore() { let id = null; try { id = sessionStorage.getItem(this.K + '-me'); } catch (e) {} const u = this.db.users.find(x => x.id === id && x.active); return u ? this._me(u) : null; }
     async login(login, pw) {
       const u = this.db.users.find(x => x.login === login.trim().toLowerCase());
-      if (!u || u.pw !== pw) throw new AppError('아이디 또는 비밀번호가 맞지 않습니다.');
-      if (!u.active) throw new AppError('사용이 중지된 계정입니다. 마스터에게 문의해 주세요.');
+      if (!u || u.pw !== pw) throw new AppError('아이디 또는 비밀번호가 맞지 않음.');
+      if (!u.active) throw new AppError('사용이 중지된 계정임. 마스터에게 문의 바람.');
       return this._me(u);
     }
     async signup(code, login, name, pw) {
       const inv = this.db.invites.find(i => i.code === code.trim().toUpperCase());
-      if (!inv || inv.revoked || inv.used_by) throw new AppError('사용할 수 없는 가입 코드입니다.');
-      if (pw.length < 6) throw new AppError('비밀번호는 6자 이상으로 정해 주세요.');
-      if (this.db.users.some(u => u.login === login.trim().toLowerCase())) throw new AppError('이미 있는 아이디입니다. 다른 아이디를 써 주세요.');
+      if (!inv || inv.revoked || inv.used_by) throw new AppError('사용할 수 없는 가입 코드임.');
+      if (pw.length < 6) throw new AppError('비밀번호는 6자 이상으로 결정 바람.');
+      if (this.db.users.some(u => u.login === login.trim().toLowerCase())) throw new AppError('이미 있는 아이디임. 다른 아이디를 입력 바람.');
       const u = { id: 'u-' + Date.now(), login: login.trim().toLowerCase(), display_name: name.trim(), role: inv.role, channels: inv.channels || [], active: true, pw, created_at: new Date().toISOString() };
       this.db.users.push(u); inv.used_by = u.id; inv.used_at = new Date().toISOString(); this._persist();
       return this._me(u);
     }
     logout() { this.user = null; try { sessionStorage.removeItem(this.K + '-me'); } catch (e) {} }
-    _guard() { if (!this.user) throw new AppError('다시 로그인해 주세요.', 401); }
+    _guard() { if (!this.user) throw new AppError('다시 로그인 바람.', 401); }
     async listEvents(from, to) { this._guard(); return this.db.events.filter(e => e.start_date <= to && e.end_date >= from).sort((a, b) => a.start_date.localeCompare(b.start_date) || a.channel.localeCompare(b.channel)).map(e => ({ ...e, discount_rate: discount(e.list_price, e.sale_price) })); }
     async listAllEvents() { return this.listEvents('0000-01-01', '9999-12-31'); }
     _log(action, oldRow, newRow) { this.db.log.unshift({ id: Date.now() + Math.random(), event_id: (newRow || oldRow).id, action, actor: this.user.id, at: new Date().toISOString(), old_row: oldRow, new_row: newRow }); this.db.log = this.db.log.slice(0, 500); }
     async saveEvent(ev) {
       this._guard(); validate(ev);
-      const p = this.db.products.find(x => x.code === ev.product_code); if (!p) throw new AppError('등록되지 않은 제품 코드입니다: ' + ev.product_code);
-      const c = this.db.channels.find(x => x.code === ev.channel_code); if (!c) throw new AppError('등록되지 않은 채널 코드입니다: ' + ev.channel_code);
+      const p = this.db.products.find(x => x.code === ev.product_code); if (!p) throw new AppError('등록되지 않은 제품 코드임: ' + ev.product_code);
+      const c = this.db.channels.find(x => x.code === ev.channel_code); if (!c) throw new AppError('등록되지 않은 채널 코드임: ' + ev.channel_code);
       const base = { channel_code: c.code, channel: c.name, title: ev.title.trim(), product_code: p.code, product_name: p.name, cat_l: p.cat_l || '', cat_s: p.cat_s || '', start_date: ev.start_date, end_date: ev.end_date,
         list_price: ev.list_price, sale_price: ev.sale_price, pack_qty: ev.pack_qty ?? null, expected_qty: ev.expected_qty ?? null, memo: ev.memo || '', channel_detail: (ev.channel_detail || '').trim(), updated_by: this.user.id, updated_at: new Date().toISOString() };
-      if (isEtc(c.name) && !base.channel_detail) throw new AppError('"기타" 채널은 세부 채널명을 적어 주세요.');
+      if (isEtc(c.name) && !base.channel_detail) throw new AppError('"기타" 채널은 세부 채널명을 입력 바람.');
       if (ev.id) {
-        const cur = this.db.events.find(x => x.id === ev.id); if (!cur) throw new AppError('일정을 찾지 못했습니다.');
-        if (!canEdit(this.user, cur) || !canEdit(this.user, { ...cur, ...base })) throw new AppError('수정은 마스터만 직접 할 수 있습니다. 담당자는 행사를 누르고 [수정 요청]을 보내 주세요.', 403);
+        const cur = this.db.events.find(x => x.id === ev.id); if (!cur) throw new AppError('일정을 찾지 못했음.');
+        if (!canEdit(this.user, cur) || !canEdit(this.user, { ...cur, ...base })) throw new AppError('수정은 마스터만 직접 할 수 있음. 담당자는 행사를 누르고 [수정 요청]을 전송 바람.', 403);
         const old = { ...cur }; Object.assign(cur, base); this._log('update', old, { ...cur }); this._persist(); return cur;
       }
-      if (!canCreate(this.user, base)) throw new AppError('행사 등록은 마스터만 직접 할 수 있습니다. 담당자는 등록 요청을 보내 주세요.', 403);
+      if (!canCreate(this.user, base)) throw new AppError('행사 등록은 마스터만 직접 할 수 있음. 담당자는 등록 요청을 전송 바람.', 403);
       const row = { id: ++this.db.seq, ...base, created_by: ev._owner || this.user.id, created_at: new Date().toISOString() };
       this.db.events.push(row); this._log('insert', null, row); this._persist(); return row;
     }
     async importEvents(list) { const out = []; for (const e of list) out.push(await this.saveEvent(e)); return out; }
     async deleteEvent(id) {
       this._guard(); const cur = this.db.events.find(x => x.id === id); if (!cur) return;
-      if (!canEdit(this.user, cur)) throw new AppError('삭제는 마스터만 직접 할 수 있습니다. 담당자는 행사를 누르고 [삭제 요청]을 보내 주세요.', 403);
+      if (!canEdit(this.user, cur)) throw new AppError('삭제는 마스터만 직접 할 수 있음. 담당자는 행사를 누르고 [삭제 요청]을 전송 바람.', 403);
       this.db.events = this.db.events.filter(x => x.id !== id); this._log('delete', cur, null); this._persist();
     }
     async listProducts() { this._guard(); return [...this.db.products].sort((a, b) => a.code.localeCompare(b.code)); }
@@ -249,17 +249,17 @@
     async listChannels() { this._guard(); return [...this.db.channels].sort((a, b) => (a.sort_no || 0) - (b.sort_no || 0)); }
     async upsertChannels(rows) { this._master(); for (const r of rows) { const i = this.db.channels.findIndex(p => p.code === r.code); if (i >= 0) this.db.channels[i] = { ...this.db.channels[i], ...r }; else this.db.channels.push({ active: true, ...r }); } this._persist(); return rows; }
     async upsertProducts(rows) { this._master(); for (const r of rows) { const i = this.db.products.findIndex(p => p.code === r.code); if (i >= 0) this.db.products[i] = { ...this.db.products[i], ...r }; else this.db.products.push({ active: true, ...r }); } this._persist(); return rows; }
-    _master() { this._guard(); if (this.user.role !== 'master') throw new AppError('마스터만 할 수 있습니다.', 403); }
+    _master() { this._guard(); if (this.user.role !== 'master') throw new AppError('마스터만 할 수 있음.', 403); }
     async listUsers() { this._guard(); return this.db.users.map(({ pw, ...u }) => u); }
     async changePassword(cur, next) {
       this._guard(); checkNewPw(cur, next);
       const u = this.db.users.find(x => x.id === this.user.id);
-      if (u.pw !== cur) throw new AppError('지금 비밀번호가 맞지 않습니다.');
+      if (u.pw !== cur) throw new AppError('지금 비밀번호가 맞지 않음.');
       u.pw = next; u.must_change_pw = false; this.user.mustChange = false; this._persist();
     }
     async resetPassword(userId) {
-      this._master(); if (userId === this.user.id) throw new AppError('본인 비밀번호는 ☰ → 비밀번호 변경에서 바꿔 주세요.');
-      const u = this.db.users.find(x => x.id === userId); if (!u) throw new AppError('사용자를 찾지 못했습니다.');
+      this._master(); if (userId === this.user.id) throw new AppError('본인 비밀번호는 ☰ → 비밀번호 변경에서 변경 바람.');
+      const u = this.db.users.find(x => x.id === userId); if (!u) throw new AppError('사용자를 찾지 못했음.');
       const temp = tempPassword(); u.pw = temp; u.must_change_pw = true; this._persist(); return temp;
     }
     async setUser(id, patch) { this._master(); const u = this.db.users.find(x => x.id === id); Object.assign(u, patch); this._persist(); }
@@ -286,11 +286,11 @@
     }
     async decideRequest(id, approve, comment) {
       this._master(); const r = (this.db.requests || []).find(x => x.id === id);
-      if (!r || r.status !== 'pending') throw new AppError('이미 처리된 요청입니다.');
+      if (!r || r.status !== 'pending') throw new AppError('이미 처리된 요청임.');
       if (approve && r.kind === 'create') {
         const row = await this.saveEvent({ ...r.changes, _owner: r.requested_by }); this.db.log[0].note = `요청 #${r.id} 승인`; r.event_id = row.id;
       } else if (approve) {
-        const ev = this.db.events.find(x => x.id === r.event_id); if (!ev) throw new AppError('일정이 이미 삭제되어 반영할 수 없습니다. 반려해 주세요.');
+        const ev = this.db.events.find(x => x.id === r.event_id); if (!ev) throw new AppError('일정이 이미 삭제되어 반영할 수 없음. 반려 바람.');
         if (r.kind === 'delete') { this.db.events = this.db.events.filter(x => x.id !== ev.id); this._log('delete', ev, null); this.db.log[0].note = `요청 #${r.id} 승인`; }
         else { await this.saveEvent({ ...ev, ...r.changes }); this.db.log[0].note = `요청 #${r.id} 승인`; }
       }
@@ -307,21 +307,21 @@
   // managers: new-event requests any time; change/delete requests on events in their assigned channels, or events they registered
   const canRequest = (user, ev) => !!user && user.role === 'manager' && (!ev || ev.created_by === user.id || (user.channels || []).includes(ev.channel_code));
   function checkRequest(user, ev, req) {
-    if (!user || user.role !== 'manager') throw new AppError('요청은 담당자만 보낼 수 있습니다. 마스터는 직접 등록·수정하면 됩니다.', 403);
+    if (!user || user.role !== 'manager') throw new AppError('요청은 담당자만 보낼 수 있음. 마스터는 직접 등록·수정하면 됨.', 403);
     if (req.kind === 'create') {
       validate(req.changes || {});
       const mine = user.channels || [];
-      if (mine.length && !mine.includes(req.changes.channel_code)) throw new AppError('본인 담당 채널만 등록 요청할 수 있습니다: ' + mine.join(', '));
+      if (mine.length && !mine.includes(req.changes.channel_code)) throw new AppError('본인 담당 채널만 등록 요청할 수 있음: ' + mine.join(', '));
       return;
     }
-    if (!ev) throw new AppError('일정을 찾지 못했습니다.');
-    if (!canRequest(user, ev)) throw new AppError('수정·삭제 요청은 본인 담당 채널의 행사(또는 본인이 등록한 행사)에만 할 수 있습니다.', 403);
-    if (!req.reason || !req.reason.trim()) throw new AppError('요청 사유를 적어 주세요.');
+    if (!ev) throw new AppError('일정을 찾지 못했음.');
+    if (!canRequest(user, ev)) throw new AppError('수정·삭제 요청은 본인 담당 채널의 행사(또는 본인이 등록한 행사)에만 할 수 있음.', 403);
+    if (!req.reason || !req.reason.trim()) throw new AppError('요청 사유를 입력 바람.');
     if (req.kind === 'update') {
       const keys = Object.keys(req.changes || {}).filter(k => REQ_FIELDS.includes(k));
-      if (!keys.length) throw new AppError('바뀐 내용이 없습니다. 고칠 값을 바꿔 주세요.');
+      if (!keys.length) throw new AppError('바뀐 내용이 없음. 고칠 값을 변경 바람.');
       validate({ ...ev, ...req.changes });
-    } else if (req.kind !== 'delete') throw new AppError('요청 종류가 맞지 않습니다.');
+    } else if (req.kind !== 'delete') throw new AppError('요청 종류가 맞지 않음.');
   }
   // Supabase versions (table edit_requests + decide_request RPC, see setup.sql)
   Object.assign(SupabaseBackend.prototype, {
