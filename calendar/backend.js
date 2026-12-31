@@ -230,7 +230,7 @@
         list_price: ev.list_price, sale_price: ev.sale_price, pack_qty: ev.pack_qty ?? null, expected_qty: ev.expected_qty ?? null, memo: ev.memo || '', channel_detail: (ev.channel_detail || '').trim(), updated_by: this.user.id, updated_at: new Date().toISOString() };
       if (isEtc(c.name) && !base.channel_detail) throw new AppError('"기타" 채널은 세부 채널명을 입력 바람.');
       if (ev.id) {
-        const cur = this.db.events.find(x => x.id === ev.id); if (!cur) throw new AppError('일정을 찾지 못했음.');
+        const cur = this.db.events.find(x => x.id === ev.id); if (!cur) throw new AppError('일정 미확인.');
         if (!canEdit(this.user, cur) || !canEdit(this.user, { ...cur, ...base })) throw new AppError('수정은 마스터만 직접 할 수 있음. 담당자는 행사를 누르고 [수정 요청]을 전송 바람.', 403);
         const old = { ...cur }; Object.assign(cur, base); this._log('update', old, { ...cur }); this._persist(); return cur;
       }
@@ -259,7 +259,7 @@
     }
     async resetPassword(userId) {
       this._master(); if (userId === this.user.id) throw new AppError('본인 비밀번호는 ☰ → 비밀번호 변경에서 변경 바람.');
-      const u = this.db.users.find(x => x.id === userId); if (!u) throw new AppError('사용자를 찾지 못했음.');
+      const u = this.db.users.find(x => x.id === userId); if (!u) throw new AppError('사용자 미확인.');
       const temp = tempPassword(); u.pw = temp; u.must_change_pw = true; this._persist(); return temp;
     }
     async setUser(id, patch) { this._master(); const u = this.db.users.find(x => x.id === id); Object.assign(u, patch); this._persist(); }
@@ -290,7 +290,7 @@
       if (approve && r.kind === 'create') {
         const row = await this.saveEvent({ ...r.changes, _owner: r.requested_by }); this.db.log[0].note = `요청 #${r.id} 승인`; r.event_id = row.id;
       } else if (approve) {
-        const ev = this.db.events.find(x => x.id === r.event_id); if (!ev) throw new AppError('일정이 이미 삭제되어 반영할 수 없음. 반려 바람.');
+        const ev = this.db.events.find(x => x.id === r.event_id); if (!ev) throw new AppError('일정이 이미 삭제되어 반영 불가. 반려 바람.');
         if (r.kind === 'delete') { this.db.events = this.db.events.filter(x => x.id !== ev.id); this._log('delete', ev, null); this.db.log[0].note = `요청 #${r.id} 승인`; }
         else { await this.saveEvent({ ...ev, ...r.changes }); this.db.log[0].note = `요청 #${r.id} 승인`; }
       }
@@ -311,10 +311,10 @@
     if (req.kind === 'create') {
       validate(req.changes || {});
       const mine = user.channels || [];
-      if (mine.length && !mine.includes(req.changes.channel_code)) throw new AppError('본인 담당 채널만 등록 요청할 수 있음: ' + mine.join(', '));
+      if (mine.length && !mine.includes(req.changes.channel_code)) throw new AppError('본인 담당 채널만 등록 요청 가능: ' + mine.join(', '));
       return;
     }
-    if (!ev) throw new AppError('일정을 찾지 못했음.');
+    if (!ev) throw new AppError('일정 미확인.');
     if (!canRequest(user, ev)) throw new AppError('수정·삭제 요청은 본인 담당 채널의 행사(또는 본인이 등록한 행사)에만 할 수 있음.', 403);
     if (!req.reason || !req.reason.trim()) throw new AppError('요청 사유를 입력 바람.');
     if (req.kind === 'update') {

@@ -861,7 +861,7 @@ body.nav.sx #side:not([hidden]) { display: none; } body.nav.sx .app { grid-templ
 .sd-fold[hidden], .sd-i[hidden] { display: none; }
 .sd-ar { display: inline-block; width: 10px; font-size: 9px; opacity: .6; }
 .sd-paren { font-size: 10.5px; font-weight: 400; opacity: .7; white-space: nowrap; }
-/* 12/8 정리실 카드: 제목 한 줄, 누르면 세부 */
+/* 12/8 정리실 카드: 제목 한 줄, 클릭 시 세부 */
 .lib-cc { padding: 8px 12px; margin: 4px 0; }
 .lib-ch { cursor: pointer; font-size: 14px; }
 .lib-cd { margin-top: 6px; padding-left: 14px; }
@@ -993,7 +993,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
     </div>
     <progress id="prog" max="1" value="0" hidden></progress>
     <div class="bar">
-      <span class="grow" id="draftInfo">표를 붙여넣거나 파일을 고르면 올릴 수 있음.</span>
+      <span class="grow" id="draftInfo">표를 붙여넣거나 파일 선택 시 올릴 수 있음.</span>
       <input id="upIn" type="file" multiple hidden>
       <button class="btn" id="clearBtn" type="button" hidden>지우기</button>
       <button class="btn" id="upPick" type="button">파일 선택</button>
@@ -1150,7 +1150,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
     <div class="tw" id="rtSim"></div>
     <h3 class="pr-sec">고정비 풀 <small class="muted">장려금·판관비 분배 = 월 고정액을 풀 안 매입 비중으로 나눔</small></h3>
     <div class="tw" id="rtPools"></div>
-    <p class="muted" style="font-size:13px">기준 = 기준월 채널 EDI 납품 로우 (26.1~10월, 점포·EDI → 채널 연결) · 장려금·판관비 분배 = 그 달 실 분배 금액 · 물류비·代수수료 = 26년 거래조건 비용율. 총매출 = 수량 × 출고가, DC = 총매출 − 매입. <b>장려금 분배·판관비 분배는 월 고정액이라 합계가 변하지 않음</b> — 고른 범위의 수량이 늘면 풀 안 매입 비중이 커져 그 범위의 배분액은 늘지만 개당 고정비는 줄고, 같은 풀의 다른 SKU 배분액은 줄어듦 (「같은 고정비 풀」·「채널 전체」 열에서 확인). 물류비(직납)·代수수료(도매위탁)·판관비 SKU는 매입에, 원가·운송비는 수량에 비례함. 판매가(ASP)는 셀아웃이 없어 납품가 ÷ (1 − 정상 매익률) × 과세로 역산했음.</p>
+    <p class="muted" style="font-size:13px">기준 = 기준월 채널 EDI 납품 로우 (26.1~10월, 점포·EDI → 채널 연결) · 장려금·판관비 분배 = 해당 월 실 분배 금액 · 물류비·代수수료 = 26년 거래조건 비용율. 총매출 = 수량 × 출고가, DC = 총매출 − 매입. <b>장려금 분배·판관비 분배는 월 고정액이라 합계가 변하지 않음</b> — 고른 범위의 수량이 늘면 풀 안 매입 비중이 커져 그 범위의 배분액은 늘지만 개당 고정비는 줄고, 같은 풀의 다른 SKU 배분액은 줄어듦 (「같은 고정비 풀」·「채널 전체」 열에서 확인). 물류비(직납)·代수수료(도매위탁)·판관비 SKU는 매입에, 원가·운송비는 수량에 비례함. 판매가(ASP)는 셀아웃이 없어 납품가 ÷ (1 − 정상 매익률) × 과세로 역산했음.</p>
   </section>
 </div>
 
@@ -1165,7 +1165,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   <div class="shh"><h2 id="trkXTitle">엑셀로 내려받기 · 전체 기록</h2><button type="button" class="btn small" id="trkXClose">닫기</button></div>
   <p class="muted">고른 기간의 모든 제품·채널 기록을 시트 하나로 받음. 유사 상품·감시 기록은 「기준/유사/감시」 칸으로 구분되고, 그 설명은 시트 맨 위에 적혀 있음.</p>
   <div class="shf"><label class="field">시작일<input type="date" id="trkX0"></label><label class="field">종료일<input type="date" id="trkX1"></label></div>
-  <div class="bar" style="margin-top:8px;gap:6px"><button type="button" class="btn small" data-xr="all">전체 기간</button><button type="button" class="btn small" data-xr="7">최근 7일</button><button type="button" class="btn small" data-xr="30">최근 30일</button><button type="button" class="btn small" data-xr="m">이번 달</button></div>
+  <div class="bar" style="margin-top:8px;gap:6px"><button type="button" class="btn small" data-xr="all">전체 기간</button><button type="button" class="btn small" data-xr="7">최근 7일</button><button type="button" class="btn small" data-xr="30">최근 30일</button><button type="button" class="btn small" data-xr="m">당월</button></div>
   <div class="bar" style="margin-top:8px"><span class="grow muted" id="trkXInfo"></span><button type="button" class="btn primary" id="trkXGo">받기</button></div>
 </dialog>
 
@@ -1182,7 +1182,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
     <p class="muted">비밀번호로 암호화해서 msg-85.github.io에 올림. 링크를 열고 비밀번호를 쳐야 보임. 비밀번호는 저장되지 않으니 직접 기억해 둘 것 (10자 이상, 영문+숫자).</p>
     <div class="shm">
       <label><input type="radio" name="shMode" id="shModeFixed" checked> <b>② 화면 고정</b> <span class="muted">— 지금 화면의 결과만. 받는 사람은 펼치기·정렬만 할 수 있음.</span></label>
-      <label><input type="radio" name="shMode" id="shModeLive"> <b>③ 조작 가능 (원본 포함)</b> <span class="muted" id="shLiveNote">— 분석표와 똑같이 열려 필터·기간·기준을 바꿀 수 있음. ⚠️ 비밀번호를 아는 사람은 이 분석표의 <b>원본 데이터 전체</b>를 볼 수 있음.</span></label>
+      <label><input type="radio" name="shMode" id="shModeLive"> <b>③ 조작 가능 (원본 포함)</b> <span class="muted" id="shLiveNote">— 분석표와 똑같이 열려 필터·기간·기준을 바꿀 수 있음. ⚠️ 비밀번호를 아는 사람은 이 분석표의 <b>원본 데이터 전체</b> 조회 가능.</span></label>
       <div id="shAutoBox" hidden style="margin-left:24px;display:flex;flex-direction:column;gap:2px">
         <label><input type="radio" name="shAutoMode" id="shFixedNow" checked> ③-1 <b>지금까지 고정</b> <span class="muted">— 만든 시점까지의 기록만</span></label>
         <label><input type="radio" name="shAutoMode" id="shAuto"> ③-2 <b>매일 자동 갱신</b> <span class="muted">— 같은 링크가 수집할 때마다 최신 기록으로 바뀜 (GitHub 설정에 SITE_TOKEN 등록 필요)</span></label>
@@ -1260,7 +1260,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   function explain(e) {
     if (e.status === 401) return '열쇠가 맞지 않거나 기간이 끝났음. 연결을 끊고 새 열쇠로 다시 연결 바람.';
     if (e.status === 403) return '이 열쇠에 쓰기 권한이 없음. Contents가 Read and write인지 확인 바람.';
-    if (e.status === 404) return '저장소를 찾지 못했음. 열쇠를 만들 때 price-data를 선택했는지 확인 바람.';
+    if (e.status === 404) return '저장소 미확인. 열쇠를 만들 때 price-data를 선택했는지 확인 바람.';
     if (e instanceof TypeError) return 'GitHub에 연결하지 못했음. 인터넷 연결을 확인하고 다시 시도 바람.';
     return 'GitHub 오류임: ' + (e.status || '') + ' ' + e.message;
   }
@@ -1549,7 +1549,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
     draft = null; files = [];
     $('draftGrid').hidden = true; $('draftGrid').replaceChildren();
     $('drop').hidden = false; $('drop').value = '';
-    $('draftInfo').textContent = '표를 붙여넣거나 파일을 고르면 올릴 수 있음.';
+    $('draftInfo').textContent = '표를 붙여넣거나 파일 선택 시 올릴 수 있음.';
     setSendKind(sendKindV);
   }
 
@@ -1600,7 +1600,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       for (let i = 0; i < list.length; i++) {
         out.push(await sendOne(list[i], i, stamp, (read, n) => {
           $('prog').value = (before + read) / total;
-          $('draftInfo').textContent = `${list[i].name} 올리는 중 · ${mb(before + read)} / ${mb(total)} · 이 창을 닫지 말 것`;
+          $('draftInfo').textContent = `${list[i].name} 업로드 중 · ${mb(before + read)} / ${mb(total)} · 이 창을 닫지 말 것`;
         }));
         before += list[i].size;
       }
@@ -1611,7 +1611,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       const kept = out.reduce((s, f) => s + f.gzipBytes, 0);
       busy = false; $('clearBtn').disabled = false; clearDraft();
       $('title').value = ''; $('note').value = '';
-      $('saved').textContent = `올렸음. ${mb(total)}를 ${mb(kept)}로 압축했음. 번호 ${stamp}를 Claude에게 알려주시면 바로 읽음.`;
+      $('saved').textContent = `업로드 완료. ${mb(total)}를 ${mb(kept)}로 압축했음. 번호 ${stamp}를 Claude에게 알려주시면 바로 읽음.`;
       $('saved').hidden = false;
     } catch (e) {
       busy = false; $('clearBtn').disabled = false; $('sendBtn').disabled = false;
@@ -1666,7 +1666,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
   async function loadList() {
     $('listInfo').textContent = '불러오는 중.'; $('rErr').hidden = true;
     const m0 = mode, ana = mode === 'ana' || mode === 'perf';
-    const none = mode === 'perf' ? '아직 실적표가 없음. 디스코드에 "번호 ○○ 실적표로 만들어줘"라고 전송 바람.' : ana ? '아직 분석표가 없음. 디스코드에 "번호 ○○ 분석표로 분석해줘"라고 전송 바람.' : '아직 답장이 없음.';
+    const none = mode === 'perf' ? '실적표 없음. 디스코드에 "번호 ○○ 실적표로 만들어줘"라고 전송 바람.' : ana ? '분석표 없음. 디스코드에 "번호 ○○ 분석표로 분석해줘"라고 전송 바람.' : '답장 없음.';
     listMode(ana);
     try {
       const items = await (await api(mode === 'perf' ? '/contents/perf' : ana ? '/contents/analysis' : '/contents/outbox')).json();
@@ -1843,7 +1843,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       if (fl.length) await showSource(st, man, 0); else $('sInfo').textContent = '파일이 없음.';
     } catch (e) {
       if (st !== srcState) return;
-      $('sInfo').textContent = e.status === 404 ? `올린 데이터(번호 ${st.stamp})를 찾지 못했음.` : '';
+      $('sInfo').textContent = e.status === 404 ? `올린 데이터(번호 ${st.stamp}) 미확인.` : '';
       if (e.status !== 404) { $('rErr').textContent = explain(e); $('rErr').hidden = false; }
     }
   }
@@ -1885,7 +1885,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
     const body = clean(text), t = parse(body); t.raw = body; st.table = t; st.cut = cut; st.fileName = f.name; st.file = f;
     const shown = drawGrid($('sGrid'), t);
     $('sInfo').textContent = `${f.name} · ${mb(f.size)} · ` + (cut
-      ? `앞부분 ${t.rows.length.toLocaleString()}행만 불러왔음(화면 ${shown}행). 전체는 Claude가 읽음.`
+      ? `앞부분 ${t.rows.length.toLocaleString()}행만 조회 완료(화면 ${shown}행). 전체는 Claude가 읽음.`
       : `${t.rows.length.toLocaleString()}행 × ${t.cols}열` + (shown < t.rows.length ? ` · 화면은 ${shown}행까지, 복사하면 전체가 복사됨` : ''));
     $('sCopy').hidden = false; $('sCopy').textContent = cut ? '불러온 부분 복사' : '표 복사 (엑셀에 붙여넣기용)';
   }
@@ -2018,7 +2018,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
       btn.textContent = '내려받았음';
     } catch (e) {
       btn.textContent = label;
-      $('rErr').textContent = '파일을 받지 못했음. ' + (e.status ? explain(e) : (e.message || '')); $('rErr').hidden = false;
+      $('rErr').textContent = '파일 수신 실패. ' + (e.status ? explain(e) : (e.message || '')); $('rErr').hidden = false;
     }
     btn.disabled = false;
   }
@@ -2163,7 +2163,7 @@ body.nav #side:not([hidden]) { padding: 6px 0; gap: 0; }
         trkReqLoad();
       } catch (e) {
         $('trkInfo').textContent = '';
-        $('trkErr').textContent = e.status === 404 ? '아직 추적 설정이 없음.' : '불러오지 못했음. ' + (e.status ? explain(e) : (e.message || '')); $('trkErr').hidden = false;
+        $('trkErr').textContent = e.status === 404 ? '추적 설정 없음.' : ' 조회 실패. ' + (e.status ? explain(e) : (e.message || '')); $('trkErr').hidden = false;
       } finally { TRK.loading = null; }
     })();
     return TRK.loading;
@@ -2266,7 +2266,7 @@ html, body { height: auto; }
 <div class="share">
 <header><h1>${esc(title)}</h1><p>공유용 · ${esc(made)} 기준으로 고정된 화면임 · ${esc($('trkInfo').textContent)}</p></header>
 <div class="trk-tables">${tb.innerHTML}</div>
-<p class="muted" style="font-size:13px;margin:0">${esc($('trkNote').textContent.replace(/ 칸에 마우스를 올리면[^.]*\./, ''))}</p>
+<p class="muted" style="font-size:13px;margin:0">${esc($('trkNote').textContent.replace(/ 칸에 마우스 업로드 시[^.]*\./, ''))}</p>
 <div style="max-width:900px">${ch.innerHTML}</div>
 </div>
 </body>
@@ -2335,7 +2335,7 @@ html, body { height: auto; }
       const out = (await reqList(L.req)).filter(x => x.q.share === L.id);
       const wait = out.filter(x => !x.a).length;
       $('trkReqSum').innerHTML = '<b>요청하기</b>' + (out.length ? ' · 보낸 요청 ' + out.length + '건' + (wait ? ' · 답 대기 ' + wait + '건' : '') : '') + ' <span class="muted">(눌러서 펼치기)</span>';
-      $('trkReqList').innerHTML = out.length ? out.map(({ n, q, a }) => '<div class="qa"><div class="muted">' + reqWhen(n) + (q.who ? ' · ' + esc(q.who) : '') + '</div><div class="q">' + esc(q.text || '') + '</div>' + (a ? ansHtml(a) : '<div class="a muted">확인 중</div>') + '</div>').join('') : '<p class="muted">아직 이 링크에서 보낸 요청이 없음.</p>';
+      $('trkReqList').innerHTML = out.length ? out.map(({ n, q, a }) => '<div class="qa"><div class="muted">' + reqWhen(n) + (q.who ? ' · ' + esc(q.who) : '') + '</div><div class="q">' + esc(q.text || '') + '</div>' + (a ? ansHtml(a) : '<div class="a muted">확인 중</div>') + '</div>').join('') : '<p class="muted">이 링크에서 보낸 요청 없음.</p>';
     } catch (e) { $('trkReqList').innerHTML = '<p class="err">' + esc(reqErr(e)) + '</p>'; }
   }
   // owner: requests that came in through shared links; delete the ones not to apply, then ask on Discord to apply the rest
@@ -2359,7 +2359,7 @@ html, body { height: auto; }
       host.innerHTML = '<h4>공유 링크로 들어온 요청 <small class="muted">' + out.length + '건' + (open ? ' · 미반영 ' + open + '건' : '') + '</small></h4>' +
         '<p class="muted">반영하지 않을 요청은 「삭제」로 지울 것. 남은 요청은 디스코드에 <b>"공유 요청 적용해줘"</b>라고 보내 주시면 Claude가 반영하고 답을 등록함 (받은 사람 화면에도 보임).</p>' +
         (out.length ? out.map(({ n, q, a }) => '<div class="qa"><div class="muted">' + reqWhen(n) + (q.who ? ' · ' + esc(q.who) : '') + ' · 링크 ' + esc((shares[q.share] && shares[q.share].made ? shares[q.share].made.slice(0, 10) + ' ' : '') + (q.share || '').slice(0, 6)) +
-          ' <button type="button" class="btn small" data-reqdel="' + esc(n) + '"' + (a ? ' data-ans="1"' : '') + '>삭제</button></div><div class="q">' + esc(q.text || '') + '</div>' + (a ? ansHtml(a) : '<div class="a muted">미반영</div>') + '</div>').join('') : '<p class="muted">아직 들어온 요청이 없음.</p>') +
+          ' <button type="button" class="btn small" data-reqdel="' + esc(n) + '"' + (a ? ' data-ans="1"' : '') + '>삭제</button></div><div class="q">' + esc(q.text || '') + '</div>' + (a ? ansHtml(a) : '<div class="a muted">미반영</div>') + '</div>').join('') : '<p class="muted">들어온 요청 없음.</p>') +
         '<p class="muted" style="font-size:12px">요청 토큰: 저장됨 · <a href="#" id="reqTokForget">지우기</a></p>';
       $('reqTokForget').addEventListener('click', e => { e.preventDefault(); reqTok = ''; try { localStorage.removeItem(REQ_KEY); } catch (er) {} trkReqShared(host); });
       host.querySelectorAll('[data-reqdel]').forEach(b => b.addEventListener('click', async () => {
@@ -2419,7 +2419,7 @@ html, body { height: auto; }
   // product cell: click = show it in the chart
   function trkProdTh(g, text, cls) {
     const th = el('th', 'trk-prod' + (cls ? ' ' + cls : '') + ((TRK.cg || []).includes(g.id) ? ' on' : ''), text);
-    th.dataset.g = g.id; th.title = '누르면 그래프에 추가 · 다시 누르면 빼기';
+    th.dataset.g = g.id; th.title = '클릭 시 그래프에 추가 · 다시 클릭 시 빼기';
     return th;
   }
   // 제품 기준: one table, rows = 제품 × 입수량, columns = channels + 로켓 제외 최저가
@@ -2516,7 +2516,7 @@ html, body { height: auto; }
     pop.innerHTML = `${big ? `<input type="search" placeholder="찾기 (${L.length}개)" autocomplete="off">` : ''}<div class="pf-l" role="listbox"${one ? '' : ' aria-multiselectable="true"'}></div>${one ? '' : '<div class="pf-a"><span></span><button type="button" data-a="clr">해제</button><button type="button" class="go" data-a="ok">조회</button></div>'}`;
     document.body.appendChild(pop); btn.setAttribute('aria-expanded', 'true'); PFO = { host, btn, d, pop, chk, was };
     const q = pop.querySelector('input'), box = pop.querySelector('.pf-l'), inf = pop.querySelector('.pf-a span'), norm = s => String(s).toLowerCase().replace(/\s+/g, '');
-    const info = () => { if (inf) inf.textContent = chk.size ? `${chk.size}개 골랐음` : '이름 = 이것만 · 네모 = 여러 개'; };
+    const info = () => { if (inf) inf.textContent = chk.size ? `${chk.size}개 선택함` : '이름 = 이것만 · 네모 = 여러 개'; };
     const mark = () => { for (const o of box.querySelectorAll('.pf-o')) { const on = chk.has(o.dataset.v); o.setAttribute('aria-selected', String(on)); o.querySelector('i').textContent = on ? '✓' : ''; } info(); };
     const draw = () => { const t = q ? norm(q.value) : ''; let g = null; box.innerHTML = L.filter(o => !t || norm((o.g || '') + o.t).includes(t)).map(o => { const h = o.g && o.g !== g ? `<div class="pf-g">${esc(o.g)}</div>` : ''; g = o.g; return h + `<div class="pf-o${one ? ' one' : ''}" role="option" tabindex="-1" data-v="${esc(o.v)}"><span class="cb"><i></i></span><span class="tx">${esc(o.t)}</span>${o.n != null ? `<small>${o.n.toLocaleString('ko-KR')}</small>` : ''}</div>`; }).join('') || '<p class="muted" style="margin:8px">찾은 항목이 없음</p>'; mark(); };
     const only = v => { chk.clear(); chk.add(v); if (one) { PFO = null; pop.remove(); btn.setAttribute('aria-expanded', 'false'); pfApply(host, d, [v]); } else pfClose(true); };
@@ -2611,7 +2611,7 @@ html, body { height: auto; }
     if (TRK.by === 'prod') {
       const gs = vgs;
       box.appendChild(trkProdTable(gs)); trkStarList(box, gs);
-      $('trkNote').textContent = '칸마다 그 채널에서 같은 입수량 상품 중 가장 싼 가격임 (폴센트 검색 기준). 초록 칸 = 그 줄 최저가, ▲▼ = 직전 기록 대비. 칸에 마우스를 올리면 상품명과 기록 최저·최고가가 보임. – = 검색에 안 잡힘.' + trkDl();
+      $('trkNote').textContent = '칸마다 그 채널에서 같은 입수량 상품 중 가장 싼 가격임 (폴센트 검색 기준). 초록 칸 = 그 줄 최저가, ▲▼ = 직전 기록 대비. 칸에 마우스 업로드 시 상품명과 기록 최저·최고가가 보임. – = 검색에 안 잡힘.' + trkDl();
     } else {
       const chs = trkChannels();
       sel.replaceChildren(...chs.map(c => { const o = el('option', '', c); o.value = c; return o; }));
@@ -2653,7 +2653,7 @@ html, body { height: auto; }
       if (my !== trkReqBusy) return;
       const wait = out.filter(x => !x.a).length;
       $('trkReqSum').innerHTML = '<b>요청 · 수정</b> · ' + out.length + '건' + (wait ? ' · <span class="ng">답 대기 ' + wait + '건</span>' : '') + ' <span class="muted">(눌러서 펼치기)</span>';
-      $('trkReqList').innerHTML = out.length ? out.map(({ n, q, a }) => '<div class="qa"><div class="muted">' + esc(n.slice(0, 13).replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/, '$1-$2-$3 $4:$5')) + (q.who ? ' · ' + esc(q.who) : '') + '</div><div class="q">' + esc(q.text || '') + '</div>' + (a ? ansHtml(a) : '<div class="a muted">답 기다리는 중 (디스코드에 "요청 넣음"을 보냈는지 확인 바람)</div>') + '</div>').join('') : '<p class="muted">아직 요청이 없음.</p>';
+      $('trkReqList').innerHTML = out.length ? out.map(({ n, q, a }) => '<div class="qa"><div class="muted">' + esc(n.slice(0, 13).replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/, '$1-$2-$3 $4:$5')) + (q.who ? ' · ' + esc(q.who) : '') + '</div><div class="q">' + esc(q.text || '') + '</div>' + (a ? ansHtml(a) : '<div class="a muted">답 기다리는 중 (디스코드에 "요청 넣음"을 보냈는지 확인 바람)</div>') + '</div>').join('') : '<p class="muted">요청 없음.</p>';
     } catch (e) { if (my === trkReqBusy) $('trkReqList').innerHTML = '<p class="err">' + esc(explain(e)) + '</p>'; }
   }
   async function trkReqSend() {
@@ -2667,7 +2667,7 @@ html, body { height: auto; }
       await put('requests/tracker/' + stamp + '.json', toBase64(new TextEncoder().encode(JSON.stringify(body, null, 2))), 'tracker request ' + stamp);
       await trkReqLoad();
       $('trkReqInfo').textContent = '저장 완료 (' + stamp + '). 디스코드에 "요청 넣음"이라고 전송 바람.';
-    } catch (e) { $('trkReqInfo').textContent = '저장하지 못했음. ' + explain(e); $('trkReqSend').disabled = false; }
+    } catch (e) { $('trkReqInfo').textContent = '저장 실패. ' + explain(e); $('trkReqSend').disabled = false; }
   }
   // 추적 현황: per 품목군, how many (product × 입수량) rows have a price in the record shown in the table
   // 12/3 \uC0AC\uC6A9\uC790: \uD488\uC808\uC774\uC5B4\uB3C4 \uB2E8\uAC00\uB294 \uAE30\uB85D, 5\uC77C \uC774\uC0C1 \uC5F0\uC18D \uD488\uC808\uC774\uBA74 \uACBD\uACE0. \uCFE0\uD321 \uACC4\uC5F4 \uCE78\uB9CC, \uC790\uB3D9 \uC218\uC9D1 \uAE30\uB85D \uAE30\uC900
@@ -2758,7 +2758,7 @@ html, body { height: auto; }
     const draw = () => {
       let h = '', lg = null;
       for (const it of hits()) {
-        if (it.g && it.g !== lg) h += `<div class="msg" data-g="${esc(it.g)}" title="누르면 이 묶음 전체 선택/해제">${esc(it.g)}</div>`;
+        if (it.g && it.g !== lg) h += `<div class="msg" data-g="${esc(it.g)}" title="클릭 시 이 묶음 전체 선택/해제">${esc(it.g)}</div>`;
         lg = it.g;
         h += `<label><input type="checkbox" value="${esc(it.v)}"${chk.has(it.v) ? ' checked' : ''}> ${esc(it.t)}</label>`;
       }
@@ -2778,7 +2778,7 @@ html, body { height: auto; }
     q.addEventListener('input', draw);
     draw(); q.focus();
   }
-  // 12/22 사용자: 가격 추적 필터도 스킬의 「선택 칸」 방식으로 — 단계 알약(품목군 › 제조사 › 브랜드 › 구분). 위 단계를 바꾸면 안 맞는 아래 선택은 빠짐
+  // 12/22 사용자: 가격 추적 필터도 스킬의 「선택 칸」 방식으로 — 단계 알약(품목군 › 제조사 › 브랜드 › 구분). 위 단계를 변경 시 안 맞는 아래 선택은 빠짐
   const trkPills = (get, put) => TRK_LV.map(([k, t], i) => ({ k, name: t.slice(2), get: () => get()[k] || [], text: v => k === 'b' ? (TRK.brands.find(b => b.id === v) || {}).name || v : v || '(없음)',
     opts: () => { const m = new Map(); for (const g of trkStepMatch(get(), i)) { const v = trkLvOf(g, k), o = m.get(v) || { v, t: trkLvLabel(g, k), g: k === 'b' ? g.brand.maker || '' : '', n: 0 }; o.n++; m.set(v, o); } const L = [...m.values()]; return k === 'b' ? L.map((o, j) => [o, j]).sort((a, b) => a[0].g.localeCompare(b[0].g, 'ko') || a[1] - b[1]).map(x => x[0]) : L; },
     set: vs => { const f = { g: [], m: [], b: [], v: [], ...get(), [k]: vs }; TRK_LV.forEach(([j], n) => { if (n <= i) return; const ok = new Set(trkStepMatch(f, n).map(g => trkLvOf(g, j))); f[j] = (f[j] || []).filter(v => ok.has(v)); }); put(f, trkStepMatch(f).map(g => g.id)); } }));
@@ -2871,7 +2871,7 @@ html, body { height: auto; }
     const notes = [];
     if (has.length > MAXS) notes.push(`선이 ${has.length}개라 앞 ${MAXS}개만 그렸음. 제품·채널을 줄여 볼 것.`);
     if (noQty.length) notes.push(`${v}${u} 묶음이 없어 빠진 제품: ${noQty.join(', ')}`);
-    if (series.length > has.length) notes.push(`기록이 없는 조합 ${series.length - has.length}개는 뺐음.`);
+    if (series.length > has.length) notes.push(`기록이 없는 조합 ${series.length - has.length}개는 제외함.`);
     if (times.length < 2) notes.push('기록이 2회 이상 쌓이면 선으로 이어짐.');
     const what = multiG ? `제품 ${gs.length}개` : gs[0].title, chW = chs.length === 1 ? ' · ' + chs[0] : '';
     const cw = box.clientWidth || 560, wantH = TRK.lay === 'v' ? 300 : 340;
@@ -3008,13 +3008,13 @@ html, body { height: auto; }
     box.replaceChildren();
     const nG = new Set(pass.map(r => r.gi)).size;
     $('trkPvInfo').textContent = (S.fold && fk.length ? PV_DIMS.filter(([k]) => F[k]).map(([k, n]) => `${n}: ${S.f[k].length > 2 ? S.f[k][0] + ' 외 ' + (S.f[k].length - 1) : S.f[k].join(' · ')}`).join(' · ') + ' — ' : '') + (!pass.length ? '' : `기록 ${pass.length.toLocaleString()}건 · 제품 ${nG}개`);
-    if (!pass.length) { box.appendChild(el('p', 'muted', '고른 조건에 맞는 기록이 없음. 필터나 기간을 넓혀 볼 것 (유통 채널 역산 판매가는 26년 1~10월 · 기간 「전체」).')); return; }
+    if (!pass.length) { box.appendChild(el('p', 'muted', '고른 조건에 해당 기록 없음. 필터나 기간을 넓혀 볼 것 (유통 채널 역산 판매가는 26년 1~10월 · 기간 「전체」).')); return; }
     const by = S.by, grpCh = by === 'mg' || by === 'pg', sk = r => { const g = gm[r.gi], c = grpCh ? r.cg : r.ch; return by === 'mc' || by === 'mg' ? g.mk + ' · ' + c : by === 'm' ? g.mk : by === 'pc' || by === 'pg' ? `${g.mk} ${g.br} ${g.vn} · ${c}` : `${g.mk} ${g.br} ${g.vn}`; };
     // 채널 묶음으로 볼 때: 한 제품·입수·날짜는 묶음 안 세부 채널 중 가장 싼 값 하나 (같은 상품이 로켓배송·로켓프레시에 겹쳐 두 번 세이지 않게)
     let use = pass;
     if (by !== 'mc' && by !== 'pc') { const mm = new Map(); for (const r of pass) { const k = r.gi + '|' + r.q + '|' + r.d + '|' + (grpCh ? r.cg : ''); const o = mm.get(k); if (!o || r.u < o.u) mm.set(k, r); } use = [...mm.values()]; }
     const bk = d => S.step === 'm' ? d.slice(0, 7) : S.step === 'w' ? pvWeek(d) : d;
-    // 12/14 사용자: 소분류(0단계 · 1단계 …)를 여러 개 고르면 소분류마다 선을 따로 (섞어서 평균 X), 세부 채널로 볼 때는 그 세부 채널의 그날 최저가
+    // 12/14 사용자: 소분류(0단계 · 1단계 …)를 여러 개 선택 시 소분류마다 선을 따로 (섞어서 평균 X), 세부 채널로 볼 때는 그 세부 채널의 그날 최저가
     const subSplit = (by === 'm' || by === 'mg' || by === 'mc') && new Set(use.map(r => gm[r.gi].sub)).size > 1, minMode = by === 'mc' || by === 'pc';
     const sk2 = r => subSplit ? sk(r) + ' · ' + gm[r.gi].sub : sk(r);
     const dayV = new Map(), own = new Map();
@@ -3145,7 +3145,7 @@ html, body { height: auto; }
       if (r.some(c => /^(Σ\s*)?값$|^values$/i.test(c))) { h = i; break; }
       if (r.filter(c => measOf(c)).length >= 2 && !r.some(c => /^-?[\d,.]+%?$/.test(c))) { h = i; flat = true; break; }
     }
-    if (h < 0) return { error: '머리글을 찾지 못했음. 「값」 열이 있는 피벗이나, 총매출·비용 같은 열 이름이 있는 표여야 자동 분석이 됨.' };
+    if (h < 0) return { error: '머리글 미확인. 「값」 열이 있는 피벗이나, 총매출·비용 같은 열 이름이 있는 표여야 자동 분석이 됨.' };
     const H = rows[h], nC = Math.max(...rows.slice(h, h + 200).map(r => r.length));
     const dimCols = [], dimNames = [];
     let yearCol = H.findIndex(c => YEAR_H.test(c));
@@ -3182,7 +3182,7 @@ html, body { height: auto; }
       }
       let use = per.filter(p => !p.sub); if (!use.length) use = per;
       const colYears = yearCol < 0 && !hasAbove && use.length > 1 && use.every(p => isYearV(p.label));
-      if (yearCol < 0 && !hasAbove && !colYears) return { error: '연도(26년·27년 같은) 열이나 줄을 찾지 못했음.' };
+      if (yearCol < 0 && !hasAbove && !colYears) return { error: '연도(26년·27년 같은) 열이나 줄 미확인.' };
       const fill = [];
       const labelCols = [...dimCols, yearCol].filter(c => c >= 0);
       for (let i = h + 1; i < rows.length; i++) {
@@ -3232,7 +3232,7 @@ html, body { height: auto; }
         for (const mc of mcols) { const x = num(r[mc.c], mc.m.rate); if (isFinite(x)) push(leaf, yl, pl, mc.s + (mc.m.rate ? 0 : 100), x); }   // +100: amounts add up
       }
     }
-    if (!R.l.length) return { error: '숫자를 읽지 못했음. 총매출·비용·원가·공헌이익 같은 값 이름을 확인 바람.' };
+    if (!R.l.length) return { error: '숫자 판독 실패. 총매출·비용·원가·공헌이익 같은 값 이름을 확인 바람.' };
     // years and periods in order
     const ys = [...yIx.keys()], ps = [...pIx.keys()];
     const yOrd = ys.map((y, i) => i).sort((a, b) => yearNum(ys[a]) - yearNum(ys[b]) || a - b);
@@ -3273,7 +3273,7 @@ html, body { height: auto; }
       if (fin(Q)) has.Q = true; if (fin(P)) has.P = true;
       const o = c * NM; data[o + 5] = fin(Q) ? Q : 0; data[o + 6] = fin(P) ? P : 0; data[o] = S; data[o + 1] = fin(D) ? D : 0; data[o + 2] = fin(G) ? G : 0; data[o + 3] = fin(C) ? C : 0; data[o + 4] = fin(V) ? V : 0; data[o + 7] = T0;
     }
-    if (!has.C && !has.V && !has.M) return { error: '비용·원가·공헌이익 값이 없어 율을 계산할 수 없음.' };
+    if (!has.C && !has.V && !has.M) return { error: '비용·원가·공헌이익 값이 없어 율을 계산 불가.' };
     const nd = dimNames.length, vals = dimNames.map(() => []), vmap = dimNames.map(() => new Map());
     const leafDim = dimNames.map(() => new Int32Array(nL));
     leafDims.forEach((dims, l) => dims.forEach((v, d) => { let k = vmap[d].get(v); if (k == null) { k = vals[d].length; vmap[d].set(v, k); vals[d].push(v); } leafDim[d][l] = k; }));
@@ -3359,7 +3359,7 @@ html, body { height: auto; }
       for (const p of parts) take(p.endsWith('\r') ? p.slice(0, -1) : p);
     }
     if (rest) take(rest.replace(/\r$/, ''));
-    if (!H) throw new Error(`머리글(「${first}」 열이 있는 줄)을 찾지 못했음.`);
+    if (!H) throw new Error(`머리글(「${first}」 열이 있는 줄) 미확인.`);
     if (!mcols.some(m => m.k === 'S')) throw new Error('총매출 열이 없음.');
     if (!dims.some(D => D.src === '연')) throw new Error('연 열이 없음.');
     return perfModel(dims, codes, mcols, mv, n);
@@ -3653,12 +3653,12 @@ html, body { height: auto; }
     const C = PS.C, s = PS.s, host = $('vPerf'), keys = perfKeys(PS.model);
     if (!C.rows) { host.innerHTML = '<p class="muted">고른 조건에 해당하는 행이 없음. 슬라이서를 풀어 볼 것.</p>'; return; }
     const Y = perfYears(C);
-    const sameBox = Y.rows.length > 1 && PS.model.mi >= 0 ? `<label class="check" style="font-size:13px"><input type="checkbox" data-psame${s.same ? ' checked' : ''}> 연도별 같은 달만 비교${Y.monthText && s.same ? ` (${esc(Y.monthText)})` : ''}</label>` : '';
+    const sameBox = Y.rows.length > 1 && PS.model.mi >= 0 ? `<label class="check" style="font-size:13px"><input type="checkbox" data-psame${s.same ? ' checked' : ''}> 연도별 동월만 비교${Y.monthText && s.same ? ` (${esc(Y.monthText)})` : ''}</label>` : '';
     const amtK = keys.filter(k => pKind(k) === 'amt'), rateK = keys.filter(k => pKind(k) === 'rate');
     const chip = (k, on, grp) => `<button type="button" class="btn" data-pchip="${grp}" data-k="${k}" aria-pressed="${on}">${esc(pLabel(k))}</button>`;
     const avgSel = `<select data-pavg style="font-size:13px" aria-label="누계 또는 월평균"><option value="0"${s.avg ? '' : ' selected'}>누계</option><option value="1"${s.avg ? ' selected' : ''}>월평균</option></select>`;
     host.innerHTML = `<h3 class="ph">[선택항목 총계] ${avgSel} <small>(${esc(pUnitText())}${s.avg ? ' · 월평균 = 합계 ÷ 데이터가 있는 달 수' : ''})</small> ${sameBox}</h3>${perfTotHtml(Y)}
-      <h3 class="ph">월별 추이 <small>막대 = 금액 (왼쪽 축), 선 = 율 (오른쪽 축) · 차트에 마우스를 올리면 숫자</small></h3>
+      <h3 class="ph">월별 추이 <small>막대 = 금액 (왼쪽 축), 선 = 율 (오른쪽 축) · 차트에 마우스 업로드 시 숫자</small></h3>
       <div class="pchips"><b>막대</b>${amtK.map(k => chip(k, s.bars.includes(k), 'bars')).join('')}<b>선</b>${rateK.map(k => chip(k, s.lines.includes(k), 'lines')).join('')}</div><div id="pChart"></div>`;
     const per = perfSeries(C);
     const ser = k => { const raw = per.map(p => pv(p.a, k)); return { name: pLabel(k), raw, values: raw.map(v => pDisp(v, k)), fmt: v => pFmt(v, k) }; };
@@ -3720,9 +3720,9 @@ html, body { height: auto; }
     const ps = s.psort || { g: nC, k: vk[0], dir: -1 };
     const val = (node, gi, k) => pv(node.sum.subarray(gi * nk, gi * nk + nk), k);
     const sortKids = kids => { if (ps.k === '@name') return kids.slice().sort((a, b) => (a.k - b.k) * ps.dir); const g = Math.min(ps.g, nC), k = vk.includes(ps.k) ? ps.k : vk[0]; return kids.slice().sort((a, b) => { const x = val(a, g, k), y = val(b, g, k); return ((Number.isFinite(y) ? y : -Infinity) - (Number.isFinite(x) ? x : -Infinity)) * (ps.dir === 1 ? -1 : 1) || a.k - b.k; }); };
-    let h = ctl + `<p class="muted" style="margin:0;font-size:12px">${esc(pUnitText())} · ▸ 눌러서 펼치기 · 값 머리글 누르면 큰 순/작은 순, 맨 앞 행 머리글 누르면 이름순(오름/내림) 정렬 · 위 슬라이서 선택이 그대로 적용됨.</p><div class="tw"><table class="at pvt"><thead>`;
+    let h = ctl + `<p class="muted" style="margin:0;font-size:12px">${esc(pUnitText())} · ▸ 눌러서 펼치기 · 값 머리글 클릭 시 큰 순/작은 순, 맨 앞 행 머리글 클릭 시 이름순(오름/내림) 정렬 · 위 슬라이서 선택이 그대로 적용됨.</p><div class="tw"><table class="at pvt"><thead>`;
     const arrow = (g, k) => ps.g === g && ps.k === k ? (ps.dir === -1 ? ' ▼' : ' ▲') : '';
-    const nameTh = (rs) => `<th${rs} class="c" data-ps="0|@name" title="누르면 이름순 정렬">${esc(piv.rows.map(d => M.dims[d].name).join(' › ') || '합계')}${arrow(0, '@name').replace(/^ /, ' ')}</th>`;
+    const nameTh = (rs) => `<th${rs} class="c" data-ps="0|@name" title="클릭 시 이름순 정렬">${esc(piv.rows.map(d => M.dims[d].name).join(' › ') || '합계')}${arrow(0, '@name').replace(/^ /, ' ')}</th>`;
     if (ps.k === '@name') ps.g = 0;
     if (nC) h += `<tr>${nameTh(' rowspan="2"')}${groups.map(g => `<th class="cg" colspan="${vk.length}">${esc(g.name)}</th>`).join('')}</tr><tr>${groups.map(g => vk.map(k => `<th class="c" data-ps="${g.i}|${k}">${esc(pLabel(k))}${arrow(g.i, k)}</th>`).join('')).join('')}</tr>`;
     else h += `<tr>${nameTh('')}${vk.map(k => `<th class="c" data-ps="${nC}|${k}">${esc(pLabel(k))}${arrow(nC, k)}</th>`).join('')}</tr>`;
@@ -3764,14 +3764,14 @@ html, body { height: auto; }
     const btn = $('xlsxBtn'); btn.disabled = true; btn.textContent = '엑셀 만드는 중…';
     try {
       if (PS.loading) await PS.loading;
-      if (!PS.model) throw new Error(PS.error || '자료를 읽지 못했음.');
+      if (!PS.model) throw new Error(PS.error || '자료 판독 실패.');
       const C = PS.C || (PS.C = perfCompute()), keys = perfKeys(PS.model);
       const num = (v, k) => { const x = pDisp(v, k); return Number.isFinite(x) ? Math.round(x * 100) / 100 : ''; };
       const head = k => pLabel(k) + (pKind(k) === 'rate' ? ' (%)' : pKind(k) === 'qty' ? ` (${PS.cfg.qtyUnit})` : ` (${pDiv()[1]})`);
       const sheets = [{ name: '선택 조건', rows: [['항목', '내용'], ['실적표', PS.c.title], ['슬라이서', perfScope()], ['단위', pUnitText()], ['행 수', C.rows]], header: true, wrap: [1], widths: [14, 110] }];
       const Y = perfYears(C), tot = [['연도', ...keys.map(head)]];
       for (const r of Y.rows) tot.push([r.name, ...keys.map(k => num(pv(r.a, k), k))]);
-      if (Y.same && Y.monthText) tot.push([`※ 연도별 같은 달만 비교 (${Y.monthText})`]);
+      if (Y.same && Y.monthText) tot.push([`※ 연도별 동월만 비교 (${Y.monthText})`]);
       sheets.push({ name: '선택항목 총계', rows: tot, header: true });
       const mon = [['연', '월', ...keys.map(head)]];
       for (const p of perfSeries(C)) mon.push([p.yl, p.ml, ...keys.map(k => num(pv(p.a, k), k))]);
@@ -4193,7 +4193,7 @@ html, body { height: auto; }
     const host = $(curView);
     if (!AS.model) {
       $('aBar').hidden = true; $('aCrumb').hidden = true;
-      host.innerHTML = `<p class="empty">${AS.error ? esc(AS.error) + '<br>결과표와 올린 데이터 탭은 그대로 볼 수 있음.' : '올린 데이터를 읽고 계산하는 중…'}</p>`;
+      host.innerHTML = `<p class="empty">${AS.error ? esc(AS.error) + '<br>결과표와 올린 데이터 탭은 그대로 조회 가능.' : '올린 데이터를 읽고 계산하는 중…'}</p>`;
       return;
     }
     syncDep(); drawBar(); drawCrumb();
@@ -4234,7 +4234,7 @@ html, body { height: auto; }
     return { A, P, ci, si, rg, cause: J.cause || [], miss };
   }
   const facOn = () => { const M = AS && AS.model, s = AS && AS.s; return !!(M && M.fac && s.a0 === M.fac.rg[0] && s.a1 === M.fac.rg[1] && s.b0 === M.fac.rg[2] && s.b1 === M.fac.rg[3]); };
-  const facNote = () => AS.model.fac && !facOn() ? `<p class="muted">변동사유(ASP · 행사강도 · PMIX · 거래조건)는 ${esc(AS.model.years[0])} 1~12월 → ${esc(AS.model.years[1])} 1~12월로 볼 때만 나옴. 위 기준 · 비교 기간을 1~12월로 확인 바람.</p>` : '';
+  const facNote = () => AS.model.fac && !facOn() ? `<p class="muted">변동사유(ASP · 행사강도 · PMIX · 거래조건)는 ${esc(AS.model.years[0])} 1~12월 → ${esc(AS.model.years[1])} 1~12월로 볼 때만 표시됨. 위 기준 · 비교 기간을 1~12월로 확인 바람.</p>` : '';
   // the factor effects of one group on its own cost rate, kept on the stat object
   function facOf(st, leaves) {
     if (st._fx) return st;
@@ -4620,7 +4620,7 @@ html, body { height: auto; }
   }
   function drawBridge(C) {
     const M = AS.model, D = brDims(M), host = $('vBridge'), st = brState();
-    if (D.L < 0 || (D.B < 0 && D.T < 0)) { host.innerHTML = '<p class="empty">브릿지는 부문·팀·대분류 열이 있는 분석표에서 쓸 수 있음.</p>'; return; }
+    if (D.L < 0 || (D.B < 0 && D.T < 0)) { host.innerHTML = '<p class="empty">브릿지는 부문·팀·대분류 열이 있는 분석표에서 사용 가능.</p>'; return; }
     const present = (d, also) => { const set = new Set(C.sel.filter(l => !also || also(l)).map(l => M.leafDim[d][l])); return [...set].map(k => [k, M.vals[d][k]]).sort((x, y) => String(x[1]).localeCompare(String(y[1]), 'ko')); };
     if (st.mode === 'fac') { if (M.fac && D.B >= 0) return facDraw(C); st.mode = 'div'; }
     if (st.mode === 'div' && D.B < 0) st.mode = 'prod';
@@ -4771,8 +4771,8 @@ html, body { height: auto; }
     used.add('원안DATA'); used.add('상세'); used.add('해석');
     const data = { rows: [], widths: [26, 11, 11, 11, 11, 11, 11, 11, 9, 9, 9, 9, 9, 9, 11, 11, 11, 3, 16, 10, 10, 10, 10, 10, 3, 16, 9, 9, 9, 9, 9], merges: [] };
     const put = (sh, r, c, cell) => { while (sh.rows.length <= r) sh.rows.push({ c: [] }); sh.rows[r].c[c] = cell; };
-    data.rows.push({ c: [{ v: `원안DATA — 노란 칸(매출·${cn === '비용율' ? '비용' : '원가'}·기타 원가 금액, 단위 ${unit})을 고치면 앞의 브릿지 시트(차트·표·요약)가 따라 바뀜. 회색 칸은 수식임.`, s: st({ b: true, bd: false }) }] });
-    data.rows.push({ c: [{ v: `${a} → ${b}${pt ? ' (' + pt + ')' : ''}. 율 효과 = ${b} 비중 × 자체 ${cn} 변화, 믹스 효과 = 비중 변화 × (자체 ${cn} − 전체 ${a} ${cn}), 신규/종료 포함. 기타의 기여는 전체 변화와 맞추는 나머지임. 차트 세로축 범위는 지금 숫자 기준으로 고정돼 있어, 숫자를 크게 바꾸면 차트 서식에서 축 최소·최대를 조정할 것.`, s: st({ c: '595959', bd: false }) }] });
+    data.rows.push({ c: [{ v: `원안DATA — 노란 칸(매출·${cn === '비용율' ? '비용' : '원가'}·기타 원가 금액, 단위 ${unit})을 수정 시 앞의 브릿지 시트(차트·표·요약)가 따라 바뀜. 회색 칸은 수식임.`, s: st({ b: true, bd: false }) }] });
+    data.rows.push({ c: [{ v: `${a} → ${b}${pt ? ' (' + pt + ')' : ''}. 율 효과 = ${b} 비중 × 자체 ${cn} 변화, 믹스 효과 = 비중 변화 × (자체 ${cn} − 전체 ${a} ${cn}), 신규/종료 포함. 기타의 기여는 전체 변화와 맞추는 나머지임. 차트 세로축 범위는 지금 숫자 기준으로 고정돼 있어, 숫자를 크게 변경 시 차트 서식에서 축 최소·최대를 조정할 것.`, s: st({ c: '595959', bd: false }) }] });
     const sheets = [], charts = [], detRows = [], notes = [];
     for (const [bi, sp] of sps.entries()) {
       const items = brItems(sp), n = items.length;
@@ -5292,7 +5292,7 @@ html, body { height: auto; }
     h += '</tbody></table></div>';
     if (more) h += `<p class="muted">${esc(M.dims[s.unit])} ${more}개는 생략했음 (매출 큰 순 80개). 필터로 좁혀 줄 것.</p>`;
     h += `<p class="muted">분홍 칸 = ${costName()}·원가율 상승(기준 ${s.thr}%p 초과) 또는 CM율 하락. 율은 모두 금액 합계로 다시 계산함.</p>`;
-    if (M.fac) h += facNote() || '<p class="muted">① ~ 거래조건 영향 = 비용율 Δ를 사유별로 나눈 값 (%p, 더하면 비용율 Δ).</p>';
+    if (M.fac) h += facNote() || '<p class="muted">① ~ 거래조건 영향 = 비용율 Δ를 사유별로 배분한 값 (%p, 더하면 비용율 Δ).</p>';
     $('vSum').innerHTML = h;
   }
   $('vSum').addEventListener('click', e => { const t = e.target.closest('[data-drill]'); if (t) { const [d, k] = t.dataset.drill.split(':').map(Number); drill(d, k); } });
@@ -5601,7 +5601,7 @@ html, body { height: auto; }
     const nameOf = (r, depth) => `${depth ? `<small class="muted">${esc(AS.model.dims[r.g ? (r._dlv ?? 0) : 0] || '')}</small> ` : ''}${esc(r.name)}`;
     const levels = dl.length ? `${esc(dn)} → ${dl.map(d => esc(AS.model.dims[d])).join(' → ')}` : esc(dn);
     let h = `<h4>${nm} 증감 퍼즐 <small class="muted">${levels} · 합계가 위 증감과 맞음</small>${dl.length ? ' <button type="button" class="btn small" data-tall="1">모두 펼치기</button> <button type="button" class="btn small" data-tall="0">모두 접기</button>' : ''} ${TF_BTN}</h4>
-      <p class="muted">${fP(p.R0)} → ${fP(p.R1)} (${fPP(p.dR, 2)}) = ① 율 변화 ${fPP(Q.rate, 2)} + ② 구성비 변화 ${fPP(Q.mix, 2)} + ③ 종료·신규 ${fPP(Q.ne, 2)}${hg ? ` · 이 중 판관비 몫 ${fPP(p.gT, 2)} (판관비율 ${fP(p.G0)}→${fP(p.G1)}), 차감 몫 ${fPP(p.dR - p.gT, 2)}` : ''}${dl.length ? ' · ▸를 누르면 아래 단계가 펼쳐짐. 펼친 줄들의 합 = 위 줄 (①·②·③·기여 합계 모두)' : ''}</p>
+      <p class="muted">${fP(p.R0)} → ${fP(p.R1)} (${fPP(p.dR, 2)}) = ① 율 변화 ${fPP(Q.rate, 2)} + ② 구성비 변화 ${fPP(Q.mix, 2)} + ③ 종료·신규 ${fPP(Q.ne, 2)}${hg ? ` · 이 중 판관비 몫 ${fPP(p.gT, 2)} (판관비율 ${fP(p.G0)}→${fP(p.G1)}), 차감 몫 ${fPP(p.dR - p.gT, 2)}` : ''}${dl.length ? ' · ▸를 클릭 시 아래 단계가 펼쳐짐. 펼친 줄들의 합 = 위 줄 (①·②·③·기여 합계 모두)' : ''}</p>
       <div class="tw"><table class="at" data-tk="${esc(tk || '')}"><thead><tr>${thc([[dl.length ? [dn, ...dl.map(d => AS.model.dims[d])].join(' › ') : dn, '이름순'], [`매출 ${yLab()}`, '비교 기간 값 기준'], ['매출 증감', ''], ['구성비', '비교 기간 값 기준'], ['구성비 증감', ''], [nm, '비교 기간 값 기준'], [`${nm} 증감`, ''], ['① 율', ''], ['② 구성비', ''], ['③ 종료·신규', ''], ['기여 합계', ''], ...(hg ? [['판관비 기여', '기여 합계 중 판관비 몫 (나머지 = 차감)']] : [])])}</tr></thead><tbody>`;
     h += treeRowsHtml(T.rows, 0, null, kidsWrap, cells, (r, depth) => depth ? esc(r.name) : esc(r.name));
     h += `<tr class="tot"><td class="l">합계</td><td class="n">${fN(p.S0)}→${fN(p.S1)}</td><td class="n ${sg(p.S1 - p.S0)}">${fD(p.S1 - p.S0)}</td><td class="n">100%</td><td class="n"></td><td class="n">${fP(p.R0)}→${fP(p.R1)}</td><td class="n ${sgc(p.dR)}">${fPP(p.dR, 2)}</td><td class="n">${fPP(Q.rate, 2)}</td><td class="n">${fPP(Q.mix, 2)}</td><td class="n">${fPP(Q.ne, 2)}</td><td class="n">${fPP(p.dR, 2)}</td>${hg ? `<td class="n gx ${sgc(p.gT)}">${fPP(p.gT, 2)}</td>` : ''}</tr></tbody></table></div>`;
@@ -5843,7 +5843,7 @@ html, body { height: auto; }
     }
     host.appendChild(wrap);
     for (const tb of host.querySelectorAll('table[data-tk]')) if (tblState.has(tb.dataset.tk)) tblApply(tb);   // keep sort / chosen items across redraws
-    if (more > 0) host.appendChild(el('p', 'muted', `${M.dims[AS.s.unit]} ${more}개는 CM 변화가 작아 생략했음. 판정표에서 모두 볼 수 있음.`));
+    if (more > 0) host.appendChild(el('p', 'muted', `${M.dims[AS.s.unit]} ${more}개는 CM 변화가 작아 생략했음. 판정표에서 모두 조회 가능.`));
   }
   $('vIns').addEventListener('click', e => {
     const t = e.target.closest('[data-drill]'); if (!t) return; e.preventDefault();
@@ -5941,7 +5941,7 @@ html, body { height: auto; }
 <div class="crumb">${cr.innerHTML}</div>
 <div class="sub" role="tablist" id="tabs">${parts.map(([id, name], i) => `<button type="button" role="tab" data-v="${id}" aria-selected="${i === 0}">${name}</button>`).join('')}</div>
 ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}>${h}</div>`).join('\n')}
-<p class="muted">▸ 펼치기 · 머리글 눌러 정렬 · 「항목 고르기」를 쓸 수 있음. 필터나 기간을 바꾸려면 원본 분석표에서 다시 만들어야 함.</p>
+<p class="muted">▸ 펼치기 · 머리글 눌러 정렬 · 「항목 고르기」 사용 가능. 필터나 기간을 바꾸려면 원본 분석표에서 다시 만들어야 함.</p>
 </div>
 <script>${SHARE_JS}</` + `script>
 </body>
@@ -5979,7 +5979,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (mode === 'live' && shareCtx === 'trk') payload = JSON.stringify(trkLivePayload(id));
     else if (mode === 'live' && shareCtx === 'perf') payload = JSON.stringify(perfLivePayload(id));
     else if (mode === 'live') {
-      const st = AS.st; if (!st || !st.full) throw new Error('원본 데이터를 아직 읽지 못했음.');
+      const st = AS.st; if (!st || !st.full) throw new Error('원본 데이터 판독 실패.');
       const { text, cut } = await st.full;
       const ana = { ...(cur.extra || {}) }; delete ana.analysis;
       payload = JSON.stringify({ kind: 'live', v: 1, id, title: cur.title, ana, state: stateOut(), text, cut: !!cut });
@@ -6035,11 +6035,11 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const x = el('textarea'); x.value = t; document.body.appendChild(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} x.remove(); return ok; } }
   const SH_TEXT = {
     ana: ['지금 고른 조건 그대로 <b>요약표 · 판정표 · INSIGHT</b>를 공유함. 숫자는 만든 시점 그대로 고정되고, 원본 데이터는 들어가지 않음.',
-      '— 분석표와 똑같이 열려 필터·기간·기준을 바꿀 수 있음. ⚠️ 비밀번호를 아는 사람은 이 분석표의 <b>원본 데이터 전체</b>를 볼 수 있음.'],
+      '— 분석표와 똑같이 열려 필터·기간·기준을 바꿀 수 있음. ⚠️ 비밀번호를 아는 사람은 이 분석표의 <b>원본 데이터 전체</b> 조회 가능.'],
     trk: ['지금 보는 <b>가격 추적 화면(표 · 그래프)</b>을 공유함. ①·②는 만든 시점 그대로 고정됨.',
-      '— 가격 추적 탭과 똑같이 열려 제품/채널 기준, 브랜드·세부 구분, 그래프를 바꿔 볼 수 있음. <b>전체 가격 기록</b>이 들어감. ③-1은 만든 시점까지, ③-2는 같은 링크가 수집할 때마다 최신 기록으로 바뀜.'],
+      '— 가격 추적 탭과 똑같이 열려 제품/채널 기준, 브랜드·세부 구분, 그래프를 바꿔 조회 가능. <b>전체 가격 기록</b>이 들어감. ③-1은 만든 시점까지, ③-2는 같은 링크가 수집할 때마다 최신 기록으로 바뀜.'],
     perf: ['지금 고른 슬라이서 그대로 <b>실적 현황(총계 · 월별 차트) · 자유 피벗</b>을 공유함. ①·②는 만든 시점 그대로 고정되고, 원본 데이터는 들어가지 않음.',
-      '— 실적표 탭과 똑같이 열려 슬라이서·차트·피벗을 마음대로 바꿔 볼 수 있음. ⚠️ 비밀번호를 아는 사람은 이 실적표의 <b>숫자 전체</b>(슬라이서 항목별 금액)를 볼 수 있음.'],
+      '— 실적표 탭과 똑같이 열려 슬라이서·차트·피벗을 마음대로 바꿔 조회 가능. ⚠️ 비밀번호를 아는 사람은 이 실적표의 <b>숫자 전체</b>(슬라이서 항목별 금액) 조회 가능.'],
   };
   function openShare(ctx) {
     shareCtx = ctx; $('shAutoBox').hidden = ctx !== 'trk';
@@ -6062,7 +6062,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const pw = $('shPw').value, b = $('shMake'), mode = $('shModeLive').checked ? 'live' : 'fixed';
     if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) { shMsg('비밀번호는 10자 이상, 영문과 숫자를 섞어 줄 것.', true); return; }
     if (pw !== $('shPw2').value) { shMsg('비밀번호 두 칸이 서로 다름.', true); return; }
-    b.disabled = true; b.textContent = '암호화해서 올리는 중…'; shMsg(''); $('shOut').hidden = true;
+    b.disabled = true; b.textContent = '암호화해서 업로드 중…'; shMsg(''); $('shOut').hidden = true;
     try {
       const m = await shareLink(pw, mode);
       $('shUrl').value = m.url; $('shOut').hidden = false; $('shPw').value = ''; $('shPw2').value = '';
@@ -6448,7 +6448,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       }
       if (my !== reqState || c !== cur) return;
       const list = $('reqList');
-      if (!out.length) { list.innerHTML = '<p class="muted">아직 요청이 없음.</p>'; return; }
+      if (!out.length) { list.innerHTML = '<p class="muted">요청 없음.</p>'; return; }
       list.innerHTML = out.map(({ n, q, a }, i) => `<div class="qa"><div class="muted">${esc(n.slice(0, 13).replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/, '$1-$2-$3 $4:$5'))} · ${esc(q.scope || '')}${q.state ? ` <button type="button" class="btn small" data-apply="${i}">이 범위로 보기</button>` : ''}</div>
         <div class="q">${esc(q.text || '')}</div>${a ? ansHtml(a) : '<div class="a muted">답 기다리는 중</div>'}</div>`).join('');
       list.onclick = e => { const b = e.target.closest('[data-apply]'); if (!b) return;
@@ -6478,7 +6478,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       $('reqInfo').textContent = `저장 완료 (${stamp}). 디스코드에 "요청 넣음"이라고 전송 바람.`;
       $('reqText').value = '';
       drawReq().then(() => { $('reqInfo') && ($('reqInfo').textContent = `저장 완료 (${stamp}). 디스코드에 "요청 넣음"이라고 전송 바람.`); });
-    } catch (e) { $('reqInfo').textContent = '저장하지 못했음. ' + explain(e); $('reqSend').disabled = false; }
+    } catch (e) { $('reqInfo').textContent = '저장 실패. ' + explain(e); $('reqSend').disabled = false; }
   }
   $('refreshBtn').addEventListener('click', loadList);
 
@@ -6543,13 +6543,13 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         if (!PR.live) {
           const files = await api('/contents/profit').then(r => r.json()).catch(e => { if (e.status === 404) return []; throw e; });
           PR.list = files.filter(f => f.type === 'file' && /\.json$/.test(f.name)).map(f => f.name.replace(/\.json$/, ''));
-          if (!PR.list.length) throw new Error('아직 올라온 채널 데이터가 없음.');
+          if (!PR.list.length) throw new Error('올라온 채널 데이터 없음.');
           if (!PR.list.includes(PR.key)) PR.key = PR.list[0];
           PR.data = JSON.parse(await api('/contents/profit/' + PR.key + '.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()));
         }
         PR.idx = new Map(PR.data.skus.map(s => [s.sku, s]));
         prRender();
-      } catch (e) { $('prErr').hidden = false; $('prErr').textContent = '불러오지 못했음. ' + (e.status ? explain(e) : e.message); $('prInfo').textContent = ''; }
+      } catch (e) { $('prErr').hidden = false; $('prErr').textContent = ' 조회 실패. ' + (e.status ? explain(e) : e.message); $('prInfo').textContent = ''; }
       PR.loading = null;
     })();
     return PR.loading;
@@ -6582,7 +6582,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   }
   const prName = () => PR.skus.length === 1 ? PR.idx.get(PR.skus[0]).nm : PR.skus.length > 1 ? PR.idx.get(PR.skus[0]).nm + ' 외 ' + (PR.skus.length - 1) + '개' : [PR.subs.length ? prLbl('sub') : PR.bigs.length ? prLbl('big') : '전체', PR.pgs.length ? prLbl('pg') : ''].filter(Boolean).join(' · ');
   // SKU 여러 개 고르기 (12/9 사용자) — 체크박스 목록 · 찾기 · 키보드(↑↓ · Enter/Space · Esc)
-  // 필터 4칸 공통 — 여러 개 고르기 (12/9 사용자): Space = 체크(고르기만), Enter · 「조회」 = 고른 것으로 조회, 바깥 누르면 조회, Esc = 취소
+  // 필터 4칸 공통 — 여러 개 고르기 (12/9 사용자): Space = 체크(고르기만), Enter · 「조회」 = 고른 것으로 조회, 바깥 클릭 시 조회, Esc = 취소
   const PRF = {
     big: { el: 'prBig', name: '대분류', arr: () => PR.bigs, set: v => { PR.bigs = v; }, opts: () => (PR.oBig || []).map(v => ({ v, l: v })) },
     sub: { el: 'prSub', name: '소분류', arr: () => PR.subs, set: v => { PR.subs = v; }, opts: () => (PR.oSub || []).map(v => ({ v, l: v })) },
@@ -6663,7 +6663,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('prSim').innerHTML = T0.ea ? h : `<p class="muted">기준 기간에 판매가 없음.</p>`;
   }
   for (const k in PRF) $(PRF[k].el).addEventListener('click', e => { e.stopPropagation(); prPop(k); });
-  document.addEventListener('click', () => { const p = document.querySelector('.pr-skupop'); if (p && p.__apply) p.__apply(); });   // 바깥 누르면 고른 것으로 조회
+  document.addEventListener('click', () => { const p = document.querySelector('.pr-skupop'); if (p && p.__apply) p.__apply(); });   // 바깥 클릭 시 고른 것으로 조회
   $('prSeg').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; PR.base = b.dataset.b; PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSave(); prRender(); });
   $('prSimIn').addEventListener('change', e => { const t = e.target; if (!t.dataset.k) return; PR.inp[t.dataset.k] = t.value; prSim(); });
   $('prSimIn').addEventListener('click', e => { if (e.target.id === 'prReset') { PR.inp = { p: '', q: '', c: '', e: '', d: '' }; prSim(); } });
@@ -6715,7 +6715,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         if (!RT.live) {
           const files = await api('/contents/retail').then(r => r.json()).catch(e => { if (e.status === 404) return []; throw e; });
           RT.list = files.filter(f => f.type === 'file' && /\.json$/.test(f.name)).map(f => f.name.replace(/\.json$/, ''));
-          if (!RT.list.length) throw new Error('아직 올라온 채널 데이터가 없음.');
+          if (!RT.list.length) throw new Error('올라온 채널 데이터 없음.');
           const order = ['emart', 'lotte', 'c3', 'c4mega', 'c4kims', 'nh', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'e1', 'e2', 'e3', 'e4']; RT.list.sort((a, b) => (order.indexOf(a) + 1 || 9) - (order.indexOf(b) + 1 || 9));
           if (!RT.list.includes(RT.key)) RT.key = RT.list[0];
           RT.data = JSON.parse(await api('/contents/retail/' + RT.key + '.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text()));
@@ -6724,7 +6724,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         RT.idx = new Map(RT.data.skus.map(s => [s.sku, s]));
         RT.names = RT.names || {}; RT.names[RT.key] = RT.data.channel;
         rtRender();
-      } catch (e) { $('rtErr').hidden = false; $('rtErr').textContent = '불러오지 못했음. ' + (e.status ? explain(e) : e.message); $('rtInfo').textContent = ''; }
+      } catch (e) { $('rtErr').hidden = false; $('rtErr').textContent = ' 조회 실패. ' + (e.status ? explain(e) : e.message); $('rtInfo').textContent = ''; }
       RT.loading = null;
     })();
     return RT.loading;
@@ -6757,7 +6757,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const ea0 = T0s.q, d0 = ea0 ? T0s.buy / ea0 : 0, p0 = ea0 ? T0s.sale / ea0 : 0;
     const blank = k => RT.inp[k] === '' || RT.inp[k] == null || !isFinite(+RT.inp[k]), v = (k, d) => blank(k) ? d : +RT.inp[k];
     const ea1 = !blank('q') ? +RT.inp.q : !blank('r') ? ea0 * (1 + RT.inp.r / 100) : ea0, rQ = ea0 ? ea1 / ea0 : 1;
-    const p1 = v('p', p0), rP = p0 ? p1 / p0 : 1, d1 = blank('d') ? d0 * rP : +RT.inp.d, rD = d0 ? d1 / d0 : 1;   // 판매가만 바꾸면 매익률 그대로 → 납품가도 같은 비율
+    const p1 = v('p', p0), rP = p0 ? p1 / p0 : 1, d1 = blank('d') ? d0 * rP : +RT.inp.d, rD = d0 ? d1 / d0 : 1;   // 판매가만 변경 시 매익률 그대로 → 납품가도 같은 비율
     const mod = new Map(); for (const s of scope) { const r = m.rows[s.sku]; if (!r[0]) continue; mod.set(s.sku, { q: r[0] * rQ, dU: r[1] / r[0] * rD, pU: r[12] / r[0] * rP }); }
     const C1 = rtCalc(m, mod);
     // 같은 고정비 풀 = 선택 범위가 속한 장려금·판관비 풀의 SKU 전체
@@ -6767,7 +6767,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const lv = [[keys, '선택 범위'], [poolKeys, '같은 고정비 풀'], [allKeys, '채널 전체']].map(([ks, t]) => ({ t, L0: rtLines(rtSum(C0, ks)), L1: rtLines(rtSum(C1, ks)) }));
     const inp = (k, ph, label) => `<label class="pr-in">${label}<input type="number" inputmode="decimal" data-k="${k}" value="${RT.inp[k] ?? ''}" placeholder="${ph}"></label>`;
     $('rtSimIn').innerHTML = inp('q', prW(ea0), '월 수량 (EA)') + inp('r', '0', '또는 수량 증감 %') + inp('d', prW(blank('p') ? d0 : d0 * rP), '납품가 (개당)') + inp('p', prW(p0), '판매가 ASP (VAT 포함)') +
-      `<button type="button" class="btn small" id="rtReset">기준값으로</button><span class="muted" style="font-size:13px">빈칸 = 기준월 값 · 여러 SKU면 변화율을 각 SKU에 똑같이 적용 · 판매가만 바꾸면 납품가도 같은 비율</span>`;
+      `<button type="button" class="btn small" id="rtReset">기준값으로</button><span class="muted" style="font-size:13px">빈칸 = 기준월 값 · 여러 SKU면 변화율을 각 SKU에 똑같이 적용 · 판매가만 변경 시 납품가도 같은 비율</span>`;
     const tot = l => /^공헌이익율|^비용율/.test(l[0]), cmr = l => /공헌이익|^고정비/.test(l[0]);
     let h = `<table class="at pr-t rt-t"><thead><tr><th class="l" rowspan="2">구분 <small class="muted">단가 = 개당 원, 금액 = 월</small></th>${lv.map(x => `<th colspan="3" class="rt-g">${x.t}</th>`).join('')}</tr><tr>${lv.map(() => '<th>기준</th><th>시뮬레이션</th><th>증감</th>').join('')}</tr></thead><tbody>`;
     lv[0].L0.forEach((l, i) => { const k = l[2], sub = /^  /.test(l[0]);
@@ -6868,12 +6868,12 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   // price-data library/raw.json (원본실: D-번호, inbox 업로드) · library/clean.json (정리실: C-번호, 합친 데이터와 원본 번호)
   const LIB = { raw: null, clean: null, q: '', area: '', open: {} };
   // ---- 데이터 보유현황 (12/8 사용자): library/coverage.json — 자료원 › 부문 › 팀 × 연도 × 월 체크표 ----
-  // ✓ = 그 달 자료 있음 (마우스 올리면 총매출), ✕ = 앞뒤 달은 있는데 빠진 달, 0 = 행은 있으나 매출 0. 자료원끼리는 더하지 않음.
+  // ✓ = 해당 월 자료 있음 (마우스 올리면 총매출), ✕ = 앞뒤 달은 있는데 빠진 달, 0 = 행은 있으나 매출 0. 자료원끼리는 더하지 않음.
   async function covRender(force) {
     if (!LIB.cov || force) {
       $('libBody').innerHTML = '<p class="muted">불러오는 중…</p>';
       try { LIB.cov = JSON.parse(await api('/contents/library/coverage.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); }
-      catch (e) { $('libBody').innerHTML = `<p class="err">보유현황을 불러오지 못했음. ${esc(e.message || '')}</p>`; return; }
+      catch (e) { $('libBody').innerHTML = `<p class="err">보유현황 조회 실패. ${esc(e.message || '')}</p>`; return; }
       LIB.covOpen = LIB.covOpen || {}; LIB.covSrc = LIB.covSrc || '';
     }
     // 12/8 사용자: 자료원 구분(SAP 실적 · 계획(롤링 + 계획) · 셀아웃) › 부문 › 팀 › 자료원. 겹치는 칸(26년 1~9월 = SAP 실적)은 흐리게, 설명은 한 줄로.
@@ -6895,7 +6895,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 보유 현황</h2><span class="grow muted" style="font-size:12.5px">갱신 ${esc(J.updated)}</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>
       <div class="bar cov-pick"><span class="lib-chips">${['', ...grps].map(s => `<button type="button" class="btn small" data-covsrc="${esc(s)}" aria-pressed="${LIB.covSrc === s}">${esc(s ? s.replace(/^\d\.\s*/, '') : '전체')}</button>`).join('')}</span>
         <button type="button" class="btn small" data-covall>모두 펼치기</button><button type="button" class="btn small" data-covnone>모두 접기</button></div>
-      <p class="muted" style="font-size:12px;margin:4px 0">✓ 있음 · <span class="cv-k gap">✕</span> 빠진 달 · <span class="cv-k zero">0</span> 매출 0 · <span class="cv-k dup">✓</span> 다른 구분과 같은 값 · 금액은 마우스를 올리면 보임</p>
+      <p class="muted" style="font-size:12px;margin:4px 0">✓ 있음 · <span class="cv-k gap">✕</span> 빠진 달 · <span class="cv-k zero">0</span> 매출 0 · <span class="cv-k dup">✓</span> 다른 구분과 같은 값 · 금액은 마우스 업로드 시 보임</p>
       <div class="tw cov-w"><table class="at cov-t"><thead>${head}</thead><tbody>${vis.map(row).join('')}</tbody></table></div>
       ${(J.pending || []).length ? `<h3 class="pr-sec">아직 안 들어간 자료</h3><ul class="cov-pend">${J.pending.map(p => `<li><b>${esc(p.no)}</b>_${esc(p.title)} — <span class="muted">${esc(p.why)}</span></li>`).join('')}</ul>` : ''}`;
     slicerFold(document.querySelector('#libBody .cov-pick'), 'cov', { label: '구분 고르기' });
@@ -6916,7 +6916,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       try {
         const get = p => api('/contents/' + p, { accept: 'application/vnd.github.raw+json' }).then(r => r.text()).then(JSON.parse).catch(() => ({ items: [] }));
         [LIB.raw, LIB.clean] = await Promise.all([get('library/raw.json'), get('library/clean.json')]);
-      } catch (e) { $('libBody').innerHTML = `<p class="err">불러오지 못했음. ${esc(e.message)}</p>`; return; }
+      } catch (e) { $('libBody').innerHTML = `<p class="err"> 조회 실패. ${esc(e.message)}</p>`; return; }
     }
     if (LIBMODE === 'fc') { await fcRender(); return; }
     if (LIBMODE === 'cimp') { await ciRender(); return; }
@@ -6932,7 +6932,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (LIBMODE === 'libStore') {   // 12/8: 저장소 용량은 홈에서 도서관으로 (사용자)
       $('libBody').innerHTML = '<div class="bar"><h2 style="margin:0;font-size:17px">데이터 도서관 · 저장소 용량</h2><span class="grow muted" style="font-size:13px">1GB 권장선 대비 · 매일 09시 기록 · 월 단위로 보고 정리 판단</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div><div class="hm-card"><div id="libStoreBox"><p class="muted">불러오는 중…</p></div></div>';
       try { const st = JSON.parse(await api('/contents/usage/storage.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); hmStorage(st, 'libStoreBox'); }
-      catch (e) { $('libStoreBox').innerHTML = '<p class="err">불러오지 못했음.</p>'; }
+      catch (e) { $('libStoreBox').innerHTML = '<p class="err"> 조회 실패.</p>'; }
       return;
     }
     if (LIBMODE === 'anaLink') { await linkRender(force); return; }
@@ -6951,7 +6951,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         `<div class="tw"><table class="at pr-t lib-t"><thead><tr><th class="l">번호_제목</th><th>종류</th><th>올린 날</th><th>행 × 열</th><th>크기</th><th class="l">관련 업무</th><th class="l">정리실</th></tr></thead><tbody>` +
         L.map(x => `<tr class="dr${x.ver === '구버전' ? ' lib-old' : ''}" data-id="${esc(x.id)}"><td class="l"><b>${esc(x.no)}</b>_${esc(x.title)}${x.ver === '최신버전' ? ` <span class="pill lib-new" title="${esc((x.of || []).join(', '))}를 대체">최신버전</span>` : ''}${x.ver === '구버전' ? ` <span class="pill lib-oldp">구버전 · ${esc(x.by || '')}로 대체됨</span>` : ''}${x.set ? ` <span class="pill">${esc(x.set)}</span>` : ''}</td><td><span class="pill lib-k${KINDS.indexOf(x.kind || '기초 데이터')}"${x.basis ? ` title="${esc(x.basis)}"` : ''}>${esc(x.kind || '기초 데이터')}</span></td><td class="n">${esc(x.date.slice(2, 10))}</td><td class="n">${x.rows == null ? '–' : prW(x.rows)} × ${x.ncols || '–'}</td><td class="n">${kb(x.size || 0)}</td><td class="l">${esc(x.area)}</td><td class="l">${(used[x.no] || []).map(c => `<span class="pill">${c}</span>`).join(' ')}</td></tr>` +
           (LIB.open[x.id] ? `<tr class="lib-det"><td colspan="7">${x.basis ? `<div><b>데이터 구분</b> ${esc(x.basis)}</div>` : ''}${x.ver ? `<div><b>버전</b> ${x.ver === '구버전' ? `구버전 → <b>${esc(x.by || '')}</b>로 대체됨` : `최신버전 (대체한 자료: ${esc((x.of || []).join(', '))})`}${x.vnote ? ' · ' + esc(x.vnote) : ''}</div>` : ''}${x.note ? `<div><b>요청 메모</b> ${esc(x.note)}</div>` : ''}<div><b>파일</b> ${(x.files || []).map(f => esc(f.name) + ' (' + kb(f.size || 0) + ')').join(', ')} · <span class="muted">inbox/${esc(x.id)}</span></div>${(x.cols || []).length ? `<div><b>열 ${x.ncols}개</b> <span class="muted">${esc(x.cols.join(' · '))}</span></div>` : ''}</td></tr>` : '')).join('') +
-        `</tbody></table></div>${L.length ? '' : '<p class="muted">맞는 항목이 없음.</p>'}<p class="muted" style="font-size:13px">행을 누르면 요청 메모·파일·열 목록이 펼쳐짐. 새로 올리시면 다음 번호로 자동 등록됨 (분류 기준표는 쌓인 뒤 다시 정리).</p>`;
+        `</tbody></table></div>${L.length ? '' : '<p class="muted">해당 항목 없음.</p>'}<p class="muted" style="font-size:13px">행 클릭 시 요청 메모·파일·열 목록이 펼쳐짐. 새로 올리시면 다음 번호로 자동 등록됨 (분류 기준표는 쌓인 뒤 다시 정리).</p>`;
     } else {
       const C = LIB.clean.items || [], R = new Map((LIB.raw.items || []).map(x => [x.no, x]));
       $('libBody').innerHTML = head('정리실', `같은 기준으로 합친 데이터 ${C.length}건 · 어떤 원본(D-번호)으로 만들었는지 함께`) +
@@ -6975,7 +6975,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const frOk = f => [A, B].filter(Boolean).every(x => (x.freight || []).includes(f));
     if (!frOk(QA.fr)) QA.fr = frOk('제외') ? '제외' : '포함';
     const warn = [A, B].filter(x => x && x.warn).map(x => `⚠️ ${esc(x.id)}: ${esc(x.warn)}`);
-    if (A && B && !['포함', '제외'].some(frOk)) warn.push('⚠️ 두 재료의 운송비 기준이 달라서 공헌이익을 같은 기준으로 비교할 수 없음');
+    if (A && B && !['포함', '제외'].some(frOk)) warn.push('⚠️ 두 재료의 운송비 기준이 달라서 공헌이익을 같은 기준으로 비교 불가');
     const pill = (k, v, t, on) => `<button type="button" class="btn small" data-qa="${k}" data-v="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`;
     const ms = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"`);
     const sum = A ? `${A.name}${B ? ' → ' + B.name : ''} · ${QA.divs.length ? QA.divs.join(', ') : '전 부문'} · ${QA.m0}~${QA.m1}월 ${QA.agg === 'sum' ? '누계' : '월평균'} · ${QA.frame === 'ana' ? '분석표' : '실적표'} · 공헌이익 ${FRL(QA.fr)}` : '';
@@ -6990,7 +6990,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       <div class="qa-q"><span class="qa-n">4</span><div><b>기준은?</b><div class="bar"><span class="muted">공헌이익</span>${['제외', '포함'].map(f => `<button type="button" class="btn small" data-qa="fr" data-v="${f}" aria-pressed="${QA.fr === f}"${frOk(f) ? '' : ' disabled title="고른 재료에 이 기준 자료가 없음"'}>${FRL(f)}</button>`).join('')}
         <span class="muted">금액</span>${pill('dv', 'eok', '억원', QA.div === 'eok')}${pill('dv', 'mil', '백만원', QA.div === 'mil')}</div></div></div>
       ${warn.length ? `<div class="qa-warn">${warn.join('<br>')}</div>` : ''}
-      <div class="qa-f"><label class="muted" style="flex:1">제목 <input type="text" id="qaTitle" value="${esc(QA.title)}" placeholder="재료를 고르면 자동으로 채워짐"></label><label class="muted" style="flex:1">추가 요청 <input type="text" id="qaNote" value="${esc(QA.note)}" placeholder="예) 커피믹스만 따로, 채널은 쿠팡·이마트"></label>
+      <div class="qa-f"><label class="muted" style="flex:1">제목 <input type="text" id="qaTitle" value="${esc(QA.title)}" placeholder="재료 선택 시 자동으로 채워짐"></label><label class="muted" style="flex:1">추가 요청 <input type="text" id="qaNote" value="${esc(QA.note)}" placeholder="예) 커피믹스만 따로, 채널은 쿠팡·이마트"></label>
         ${hit.length ? '' : `<button type="button" class="btn primary" id="qaGo"${A ? '' : ' disabled'}>만들어 줄 것</button>`}</div>
       ${hit.length ? `<div class="qa-hit">✅ 이미 만든 결과가 있음 — 새로 만들지 않고 여기서 보시면 됨 (기간 · 부문은 결과 화면의 선택 칸으로 좁혀 보기)<div class="bar" style="margin-top:6px">${hit.map(r => `<button type="button" class="btn primary small" data-open="${esc(r.id)}">${esc(r.id)} ${esc(r.title)} 결과 보기</button>`).join('')}<button type="button" class="btn small" id="qaGo">조건이 달라서 그래도 새로 요청</button></div></div>` : ''}
       ${sum ? `<p class="qa-sum">📋 ${esc(sum)}</p>` : ''}<p class="muted" id="qaMsg" style="font-size:12.5px;margin:4px 0 0"></p></div>`;
@@ -7012,7 +7012,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       e.target.disabled = true; $('qaMsg').textContent = '보내는 중…';
       try {
         await api(`/contents/requests/anaLink/${stamp}.json`, { method: 'PUT', body: JSON.stringify({ message: 'update', content: chB64(JSON.stringify(spec, null, 1)) }) });
-        await skNotify(t); $('qaMsg').textContent = '✅ 요청을 보냈음. 만들어지면 대화창으로 알려 드리고 분석표 목록에 새 항목으로 올라옴.';
+        await skNotify(t); $('qaMsg').textContent = '✅ 요청 전송 완료. 만들어지면 대화창으로 알려 드리고 분석표 목록에 새 항목으로 올라옴.';
       } catch (err) { $('qaMsg').textContent = '보내지 못했음. ' + (err.status ? explain(err) : err.message); e.target.disabled = false; }
     }
   });
@@ -7023,7 +7023,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     }
     const F = new Map((LIB.frames.items || []).map(f => [f.id, f])), D = new Map([...(LIB.raw.items || []).map(x => [x.no, x.title]), ...(LIB.clean.items || []).map(x => [x.no, x.title])]);
     const dataOpts = [...(LIB.clean.items || []).map(x => [x.no, x.title]), ...(LIB.raw.items || []).slice().reverse().map(x => [x.no, x.title])];
-    $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">분석 연결</h2><span class="grow muted" style="font-size:13px">데이터(원본 D · 정리 C) + 분석 틀(F) → 결과(R) · 결과를 누르면 그 화면이 열림</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>` +
+    $('libBody').innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">분석 연결</h2><span class="grow muted" style="font-size:13px">데이터(원본 D · 정리 C) + 분석 틀(F) → 결과(R) · 결과 클릭 시 그 화면이 열림</span><button class="btn small" id="libRefresh" type="button">새로고침</button></div>` +
       `<div id="qaBox"></div><h3 class="pr-sec">만든 결과</h3>` +
       `<div class="tw"><table class="at pr-t lib-t"><thead><tr><th class="l">결과</th><th class="l">데이터</th><th class="l">분석 틀</th><th></th></tr></thead><tbody>` +
       (LIB.links.items || []).map(r => { const f = F.get(r.frame) || {}; return `<tr><td class="l"><b>${esc(r.id)}</b>_${esc(r.title)}</td><td class="l">${(r.data || []).map(d => `<span class="pill" title="${esc(D.get(d) || '')}">${esc(d)} ${esc((D.get(d) || '').slice(0, 16))}</span>`).join(' ')}</td><td class="l">${esc(r.frame)} ${esc((f.title || '').split(' — ')[0])}</td><td>${r.open ? `<button type="button" class="btn small" data-open="${esc(r.id)}">열기</button>` : ''}</td></tr>`; }).join('') + `</tbody></table></div>` +
@@ -7043,7 +7043,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const op = e.target.closest('[data-open]'); if (op) { linkOpen(op.dataset.open); return; }
     if (e.target.id === 'lkSend') {
       const t = `[분석 연결 요청] ${$('lkData').value} × ${$('lkFrame').value}${$('lkNote').value.trim() ? ' — ' + $('lkNote').value.trim() : ''}`;
-      await skNotify(t); $('lkMsg').textContent = '요청을 보냈음: ' + t; $('lkNote').value = ''; return;
+      await skNotify(t); $('lkMsg').textContent = '요청 전송 완료: ' + t; $('lkNote').value = ''; return;
     }
   });
   $('libBody').addEventListener('click', e => {
@@ -7079,7 +7079,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         hmRaw('usage/storage.json').then(JSON.parse).catch(() => null)]);
       HM.data = { items, rows: hmCsv(prev).concat(hmCsv(cur)), tasks, st };
       HM.loading = null; hmRender();
-    })().catch(e => { HM.loading = null; $('hmInfo').textContent = '불러오지 못했음. ' + (e.status ? explain(e) : e.message); });
+    })().catch(e => { HM.loading = null; $('hmInfo').textContent = ' 조회 실패. ' + (e.status ? explain(e) : e.message); });
     return HM.loading;
   }
   function hmAlerts() {
@@ -7129,10 +7129,10 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     const D = HM.data; if (!D) return;
     const A = hmAlerts();
     $('hmInfo').textContent = A && A.last ? `가격 수집 최근 ${A.last}` : '';
-    if (!A) $('hmAlert').innerHTML = '<p class="muted">가격 추적 품목 정보를 불러오지 못했음.</p>';
+    if (!A) $('hmAlert').innerHTML = '<p class="muted">가격 추적 품목 정보 조회 실패.</p>';
     else {
       const pct = d => `<span class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${(d * 100).toFixed(1)}%</span>`;
-      let h = `<div class="bar" style="margin-bottom:6px"><span class="trk-seg" id="hmSeg"><button type="button" class="btn small" data-a="0" aria-pressed="${!HM.all}">쿠팡 계열</button><button type="button" class="btn small" data-a="1" aria-pressed="${HM.all}">전체 채널</button></span><span class="muted" style="font-size:12px">자사 ${A.list.filter(x => x.own).length} · 경쟁사 ${A.list.filter(x => !x.own).length}건 · 품목군을 누르면 펼쳐짐</span><span class="grow"></span><button type="button" class="btn small" id="hmAllOpen">${HM.openAll ? '모두 접기' : '모두 펴기'}</button></div>`;
+      let h = `<div class="bar" style="margin-bottom:6px"><span class="trk-seg" id="hmSeg"><button type="button" class="btn small" data-a="0" aria-pressed="${!HM.all}">쿠팡 계열</button><button type="button" class="btn small" data-a="1" aria-pressed="${HM.all}">전체 채널</button></span><span class="muted" style="font-size:12px">자사 ${A.list.filter(x => x.own).length} · 경쟁사 ${A.list.filter(x => !x.own).length}건 · 품목군 클릭 시 펼쳐짐</span><span class="grow"></span><button type="button" class="btn small" id="hmAllOpen">${HM.openAll ? '모두 접기' : '모두 펴기'}</button></div>`;
       { const n = {}, cnt = {}; for (const t of A.ats) { const dd = t.slice(0, 10); cnt[t] = (n[dd] = (n[dd] || 0) + 1); }
         const nm = t => `${t.slice(5, 10).replace('-', '/')} ${t.slice(11)} (${cnt[t]}차)`;
         const a0 = A.C ? A.C.a : (A.ats.filter(t => t < A.cut).pop() || A.ats[0]), b0 = A.C ? A.C.b : A.last;
@@ -7191,7 +7191,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   $('hmAlert').addEventListener('click', e => { const t = e.target.closest('[data-hcgo],[data-hcdef]'); if (!t) return; if (t.hasAttribute('data-hcdef')) HM.cmp = null; else { const a = HM.cmpSel.a, b = HM.cmpSel.b; HM.cmp = a < b ? { a, b } : { a: b, b: a }; } HM.more = false; hmRender(); });   // 12/8 기준 시점 → 비교 시점
   $('hmAlert').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.hcp; if (!k || !HM.ats) return; const p = e.target.dataset.p, v = e.target.value, cur = HM.cmpSel[k];
     let pre = p === 'y' ? v : p === 'm' ? cur.slice(0, 4) + '-' + v : p === 'd' ? cur.slice(0, 7) + '-' + v : null;
-    const nt = p === 'n' ? v : (HM.ats.filter(x => x.startsWith(pre)).pop() || cur); HM.cmpSel = { ...HM.cmpSel, [k]: nt }; HM.cmpOpen = true; hmRender(); });   // 연 · 월 · 일을 바꾸면 그날의 마지막 차수로
+    const nt = p === 'n' ? v : (HM.ats.filter(x => x.startsWith(pre)).pop() || cur); HM.cmpSel = { ...HM.cmpSel, [k]: nt }; HM.cmpOpen = true; hmRender(); });   // 연 · 월 · 일을 변경 시 그날의 마지막 차수로
   $('hmAlert').addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('hm-cmpd')) { HM.cmpOpen = e.target.open; const a = e.target.querySelector('.slc-ar'); if (a) a.textContent = e.target.open ? '▾' : '▸'; } }, true);
   $('hmAlert').addEventListener('click', e => { const s = e.target.closest('[data-a]'); if (s) { HM.all = s.dataset.a === '1'; HM.more = false; hmRender(); return; } if (e.target.id === 'hmAllOpen') { HM.openAll = !HM.openAll; for (const x of (hmAlerts() || { list: [] }).list) HM.open[x.grp] = HM.openAll; hmRender(); return; } const g = e.target.closest('[data-hg]'); if (g) { HM.open[g.dataset.hg] = !HM.open[g.dataset.hg]; hmRender(); } });
   $('hmLinks').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) navGo(b.dataset.nav); });
@@ -7218,7 +7218,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const r = await api('/contents/' + p.split('/').map(encodeURIComponent).join('/'), { accept: 'application/vnd.github.raw+json' });
       const url = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = url; a.download = p.split('/').pop(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
       b.textContent = t0;
-    } catch (err) { b.textContent = '받지 못했음 (' + (err.status || err.message || '') + ')'; }
+    } catch (err) { b.textContent = ' 수신 실패 (' + (err.status || err.message || '') + ')'; }
     finally { b.disabled = false; }
   });
   async function chPoll() {
@@ -7230,7 +7230,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         await Promise.all(fresh.map(async f => { try { const m = JSON.parse(await api('/contents/chat/' + day + '/' + f.name, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); CH.msgs.set(day + '/' + f.name, m); } catch (e) {} }));
       }
       chRender(); chHeartbeat();
-    } catch (e) { $('chStat').textContent = '대화를 불러오지 못했음. ' + (e.status ? explain(e) : e.message); }
+    } catch (e) { $('chStat').textContent = '대화 조회 실패. ' + (e.status ? explain(e) : e.message); }
     CH.busy = false; CH.polled = true;
   }
   function chSorted() { return [...CH.msgs.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1); }
@@ -7241,7 +7241,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     CH.wait = !!lastU && (!lastC || lastC[0] < lastU[0]) && lastU[1].src === 'web';
     if (force || sig !== CH.sig) { CH.sig = sig; const keep = el.scrollTop; el.innerHTML = L.length ? L.map(([k, m], i) => { const d = k.slice(0, 10), pd = i ? L[i - 1][0].slice(0, 10) : '';
       return (d !== pd ? `<div class="ch-day">${d}</div>` : '') + `<div class="ch-m ${m.who === 'u' ? 'me' : 'cl'}"><div class="ch-b">${chFmt(m.text || '')}</div><div class="ch-meta">${m.who === 'u' ? '나' : 'Claude'} · ${esc((m.ts || '').slice(11, 16))}${m.src === 'discord' ? ' · 디스코드' : ''}</div></div>`; }).join('')
-      : '<p class="muted" style="padding:10px">아직 대화가 없음. 아래에 입력하면 본체 PC의 Claude에게 전달됨.</p>'; if (!force && !near) el.scrollTop = keep; }
+      : '<p class="muted" style="padding:10px">대화 없음. 아래에 입력하면 본체 PC의 Claude에게 전달됨.</p>'; if (!force && !near) el.scrollTop = keep; }
     $('chStat').textContent = CH.wait ? '전달됨 · Claude가 확인하는 중… (본체 PC가 켜져 있어야 함)' : '';
     if (CH.open) { if (force || near) el.scrollTop = el.scrollHeight; CH.seen = last; try { localStorage.setItem('data-window-chat-seen', last); } catch (e) {} }
     $('chatBtn').classList.toggle('dot', !CH.open && last > CH.seen && L.length && L[L.length - 1][1].who === 'c');
@@ -7298,7 +7298,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   });
 
   // ---------- 기타 · 스킬 트리: price-data skills/<id>/SKILL.md (frontmatter name/description/area/status) ----------
-  // 사용자가 보고·고치고·추가하면 저장소에 저장되고 대화로 알림 → 본체 PC Claude가 받아서 작업 규칙으로 씀
+  // 사용자가 보고·수정하고·추가하면 저장소에 저장되고 대화로 알림 → 본체 PC Claude가 받아서 작업 규칙으로 씀
   const SK = { list: null, cur: '', edit: false, loading: null, open: {} };
   const skB64dec = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
   function skParse(t) {
@@ -7331,7 +7331,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
           return { id: d.name, sha: f.sha, text, ...p }; } catch (e) { return null; } }))).filter(Boolean);
         if (!SK.cur && SK.list.length) SK.cur = SK.list[0].id;
         skRender();
-      } catch (e) { $('skTree').innerHTML = `<p class="err">불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; }
+      } catch (e) { $('skTree').innerHTML = `<p class="err"> 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; }
       SK.loading = null;
     })();
     return SK.loading;
@@ -7344,7 +7344,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       const id = key + '>' + k, kids = obj[k]._k, open = SK.open[id] !== false;
       return `<div class="sk-n"><button type="button" class="sk-f" data-f="${esc(id)}" style="padding-left:${6 + depth * 14}px">${open ? '▾' : '▸'} ${esc(k)}</button>${open ? (kids._s || []).map(s => `<button type="button" class="sk-i${s.id === SK.cur ? ' on' : ''}" data-s="${esc(s.id)}" style="padding-left:${22 + depth * 14}px">${esc(s.fm.title || s.fm.name || s.id)} ${s.fm.status && s.fm.status !== '작성됨' ? `<span class="pill">${esc(s.fm.status)}</span>` : ''}</button>`).join('') + node(kids, depth + 1, id) : ''}</div>`;
     }).join('');
-    $('skTree').innerHTML = L.length ? node(root, 0, '') : '<p class="muted">아직 스킬이 없음.</p>';
+    $('skTree').innerHTML = L.length ? node(root, 0, '') : '<p class="muted">스킬 없음.</p>';
     const s = L.find(x => x.id === SK.cur);
     if (!s) { $('skView').innerHTML = '<p class="muted">왼쪽에서 스킬을 선택 바람.</p>'; return; }
     if (SK.edit) {
@@ -7369,7 +7369,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
     if (e.target.id === 'skSave') {
       const s = SK.list.find(x => x.id === SK.cur), t = $('skText').value; e.target.disabled = true; $('skMsg').textContent = '저장 중…';
       try { s.sha = await skPut(s.id, t, s.sha); s.text = t; Object.assign(s, skParse(t)); SK.edit = false; skRender(); skNotify(`[스킬 수정] ${s.id} (${s.fm.title || s.fm.name || ''}) — 반영해 줘`); }
-      catch (x) { $('skMsg').textContent = '저장하지 못했음. ' + (x.status === 409 ? '그사이 다른 곳에서 바뀌었음. 새로고침 후 다시 해 줄 것.' : x.status ? explain(x) : x.message); e.target.disabled = false; }
+      catch (x) { $('skMsg').textContent = '저장 실패. ' + (x.status === 409 ? '그사이 다른 곳에서 바뀌었음. 새로고침 후 다시 해 줄 것.' : x.status ? explain(x) : x.message); e.target.disabled = false; }
     }
   });
   $('skNew').addEventListener('click', async () => {
@@ -7474,7 +7474,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
   }
   async function fcRender() {
     const B = $('libBody');
-    if (!FC.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await fcLoad(); } catch (e) { B.innerHTML = `<p class="err">예측 데이터를 불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    if (!FC.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await fcLoad(); } catch (e) { B.innerHTML = `<p class="err">예측 데이터 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const J = FC.data, c = FC.di.get(FC.cut), M = fcModel(c, FC.promos), k = FC.k, ku = k === 'g' ? '백만원' : '개';
     let mtd = 0, rest = 0, act = 0, prev = 0; for (const o of M.rows) { mtd += o.mtd[k]; rest += o.rest[k]; act += o.act[k]; prev += o.prev[k]; }
     const land = mtd + rest, ymL = M.ym.replace('-', '년 ') + '월', full = M.T[0] > M.cut;
@@ -7513,7 +7513,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
         ${kpi('전월 실적 (' + M.pm.slice(5) + '월)', M.prevFull ? fcV(prev, k) + ' ' + ku : '–', M.prevFull && prev ? '착지 전월비 ' + fcPct(land / prev - 1) : '')}
         ${M.actFull ? kpi('실제 (검증)', fcV(act, k) + ' ' + ku, '예측 오차 ' + fcPct(land / act - 1)) : ''}</div>
       <div class="fc-card">${fcChart(M)}<div class="muted" style="font-size:12px"><span class="fc-lg a"></span> 실적 <span class="fc-lg f"></span> 예측 ${M.day.some(x => !x.past && x.has) ? '<span class="fc-lg r"></span> 실제(검증용)' : ''} · 세로선 = 일요일 · 요일 지수 ${['일', '월', '화', '수', '목', '금', '토'].map((n, i) => n + ' ' + M.dw[i].toFixed(2)).join(' ')}</div></div>
-      <h3 class="pr-sec">분류별 착지 <small class="muted">(${ku}) 행을 누르면 펼쳐짐</small></h3>
+      <h3 class="pr-sec">분류별 착지 <small class="muted">(${ku}) 행 클릭 시 펼쳐짐</small></h3>
       <div class="tw"><table class="at pr-t fc-t"><thead><tr><th class="l">구분</th><th>누적 실적</th><th>남은 기간 예측</th><th>월말 착지</th><th>전월 실적</th><th>전월비</th>${showAct ? '<th>실제</th><th>오차</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>
       <h3 class="pr-sec">행사 반영 <small class="muted">기준일 이후 날짜에만 적용 · 증가율 칸의 회색 글씨 = 지난 90일 행사일 평균 증가율</small></h3>
       <div class="bar"><select id="fcPT"><option value="all|">${esc(fcNm())} 전체</option><optgroup label="하위카테고리">${cats.map(v => `<option value="cat|${esc(v)}">${esc(v)}</option>`).join('')}</optgroup><optgroup label="세부카테고리">${subs.map(v => `<option value="sub|${esc(v)}">${esc(v)}</option>`).join('')}</optgroup><optgroup label="SKU (최근 30일 매출 상위 150)">${topSku.map(s => `<option value="sku|${esc(s.id)}">${esc(s.name)}</option>`).join('')}</optgroup></select>
@@ -7521,7 +7521,7 @@ ${parts.map(([id, , h], i) => `<div class="view" id="${id}"${i ? ' hidden' : ''}
       ${FC.promos.length ? `<div class="tw"><table class="at pr-t"><thead><tr><th class="l">대상</th><th>기간</th><th>증가율</th><th></th></tr></thead><tbody>${promoRows}</tbody></table></div>` : '<p class="muted" style="font-size:13px">등록된 행사가 없음. 행사 캘린더 연결은 다음 단계 (캘린더의 쿠팡 행사 → 자동 반영).</p>'}
       <h3 class="pr-sec">정확도 점검 <small class="muted">지난달들에 같은 방법으로 예측했다면 — ${esc(fcNm())} 전체 ${J.gLabel ? esc(J.gLabel) : '매출'} 착지 오차 (+ 과대, − 과소)</small></h3>
       <div class="tw"><table class="at pr-t"><thead><tr><th class="l">기준일</th>${bt.map(r => `<th>${+r.ym.slice(5)}월</th>`).join('')}<th>평균 오차(절대)</th></tr></thead><tbody>${labs.map(l => `<tr><td class="l">${l === '전월말' ? '전월 말일 (한 달 전체)' : '그달 ' + l}</td>${bt.map(r => `<td class="n">${fcPct(r.e[l])}</td>`).join('')}<td class="n"><b>${mape(l) == null ? '–' : (mape(l) * 100).toFixed(1) + '%'}</b></td></tr>`).join('')}</tbody></table></div>
-      <p class="muted" style="font-size:13px">방법: SKU별 최근 7일·28일 일평균 (요일 효과를 걷어낸 값, 7일 40% + 28일 60%) × 요일 지수 (채널 전체 최근 8주) × 행사 증가율. 반품으로 음수인 날은 0으로 보고 평균을 냄. 작년 같은 달 데이터와 행사 캘린더가 연결되면 정확도를 더 올릴 수 있음.</p>`;
+      <p class="muted" style="font-size:13px">방법: SKU별 최근 7일·28일 일평균 (요일 효과를 걷어낸 값, 7일 40% + 28일 60%) × 요일 지수 (채널 전체 최근 8주) × 행사 증가율. 반품으로 음수인 날은 0으로 보고 평균을 냄. 작년 동월 데이터와 행사 캘린더가 연결되면 정확도를 더 올릴 수 있음.</p>`;
     const hint = () => { const [t, v] = $('fcPT').value.split('|'); const h = fcUplift(c, s => fcMatch({ t, v }, s)); $('fcPU').placeholder = h ? Math.round(h.up * 100) : '%'; $('fcHint').textContent = h ? `지난 90일 행사일 ${h.days}일 평균 ${fcPct(h.up)}` : '지난 90일 행사일이 적어 참고값 없음'; };
     hint(); $('fcPT').addEventListener('change', hint);
   }
@@ -7563,7 +7563,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     if (WS.cache.has(p)) return WS.cache.get(p);
     const pr = (async () => {
       const r = await fetch('/share/d/' + WS.id + '/' + f.h + '.json', { cache: 'no-store' });
-      if (!r.ok) throw new ApiError(r.status, '공유 파일을 받지 못했음');
+      if (!r.ok) throw new ApiError(r.status, '공유 파일 수신 실패');
       const b = await r.json();
       let raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: wsUnb64(b.iv) }, WS.key, wsUnb64(b.ct)));
       if (f.z) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -7595,7 +7595,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     for (let i = NAV.length - 1; i >= 0; i--) { const [id, t] = NAV[i]; if (HIDE.has(id) || (id === 'g' && HIDEG.has(t))) NAV.splice(i, 1); }
     navBuild();
     { const b = document.createElement('button'); b.className = 'btn small'; b.id = 'wsDl'; b.type = 'button'; b.textContent = '⬇ 이 화면 표 엑셀로 받기'; b.title = '지금 보이는 표를 시트별로 받음'; document.querySelector('header.top').appendChild(b);   // 12/28 사용자: 공유판에서 모든 화면 내려받기
-      b.addEventListener('click', () => { const p = [...document.querySelectorAll('section.pane')].find(x => x.getClientRects().length), n = NAV.find(x => x[0] === NAVCUR), go = () => { if (!p || !window.tablesXlsx(p, `${n ? n[1].replace(' ↗', '') : '화면'}_${new Date().toLocaleDateString('sv')}`)) toastWs('이 화면에는 받을 표가 없음'); }; go(); }); }
+      b.addEventListener('click', () => { const p = [...document.querySelectorAll('section.pane')].find(x => x.getClientRects().length), n = NAV.find(x => x[0] === NAVCUR), go = () => { if (!p || !window.tablesXlsx(p, `${n ? n[1].replace(' ↗', '') : '화면'}_${new Date().toLocaleDateString('sv')}`)) toastWs('내려받을 표 없음'); }; go(); }); }
     $('loginPane').hidden = true; $('who').hidden = true; $('chatBtn').hidden = true;
     document.body.classList.add('nav'); $('side').hidden = false;
     // 12/28 사용자: 공유 링크에서도 전부 내려받기 가능, 고치기만 막음 (wsApi가 GET 말고는 403)
@@ -7606,7 +7606,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
   function toastWs(t) { let d = document.getElementById('wsToast'); if (!d) { d = document.createElement('div'); d.id = 'wsToast'; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(28,28,30,.9);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:9999'; document.body.appendChild(d); } d.textContent = t; d.hidden = false; clearTimeout(d._t); d._t = setTimeout(() => { d.hidden = true; }, 2200); }
 
   // ---------- 실적표 슬라이서: 가격 추적처럼 위쪽 접히는 선택 칸 (12/4) ----------
-  // 오른쪽 330px 기둥 대신 위에 「자료원: SAP 원장 ▾」 같은 알약 한 줄. 누르면 그 슬라이서만 펼쳐짐 (안의 버튼 · 찾기 · 끌어 고르기는 그대로).
+  // 오른쪽 330px 기둥 대신 위에 「자료원: SAP 원장 ▾」 같은 알약 한 줄. 클릭 시 그 슬라이서만 펼쳐짐 (안의 버튼 · 찾기 · 끌어 고르기는 그대로).
   function psPillText(d) {
     const D = PS.model.dims[d], f = PS.s.filt[d];
     if (!f) return '전체';
@@ -7636,7 +7636,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
         <div class="ppb"><button type="button" class="btn small" data-pshowdef>처음 설정으로</button></div></div></details>
       <label class="pdiv">금액 <select data-pdiv>${PERF_DIVS.map(([v, t]) => `<option value="${v}"${v === s.div ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
   }
-  // 펼친 알약 기억 (다시 그려도 열린 채로) · 하나 열면 나머지는 닫힘 · 바깥 누르면 닫힘
+  // 펼친 알약 기억 (다시 그려도 열린 채로) · 하나 열면 나머지는 닫힘 · 바깥 클릭 시 닫힘
   $('pBar').addEventListener('toggle', e => {
     const t = e.target; if (!PS || !t.classList || !t.classList.contains('pdd')) return;
     const id = t.dataset.dd === 'more' ? 'more' : +t.dataset.dd;
@@ -7694,7 +7694,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     return `<div class="ci-f"><label>펼치는 순서<select data-cis="path">${Object.entries(CI_P).map(([k, v]) => `<option value="${k}"${CI.path === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label>영향을 재는 기준<select data-cis="base">${[['scope', '고른 범위 전체'], ['div', '부문 안'], ['team', '팀 안'], ['ch', '채널 안'], ['par', '바로 위 단계 안']].filter(([k]) => ({ div: [0], team: [1], ch: [2] })[k] == null || CI_P[CI.path][1].includes(({ div: 0, team: 1, ch: 2 })[k])).map(([k, t]) => `<option value="${k}"${CI.base === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <button type="button" class="btn small" data-ciall="1">한 단계 펼치기</button><button type="button" class="btn small" data-ciall="0">모두 접기</button>${WS ? '' : '<button type="button" class="btn small" data-cicsv>이 표 엑셀로 받기</button>'}
-      <span class="muted" style="font-size:12px">줄을 누르면 펼쳐짐 · 제목을 누르면 그 값이 큰 순서로 바뀜</span></div>
+      <span class="muted" style="font-size:12px">줄 클릭 시 펼쳐짐 · 제목 클릭 시 그 값이 큰 순서로 바뀜</span></div>
       <div class="tw ci-tw"><table class="at ci-t"><thead><tr>${CI_H.map(([k, t]) => `<th class="${k === 'nm' ? 'l' : ''}"${k && k !== 'nm' ? ` data-ciso="${k}" style="cursor:pointer"` : ''}>${t}${CI.sort === k && k ? (CI.asc ? ' ▴' : ' ▾') : ''}</th>`).join('')}</tr></thead><tbody>${out.map(n => { const x = n.x, i = n.i || {}; return `<tr class="ci-l${n.lv}"${n.kids ? ` data-cik="${esc(n.key)}" data-ciop="${+n.op}"` : ''}><td class="l ci-nm" style="padding-left:${6 + n.lv * 12}px">${n.kids ? (n.op ? '▾ ' : '▸ ') : ''}${esc(n.nm)}${n.dim === 6 && n.q[0][7] && n.q.every(r => r[7] === n.q[0][7]) ? (t => t ? `<br><small class="muted">${esc(t)}</small>` : '')(CI.d.dim.note[n.q[0][7]]) : ''}</td>
         <td class="n">${ciE(x.s6)}</td><td class="n">${ciE(x.s7)}</td><td class="n">${gapT(x)}</td><td class="n ci-g">${ciE(x.c6)}</td><td class="n">${ciE(x.c7)}</td><td class="n">${ciR(x.c6, x.s6)}</td><td class="n">${ciR(x.c7, x.s7)}</td><td class="n">${ciC(ciSelf(x))}</td>
         <td class="n ci-g"><b>${ciC(i.t)}</b></td><td class="n">${ciC(i.a)}</td><td class="n">${ciC(i.m)}</td><td class="n">${ciC(i.c)}</td><td class="n ci-g">${ciR(x.s6 - x.c6 - x.p6, x.s6)}</td><td class="n">${ciR(x.s7 - x.c7 - x.p7, x.s7)}</td><td class="n">${ciR(x.p6, x.s6)}</td><td class="n">${ciR(x.p7, x.s7)}</td><td class="n">${ciE(x.p6)}</td><td class="n">${ciE(x.p7)}</td><td class="n">${ciC((x.p7 - x.p6) / 1e8, 1, 'ci-dn', 'ci-up')}</td><td class="l ci-why">${n.dim === 6 ? '' : ciWhy(n.q)}</td></tr>`; }).join('')}</tbody></table></div>`;
@@ -7703,7 +7703,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     const g = {}; for (const r of ciRows('')) (g[r.k] = g[r.k] || []).push(r); const T = ciAgg(ciRows('')), t = CI.q.trim().toLowerCase();
     let L = Object.entries(g).map(([k, q]) => { const x = ciAgg(q); return { k, x, i: ciImp(x, T) || { t: 0, a: 0, m: 0, c: 0 }, s: CI.d.st[k] || ['없음', '', '', '', 0, ''] }; }).filter(n => !t || (n.k + n.s[2]).toLowerCase().includes(t)).sort((a, b) => Math.abs(b.i.t) - Math.abs(a.i.t));
     const ch = Object.keys(CI.dir).length, tot = L.length;
-    return `<div class="ci-f"><input type="search" data-ciq placeholder="채널 · 소분류 · 계획 내용 찾기" value="${esc(CI.q)}" style="width:240px;max-width:100%"><span class="muted" style="font-size:12px">「계획 방향」을 바꾸면 1)과 3)이 다시 나뉨. 내 화면에서만 바뀌고 비용율과 합계는 그대로임.</span>${ch ? `<button type="button" class="btn small" data-cidr>바꾼 방향 ${ch}개 되돌리기</button>` : ''}</div>
+    return `<div class="ci-f"><input type="search" data-ciq placeholder="채널 · 소분류 · 계획 내용 찾기" value="${esc(CI.q)}" style="width:240px;max-width:100%"><span class="muted" style="font-size:12px">「계획 방향」을 변경 시 1)과 3)이 다시 나뉨. 내 화면에서만 바뀌고 비용율과 합계는 그대로임.</span>${ch ? `<button type="button" class="btn small" data-cidr>바꾼 방향 ${ch}개 되돌리기</button>` : ''}</div>
       <div class="tw ci-tw"><table class="at ci-t"><thead><tr><th class="l">채널 · 소분류</th><th>27 매출<br>(억)</th><th>비용액<br>26 (억)</th><th>비용액<br>27 (억)</th><th>비용율<br>26</th><th>비용율<br>27</th><th>율 변화 비용<br>(억)</th><th>영향 합계<br>(%p)</th><th>1) 전략<br>운영방향</th><th>2) P-MIX</th><th>3) 추정</th><th>계획 방향</th><th class="l">TM · 영업부 계획</th><th class="l">출처</th></tr></thead><tbody>${L.slice(0, CI.n).map(n => { const [c, s] = n.k.split('|'), dv = CI.dir[n.k] || n.s[0]; return `<tr><td class="l ci-nm"><b>${esc(ciNm(c))}</b><br>${esc(ciNm(s))}</td><td class="n">${ciE(n.x.s7)}</td><td class="n">${ciE(n.x.c6)}</td><td class="n">${ciE(n.x.c7)}</td><td class="n">${ciR(n.x.c6, n.x.s6)}</td><td class="n">${ciR(n.x.c7, n.x.s7)}</td><td class="n">${ciC((n.x.a + n.x.c) / 1e8, 1)}</td><td class="n ci-g"><b>${ciC(n.i.t)}</b></td><td class="n">${ciC(n.i.a)}</td><td class="n">${ciC(n.i.m)}</td><td class="n">${ciC(n.i.c)}</td><td><select data-cid="${esc(n.k)}">${['하락', '상승', '없음'].map(o => `<option${o === dv ? ' selected' : ''}>${o}</option>`).join('')}</select></td><td class="l ci-why">${esc(n.s[2])}</td><td class="l" style="white-space:normal;min-width:110px;font-size:12px">${esc(n.s[3])}</td></tr>`; }).join('')}</tbody></table></div>${tot > CI.n ? `<p><button type="button" class="btn small" data-cimore>더 보기 (${CI.n} / ${tot})</button></p>` : ''}`;
   }
   // 전략 방향의 소분류 줄 + 제품(SKU) 줄. s = [소분류, 매출26 · 27, 비용26 · 27, 이익26 · 27, 율26 · 27, 영향, 채널(0 = 구분 전체, 배열 = 그 채널만, null = 연결 안 됨)]. 영향 기준 = 그 구분
@@ -7721,7 +7721,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     const P = CI.d.plan.map((p, i) => ({ ...p, id: i })).filter(p => p.lv === CI.lv), one = CI.d.one;
     const e1 = (x, s) => x == null || s == null ? '–' : ciE(x * 1e8), rt = (x, s) => x == null || !(s > .01) ? '–' : (x * 100).toFixed(1), og = (s, c, p) => c == null || p == null ? null : (s - c - p) / s;   // 억 단위. 매출 1백만 원 아래는 율을 안 냄 (펼쳐 보기와 같게)
     const cell = v => `<td class="n">${e1(v[0], 0)}</td><td class="n">${e1(v[1], 0)}</td><td class="n">${v[0] == null && v[1] == null ? '–' : ciC((v[1] || 0) - (v[0] || 0), 1, 'ci-dn', 'ci-up')}</td><td class="n">${v[0] > .01 ? v[1] > .01 ? ciC((v[1] / v[0] - 1) * 100, 1, 'ci-dn', 'ci-up') + '%' : '종료' : v[1] > .01 ? '신규' : '–'}</td><td class="n ci-g">${e1(v[2], v[0])}</td><td class="n">${e1(v[3], v[1])}</td><td class="n">${rt(v[6], v[0])}</td><td class="n">${rt(v[7], v[1])}</td><td class="n ci-g"><b>${ciC(v[8])}</b></td><td class="n">${ciC(v[9])}</td><td class="n">${ciC(v[10])}</td><td class="n ci-g">${rt(og(v[0], v[2], v[4]), v[0])}</td><td class="n">${rt(og(v[1], v[3], v[5]), v[1])}</td><td class="n">${rt(v[4] == null ? null : v[4] / v[0], v[0])}</td><td class="n">${rt(v[5] == null ? null : v[5] / v[1], v[1])}</td><td class="n">${v[4] == null || v[5] == null ? '–' : ciC(v[5] - v[4], 1, 'ci-dn', 'ci-up')}</td>`;
-    return `<div class="ci-f"><span class="seg">${['부문 → 팀', '팀 → 채널'].map(l => `<button type="button" class="btn small" data-cilv="${l}" aria-pressed="${CI.lv === l}">${l}</button>`).join('')}</span><span class="muted" style="font-size:12px">항목과 문구는 12/22 발표자료, 숫자는 12/28 새 기준으로 다시 계산한 값임. 줄을 누르면 소분류 → 제품까지 펼쳐짐.</span><button type="button" class="btn small" data-cisx="1">한 단계 펼치기</button><button type="button" class="btn small" data-cisx="0">모두 접기</button></div>
+    return `<div class="ci-f"><span class="seg">${['부문 → 팀', '팀 → 채널'].map(l => `<button type="button" class="btn small" data-cilv="${l}" aria-pressed="${CI.lv === l}">${l}</button>`).join('')}</span><span class="muted" style="font-size:12px">항목과 문구는 12/22 발표자료, 숫자는 12/28 새 기준으로 다시 계산한 값임. 줄 클릭 시 소분류 → 제품까지 펼쳐짐.</span><button type="button" class="btn small" data-cisx="1">한 단계 펼치기</button><button type="button" class="btn small" data-cisx="0">모두 접기</button></div>
       <div class="tw ci-tw"><table class="at ci-t"><thead><tr><th class="l">구분 · 항목</th><th>26 매출<br>(억)</th><th>27 매출<br>(억)</th><th>매출 증감<br>(억)</th><th>증감률</th><th>비용액<br>26 (억)</th><th>비용액<br>27 (억)</th><th>비용율<br>26</th><th>비용율<br>27</th><th>영향 합계<br>(%p)</th><th>전략</th><th>P-MIX</th><th>원가율<br>26</th><th>원가율<br>27</th><th>이익율<br>26</th><th>이익율<br>27</th><th>이익 증감<br>(억)</th><th class="l">27년 전략 방향</th></tr></thead><tbody>${P.map(p => { const o = one.find(x => CI.lv === '부문 → 팀' && p.name.replace(/\s|계|팀|부문/g, '') === x[1].replace(/\s|팀|부문/g, '')); return `<tr class="ci-l0"><td class="l ci-nm">${esc(p.name)}</td>${cell(p.num)}<td class="l ci-why">${o ? esc(o[2]) : ''}</td></tr>` + p.items.map((q, j) => { const k = 'S' + p.id + '.' + j, op = CI.open[k]; return `<tr class="ci-l2" data-cik="${k}"><td class="l ci-nm" style="padding-left:14px">${q.subs.length ? (op ? '▾ ' : '▸ ') : ''}${esc(q.no || '')} ${esc(q.t || '')}</td>${cell(q.num)}<td class="l ci-why">${esc(q.x || '')}${q.chk ? `<br><span class="ci-up">확인: ${esc(q.chk)}</span>` : ''}</td></tr>` + (op ? q.subs.map((s, h) => ciSub(p, s, k + '.' + h, cell)).join('') : ''); }).join(''); }).join('')}</tbody></table></div>`;
   }
   function ciAspHtml() {
@@ -7736,7 +7736,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
   const ciDescHtml = () => CI.d.desc.filter(x => !['시트', '계획 방향 바꿔 보기'].includes(x[0])).map(x => `<div class="ci-d"><h3>${esc(x[0])}</h3><p>${esc(x[1] || '')}</p></div>`).join('');
   async function ciRender() {
     const B = $('libBody');
-    if (!CI.d) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { CI.d = JSON.parse(await api('/contents/analysis-fac/cost-impact.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); ciPrep(); } catch (e) { CI.d = null; B.innerHTML = `<p class="err">자료를 불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } if (LIBMODE !== 'cimp') return; }
+    if (!CI.d) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { CI.d = JSON.parse(await api('/contents/analysis-fac/cost-impact.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); ciPrep(); } catch (e) { CI.d = null; B.innerHTML = `<p class="err">자료 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } if (LIBMODE !== 'cimp') return; }
     if (!CI_P[CI.path]) CI.path = 'org'; const need = ({ div: 0, team: 1, ch: 2 })[CI.base]; if (need != null && !CI_P[CI.path][1].includes(need)) CI.base = 'scope';
     const sc = B.querySelector('.ci-tw'), st = sc ? [sc.scrollTop, sc.scrollLeft] : null, T = ciAgg(ciRows('')), i = ciImp(T, T) || { t: 0, a: 0, m: 0, c: 0 }, eff = p => ciS(p / 100 * T.s7 / 1e8, 1) + '억', fil = CI_D.some(([k]) => (CI.f[k] || []).length);
     const kp = (t, b, s) => `<div class="ci-c"><small>${t}</small><b>${b}</b><i>${s}</i></div>`;
@@ -7764,7 +7764,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
       const a = document.createElement('a'), u = URL.createObjectURL(await buildXlsx([{ name: '비용율 영향도', rows, header: true, widths: [34] }])); a.href = u; a.download = '비용율 영향도 26-27.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } });
 
   // ---------- 수익율 분석 · 채널별 월별 현황 (12/10 사용자: 요약표만, SKU 없이) — price-data retail/sum/summary.json ----------
-  // 필터 = design-system 「선택 칸」: 알약(연도 · 채널 · 소분류) → 펼치면 찾기 + 체크 (Space 고르기 · Enter/조회 = 조회 · Esc 취소 · 바깥 누르면 조회), 후보는 서로 걸러짐. 고른 것만 맨 위 합계.
+  // 필터 = design-system 「선택 칸」: 알약(연도 · 채널 · 소분류) → 펼치면 찾기 + 체크 (Space 고르기 · Enter/조회 = 조회 · Esc 취소 · 바깥 클릭 시 조회), 후보는 서로 걸러짐. 고른 것만 맨 위 합계.
   const SM = { data: null, loading: null, view: 'org', open: { '': true }, ms: [0, 1, 2, 3, 4, 5, 6, 7, 8], y: '', f: { ch: [], sub: [] }, dd: '', pend: null };
   try { const s = JSON.parse(localStorage.getItem('data-window-sm') || '{}'); if (s.view) SM.view = s.view; if (s.ms) SM.ms = s.ms; if (s.open) SM.open = s.open; if (s.f) SM.f = { ch: s.f.ch || [], sub: s.f.sub || [] }; } catch (e) {}
   const smSave = () => { try { localStorage.setItem('data-window-sm', JSON.stringify({ view: SM.view, ms: SM.ms, open: SM.open, f: SM.f })); } catch (e) {} };
@@ -7803,7 +7803,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     smSave(); smRender(); }
   async function smRender() {
     const B = $('libBody');
-    if (!SM.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await smLoad(); } catch (e) { B.innerHTML = `<p class="err">현황 데이터를 불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    if (!SM.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await smLoad(); } catch (e) { B.innerHTML = `<p class="err">현황 데이터 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const D = SM.data, years = [...new Set(D.rows.flatMap(r => Object.keys(r.y)))].sort();
     if (!years.includes(SM.y)) SM.y = years[years.length - 1];
     const fil = SM.f.ch.length || SM.f.sub.length, root = smTree(smRows(''), SM.y), mons = [...Array(12)].map((_, i) => i + 1);
@@ -7826,7 +7826,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     if (root.kids.size) walk(root, 0);
     const chips = SM_MET.map((m, i) => `<button type="button" class="btn small" data-smm="${i}" aria-pressed="${SM.ms.includes(i)}">${m[0]}</button>`).join('');
     const yPill = `<details class="pdd on" data-smdd="y"${SM.dd === 'y' ? ' open' : ''}><summary><span class="pk">연도</span> <b>${esc(SM.y)}</b> ▾</summary><div class="pdp sm-pdp" style="width:160px">${years.map(y => `<button type="button" class="btn small" data-smy="${y}" aria-pressed="${y === SM.y}">${y}</button>`).join(' ')}</div></details>`;
-    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">채널별 월별 현황</h2><span class="grow muted" style="font-size:13px">요약표 · 단위: 금액 백만원 · 비율 % (분모 = 공장도가 기준 매출) · 행을 누르면 펼쳐짐</span></div>
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">채널별 월별 현황</h2><span class="grow muted" style="font-size:13px">요약표 · 단위: 금액 백만원 · 비율 % (분모 = 공장도가 기준 매출) · 행 클릭 시 펼쳐짐</span></div>
       <div id="smBar" class="pbar pbar2"><div class="pline">${yPill}${smPill('ch')}${smPill('sub')}<button type="button" class="btn small" data-small0${fil ? '' : ' disabled'}>모두 해제</button><span class="sp"></span>
         <span class="seg" role="group"><button type="button" class="btn small" data-smv="org" aria-pressed="${SM.view === 'org'}">부문 › 팀 › 채널</button><button type="button" class="btn small" data-smv="cat" aria-pressed="${SM.view === 'cat'}">대분류 › 소분류 › 채널</button></span>
         <button type="button" class="btn small" id="smAll">모두 펼치기</button><button type="button" class="btn small" id="smNone">모두 접기</button></div>
@@ -7881,7 +7881,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
       <tr><td class="l">현재 (11월 일부)</td>${K.map(k => `<td>${mn(T0[k[1]])}</td>`).join('')}<td>${pc(T0.cm, T0.gross)}</td></tr>
       <tr><td class="l"><b>시뮬레이션</b></td>${K.map(k => `<td><b>${mn(T1[k[1]])}</b></td>`).join('')}<td><b>${pc(T1.cm, T1.gross)}</b></td></tr>
       <tr><td class="l">차이</td>${K.map(k => `<td>${dl(T0[k[1]], T1[k[1]], d => mn(d))}</td>`).join('')}<td>${T0.gross && T1.gross ? dl(T0.cm / T0.gross * 1000, T1.cm / T1.gross * 1000, d => (d / 10).toFixed(1) + '%p') : '–'}</td></tr></tbody></table></div>
-      <div class="bar" style="margin:10px 0 6px"><input type="search" id="nvQ" placeholder="SKU 찾기" value="${esc(NV.q)}" style="min-width:220px"><span class="muted" style="font-size:12px">판매가 · 수량 칸을 고치고 Enter (바꾼 SKU가 위로) · DC율 · 수수료율 · 광고비율 · 원가 · 물류는 SKU 평균 고정</span><span class="sp" style="flex:1"></span><button type="button" class="btn small" data-nvreset${Object.keys(NV.sim).length ? '' : ' disabled'}>모두 되돌리기</button></div>
+      <div class="bar" style="margin:10px 0 6px"><input type="search" id="nvQ" placeholder="SKU 찾기" value="${esc(NV.q)}" style="min-width:220px"><span class="muted" style="font-size:12px">판매가 · 수량 칸을 수정하고 Enter (바꾼 SKU가 위로) · DC율 · 수수료율 · 광고비율 · 원가 · 물류는 SKU 평균 고정</span><span class="sp" style="flex:1"></span><button type="button" class="btn small" data-nvreset${Object.keys(NV.sim).length ? '' : ' disabled'}>모두 되돌리기</button></div>
       <div class="tw sm-tw nv-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">SKU</th><th>판매가 (원/개)</th><th>수량 (개)</th><th>실매출 비율</th><th>수수료율</th><th>광고비율</th><th>원가율</th><th>공헌이익 현재</th><th>공헌이익 시뮬</th><th>차이</th><th>CM율 현재 → 시뮬</th></tr></thead><tbody>
       ${show.map(x => `<tr${x.ch ? ' style="background:rgba(0,122,255,.06)"' : ''}><td class="l" title="${esc(x.r.code)} · ${esc(x.r.sub)}">${esc(x.r.nm)}</td>
         <td><input class="nv-in" data-nvp="${esc(x.r.code)}" value="${Math.round(x.p)}" inputmode="numeric" style="width:84px;text-align:right"><div class="muted" style="font-size:10.5px">현재 ${won(x.u.p)}</div></td>
@@ -7892,7 +7892,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
   }
   async function nvRender() {
     const B = $('libBody');
-    if (!NV.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { NV.data = JSON.parse(await api('/contents/retail/sum/naver.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { B.innerHTML = `<p class="err">네이버 데이터를 불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    if (!NV.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { NV.data = JSON.parse(await api('/contents/retail/sum/naver.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { B.innerHTML = `<p class="err">네이버 데이터 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const D = NV.data, yms = Object.keys(D.months).sort(); if (!yms.includes(NV.ym)) NV.ym = yms[yms.length - 1];
     const M = D.months[NV.ym], R = M.rows;
     const segH = `<span class="seg" role="group"><button type="button" class="btn small" data-nvmode="now" aria-pressed="${NV.mode === 'now'}">현황표</button><button type="button" class="btn small" data-nvmode="sim" aria-pressed="${NV.mode === 'sim'}">시뮬레이션</button></span>`;
@@ -7904,7 +7904,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     for (const [a, A] of [...tree].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const LA = [...A.values()].flat(); body += `<tr class="lv0 ow-g" data-nvk="${esc(a)}"><td class="l">${NV.open[a] ? '▾' : '▸'} ${esc(a)}</td>${cells(sum(LA))}</tr>`; if (!NV.open[a]) continue;
       for (const [b, L] of [...A].sort((x, y) => x[0].localeCompare(y[0], 'ko'))) { const kb = a + '>' + b; body += `<tr class="lv1 ow-g" data-nvk="${esc(kb)}"><td class="l" style="padding-left:22px">${NV.open[kb] ? '▾' : '▸'} ${esc(b)}</td>${cells(sum(L))}</tr>`; if (!NV.open[kb]) continue;
         for (const r of L.slice().sort((x, y) => y.v[3] - x.v[3])) body += `<tr class="lv3"><td class="l" style="padding-left:40px" title="${esc(r.code)}">${esc(r.nm)}${r.est ? ' <span class="muted" title="원가·물류 네이버 평균">*</span>' : ''}</td>${cells(r.v)}</tr>`; } }
-    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">수익율 분석 · 네이버 (E-2)</h2><span class="grow muted" style="font-size:13px">셀아웃 기준 · 단위 백만원, % = 공장도가 매출 대비 · 행을 누르면 펼쳐짐</span></div>
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">수익율 분석 · 네이버 (E-2)</h2><span class="grow muted" style="font-size:13px">셀아웃 기준 · 단위 백만원, % = 공장도가 매출 대비 · 행 클릭 시 펼쳐짐</span></div>
       <div id="nvBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${yms.map(m => `<button type="button" class="btn small" data-nvym="${m}" aria-pressed="${m === NV.ym}">${esc(D.months[m].label)}</button>`).join('')}${segH}<span class="sp" style="flex:1"></span>${NV.mode === 'now' ? '<button type="button" class="btn small" data-nvall>모두 펼치기</button><button type="button" class="btn small" data-nvnone>모두 접기</button>' : ''}</div></div>
       <div class="banner" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff4e5;color:#8a4b00;font-size:13px">⚠ 11월 주문내역 일부(주문일 10/29~11/23)만 들어 있음. 11월 나머지 · 이전 달 받으면 채움.</div>
       ${NV.mode === 'sim' ? nvSim(B, D, M) : `<div class="tw sm-tw nv-tw"><table class="at pr-t sm-t"><thead><tr><th class="l">대분류 › 소분류 › SKU</th><th>수량 (개)</th><th>판매가 매출</th><th>실 매출</th><th>공장도가 매출</th><th>DC</th><th>수수료</th><th>광고비</th><th>총비용</th><th>비용율</th><th>원가율</th><th>물류비율</th><th>공헌이익</th><th>공헌이익율</th></tr></thead><tbody>${body}</tbody></table></div>`}
@@ -7929,7 +7929,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
   function sioOne(k, label, opts, cur) { return `<details class="pdd on" data-sioddp="${k}"${SIO.ddp === k ? ' open' : ''}><summary><span class="pk">${label}</span> <b>${esc((opts.find(o => String(o[0]) === String(cur)) || opts[0] || ['', ''])[1])}</b> ▾</summary><div class="pdp sm-pdp" style="width:200px"><div class="sm-list">${opts.map(([v, l]) => `<label class="sm-o"><input type="radio" name="sio${k}" data-siop="${k}" value="${v}"${String(v) === String(cur) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div></div></details>`; }
   async function sioRender() {
     const B = $('libBody');
-    if (!SIO.pos || !SIO.sap) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { const g = p => api('/contents/' + p, { accept: 'application/vnd.github.raw+json' }).then(r => r.text()).then(JSON.parse); [SIO.pos, SIO.sap] = await Promise.all([g('retail/sum/summary.json'), g('retail/sum/sap26.json')]); } catch (e) { B.innerHTML = `<p class="err">데이터를 불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    if (!SIO.pos || !SIO.sap) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { const g = p => api('/contents/' + p, { accept: 'application/vnd.github.raw+json' }).then(r => r.text()).then(JSON.parse); [SIO.pos, SIO.sap] = await Promise.all([g('retail/sum/summary.json'), g('retail/sum/sap26.json')]); } catch (e) { B.innerHTML = `<p class="err">데이터 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const P = SIO.pos, S = SIO.sap, code = c => c.split('.')[0];
     /* 12/11 사용자: 셀인 · 셀아웃 비교 = POS vs SAP. 유통 18채널 자료(EDI 납품)는 셀인이라 빼고, 셀아웃(POS) 자료가 있는 채널만 (쿠팡 · 네이버). 유통 POS는 따로 올라오면 추가 */
     const SIO_POS = ["F1", "G1"];
@@ -7940,7 +7940,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     if (SIO.m1 > SIO.m2) [SIO.m1, SIO.m2] = [SIO.m2, SIO.m1];
     const M = Array.from({ length: SIO.m2 - SIO.m1 + 1 }, (_, i) => SIO.m1 + i), pos = {};   /* 12/10 사용자: 기간(연 · 월) 고르기 */
     for (const r of P.rows) if (code(r.ch) === SIO.code) for (const [m, v] of Object.entries((r.y || {})[SIO.y] || {})) { const a = pos[+m] || (pos[+m] = new Array(8).fill(0)); v.forEach((x, i) => a[i] += x); }
-    const pm = M.filter(m => pos[m] && pos[m][2]);   // POS 데이터 있는 달 → 누계 · 월평균 기준 (위아래 같은 달)
+    const pm = M.filter(m => pos[m] && pos[m][2]);   // POS 데이터 있는 달 → 누계 · 월평균 기준 (위아래 동월)
     const partial = ((P.partial || {})[{ F1: 'coupang', G1: 'naver' }[SIO.code]] || []).filter(ym => ym.startsWith(SIO.y)).map(ym => +ym.slice(5));
     // 줄 정의: [이름, 단위, 월 → 값]
     const pv = (m, f) => pos[m] ? f(pos[m]) : null, sv = (m, f) => sap[m] ? f(sap[m]) : null;
@@ -7967,7 +7967,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
         <span class="muted" style="font-size:12px">SAP 채널 = ${esc(sapKey || '없음')}</span></div></div>
       <div class="tw sm-tw sio-tw"><table class="at pr-t sm-t sio-t"><thead><tr><th class="l">항목</th><th class="l">단위</th>${M.map(m => `<th>${m}월${partial.includes(m) ? '<sup title="POS 데이터 일부 기간">*</sup>' : ''}</th>`).join('')}<th>누계</th><th>월평균</th></tr></thead><tbody>
         ${sec('POS 기준 (셀아웃 · 수익율 분석)', POSL, aggP, false)}${sec('SAP ' + SIO.y + '년 실적 (셀인 · 25~26 원장)', SAPL, aggS, false)}${sec('차이 (POS − SAP)', DIFL, aggD, true)}</tbody></table></div>
-      <p class="muted" style="font-size:12px">누계 · 월평균 = POS 데이터가 있는 달(${pm.length ? pm.map(m => m + '월').join(' · ') : '없음'})만 위아래 같은 달로 합산, 비율은 합계로 다시 계산. 비용은 위아래 모두 운송비 제외, 운송비는 따로 한 줄. SAP = 25~26년 원장(20261120 업로드, 25년 1~12월 · 26년 1~10월). POS(수익율 분석)는 26년만 있어서 25년은 SAP만 보임 — 실적표 · 25 vs 26 분석표와 같은 원본. ${partial.length ? '* = POS 데이터가 그달 일부 기간만 있음.' : ''} 팀 · 부문 단위는 전 채널 POS가 없어 비교하지 않음.</p>`;
+      <p class="muted" style="font-size:12px">누계 · 월평균 = POS 데이터가 있는 달(${pm.length ? pm.map(m => m + '월').join(' · ') : '없음'})만 위아래 동월로 합산, 비율은 합계로 다시 계산. 비용은 위아래 모두 운송비 제외, 운송비는 따로 한 줄. SAP = 25~26년 원장(20261120 업로드, 25년 1~12월 · 26년 1~10월). POS(수익율 분석)는 26년만 있어서 25년은 SAP만 보임 — 실적표 · 25 vs 26 분석표와 같은 원본. ${partial.length ? '* = POS 데이터가 그달 일부 기간만 있음.' : ''} 팀 · 부문 단위는 전 채널 POS가 없어 비교하지 않음.</p>`;
     if (typeof slicerFold === 'function') slicerFold($('sioBar'), 'sio', { label: '채널' });
   }
   $('libBody').addEventListener('change', e => { if (LIBMODE !== 'sio') return; const r = e.target.closest('[data-sioc]'); if (r) { SIO.code = r.dataset.sioc; SIO.dd = false; sioSave(); sioRender(); return; } const pp = e.target.closest('[data-siop]'); if (pp) { const k = pp.dataset.siop; SIO[k] = k === 'y' ? pp.value : +pp.value; SIO.ddp = ''; sioSave(); sioRender(); return; } const it = e.target.closest('[data-sioi]'); if (it) { const k = it.dataset.sioi; SIO.items = it.checked ? SIO_IT.filter(x => x === k || SIO.items.includes(x)) : SIO.items.filter(x => x !== k); SIO.dd2 = true; sioSave(); sioRender(); } });
@@ -7990,15 +7990,15 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     const age = bk ? (Date.now() - Date.parse(bk.at)) / 36e5 : null, okB = age != null && age < 24, ready = !NK_OFF && okB && wf && sec !== false;
     const row = (ok, t, d) => `<li style="margin:4px 0">${ok === true ? '✅' : ok === false ? '❌' : '❔'} <b>${t}</b> <span class="muted">${d}</span></li>`;
     B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px;color:#c9302c">자폭 (전부 삭제)</h2></div>
-      <div class="pm-ins" style="border:1px solid rgba(255,59,48,.35)"><p style="margin:0 0 8px">누르면 <b>온라인 데이터(Supabase 캘린더 · 체크 표) + 워크스페이스 화면 + GitHub 저장소 전부(price-data · msg-85.github.io · share · share-requests)</b>가 지워짐. <b>되돌릴 수 없음.</b> 본체 PC의 작업 폴더와 바탕화면 「Claude 백업」은 남음 — 그걸로 다시 세움.</p>
+      <div class="pm-ins" style="border:1px solid rgba(255,59,48,.35)"><p style="margin:0 0 8px">클릭 시 <b>온라인 데이터(Supabase 캘린더 · 체크 표) + 워크스페이스 화면 + GitHub 저장소 전부(price-data · msg-85.github.io · share · share-requests)</b>가 지워짐. <b>복원 불가.</b> 본체 PC의 작업 폴더와 바탕화면 「Claude 백업」은 남음 — 그걸로 다시 세움.</p>
       <ul style="list-style:none;padding:0;margin:0">${row(okB, '최근 백업 24시간 안', bk ? `${String(bk.stamp || bk.at)} · ${age.toFixed(1)}시간 전 · ${bk.sizeGB || '?'}GB` : '백업 기록 없음 — 본체에 「백업해줘」')}${row(wf, '삭제 자동 작업', wf ? '준비됨' : '없음')}${row(sec, '삭제용 숨긴 열쇠 (NUKE_TOKEN · SUPABASE_SECRET)', sec === true ? '들어 있음' : sec === false ? '아직 없음 — 설정 안내 받기' : '확인 권한 없음 (실행 때 확인)')}</ul></div>
-      <p><button class="btn" type="button" data-nuke="1" style="background:#ff3b30;color:#fff"${ready ? '' : ' disabled'}>자폭</button> <span class="muted sm">${NK_OFF ? '🔒 지금은 잠가 둔 상태임 (요청하시면 풀어 드림).' : ready ? '누르면 비밀번호를 물어봄.' : '위 조건이 모두 ✅이어야 눌림.'}</span></p><p id="nkMsg" class="muted"></p>`;
+      <p><button class="btn" type="button" data-nuke="1" style="background:#ff3b30;color:#fff"${ready ? '' : ' disabled'}>자폭</button> <span class="muted sm">${NK_OFF ? '🔒 지금은 잠가 둔 상태임 (요청하시면 풀어 드림).' : ready ? '클릭 시 비밀번호를 입력 요구.' : '위 조건이 모두 ✅이어야 눌림.'}</span></p><p id="nkMsg" class="muted"></p>`;
   }
   $('libBody').addEventListener('click', async e => {
     if (LIBMODE !== 'nuke' || !e.target.closest('[data-nuke]')) return;
     const pw = prompt('자폭 비밀번호를 입력할 것'); if (!pw) return;
     if (!(await nkCheck(pw))) { alert('비밀번호가 틀렸음.'); return; }
-    if (prompt('정말 전부 삭제하시겠습니까? 되돌릴 수 없음. 계속하려면 「전부 삭제」라고 입력할 것') !== '전부 삭제') { alert('취소 완료.'); return; }
+    if (prompt('정말 전부 삭제하시겠습니까? 복원 불가. 계속하려면 「전부 삭제」라고 입력할 것') !== '전부 삭제') { alert('취소 완료.'); return; }
     const m = $('nkMsg'); m.textContent = '삭제 작업을 시작하는 중…';
     try { await api('/actions/workflows/nuke.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { confirm: 'DELETE-EVERYTHING' } }) }); m.innerHTML = '삭제 작업을 시작했음. 몇 분 안에 끝남. 이후 이 화면은 더 이상 열리지 않음.'; }
     catch (er) { m.innerHTML = '<span class="err">시작하지 못했음: ' + esc(er.message || String(er.status || '')) + '</span>'; }
@@ -8022,13 +8022,13 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
   setTimeout(devCheck, 3000);
   async function devRender() {
     const B = $('libBody'); B.innerHTML = '<p class="muted">불러오는 중…</p>';
-    let d; try { d = (await devRead()).d; } catch (e) { B.innerHTML = `<p class="err">기기 목록을 불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; return; }
+    let d; try { d = (await devRead()).d; } catch (e) { B.innerHTML = `<p class="err">기기 목록 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; return; }
     const L = Object.entries(d.devices || {}).sort((a, b) => (b[1].last || '').localeCompare(a[1].last || ''));
     B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">연결 기기</h2><span class="grow muted" style="font-size:13px">「이 기기에서 연결 유지」로 들어와 데이터를 저장하는 기기</span></div>
       <div class="tw"><table class="at pr-t sm-t"><thead><tr><th class="l">기기</th><th>처음 연결</th><th>마지막 접속</th><th>상태</th><th></th></tr></thead><tbody>
-      ${L.map(([id, o]) => `<tr><td class="l">${esc(o.name || '?')}${id === DEV_ID ? ' <b style="color:#007aff">(지금 이 기기)</b>' : ''}<div class="muted" style="font-size:11px">${esc(id)}</div></td><td>${esc(o.first || '')}</td><td>${esc(o.last || '')}</td><td>${o.wiped ? '지워짐 (' + esc(o.wiped) + ')' : o.revoked ? '<span style="color:#c9281e">지우기 대기</span> — 그 기기가 다음에 열면 지워짐' : '사용 중'}</td><td>${o.wiped ? `<button class="btn small" data-devdel="${esc(id)}">목록에서 빼기</button>` : o.revoked ? `<button class="btn small" data-devundo="${esc(id)}">취소</button>` : `<button class="btn small" data-devrev="${esc(id)}" style="color:#c9281e">지우기</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">아직 기록된 기기가 없음 (연결 유지 기기가 다음에 열면 나타남).</td></tr>'}
+      ${L.map(([id, o]) => `<tr><td class="l">${esc(o.name || '?')}${id === DEV_ID ? ' <b style="color:#007aff">(지금 이 기기)</b>' : ''}<div class="muted" style="font-size:11px">${esc(id)}</div></td><td>${esc(o.first || '')}</td><td>${esc(o.last || '')}</td><td>${o.wiped ? '지워짐 (' + esc(o.wiped) + ')' : o.revoked ? '<span style="color:#c9281e">지우기 대기</span> — 그 기기가 다음에 열면 지워짐' : '사용 중'}</td><td>${o.wiped ? `<button class="btn small" data-devdel="${esc(id)}">목록에서 빼기</button>` : o.revoked ? `<button class="btn small" data-devundo="${esc(id)}">취소</button>` : `<button class="btn small" data-devrev="${esc(id)}" style="color:#c9281e">지우기</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">기록된 기기 없음 (연결 유지 기기가 다음에 열면 나타남).</td></tr>'}
       </tbody></table></div>
-      <p class="muted" style="font-size:12px">「지우기」 = 그 기기가 다음에 work space를 열 때 저장본 + 연결(열쇠)을 스스로 지우고 로그인 화면으로 돌아감. 기기가 꺼져 있으면 열 때까지 대기. 급하게 막아야 하면 GitHub 열쇠(토큰)를 새로 발급할 것 — 옛 열쇠로는 어디서도 새 데이터를 못 받음. IP는 GitHub Pages 구조상 볼 수 없음.</p>`;
+      <p class="muted" style="font-size:12px">「지우기」 = 그 기기가 다음에 work space를 열 때 저장본 + 연결(열쇠)을 스스로 지우고 로그인 화면으로 돌아감. 기기가 꺼져 있으면 열 때까지 대기. 급하게 막아야 하면 GitHub 열쇠(토큰)를 새로 발급할 것 — 옛 열쇠로는 어디서도 새 데이터를 못 받음. IP는 GitHub Pages 구조상 조회 불가.</p>`;
   }
   $('libBody').addEventListener('click', async e => {
     if (LIBMODE !== 'devices') return;
@@ -8037,7 +8037,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     if (b.dataset.devrev && !confirm(id === DEV_ID ? '지금 이 기기임. 저장본과 연결을 바로 삭제하시겠습니까?' : '이 기기의 저장본과 연결을 삭제하시겠습니까? (그 기기가 다음에 열 때 지워짐)')) return;
     b.disabled = true;
     try { await devWrite(x => { const o = x.devices[id]; if (!o) return; if (b.dataset.devrev) o.revoked = kstNow(); else if (b.dataset.devundo) delete o.revoked; else delete x.devices[id]; });
-      if (b.dataset.devrev && id === DEV_ID) return devWipe(); devRender(); } catch (err) { alert('저장하지 못했음: ' + (err.message || err.status)); b.disabled = false; }
+      if (b.dataset.devrev && id === DEV_ID) return devWipe(); devRender(); } catch (err) { alert('저장 실패: ' + (err.message || err.status)); b.disabled = false; }
   });
   // ---------- 진열현황 VER 1. 자사 입점현황 (12/10 사용자): 열 = 유통 채널, 행 = 대분류 › 소분류 › 세분류 › 가격구분 › SKU, 월별 O/X + 그달 최고 · 최저가 — price-data retail/sum/own.json ----------
   const OW = { data: null, loading: null, ym: '', f: { big: [], sub: [], det: [], team: [] }, on: '', open: {}, dd: '', pend: null };
@@ -8056,7 +8056,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     return `<details class="pdd on" data-owdd="${d}"${OW.dd === d ? ' open' : ''}><summary><span class="pk">${label}</span> <b>${esc((opts.find(o => o[0] === cur) || opts[0])[1])}</b> ▾</summary><div class="pdp sm-pdp" style="width:260px"><div class="sm-list">${opts.map(([v, l]) => `<label class="sm-o"><input type="radio" name="ow${d}" data-owr="${d}" value="${esc(v)}"${v === cur ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div></div></details>`;
   }
   function owApply() { if (OW.dd && OW.pend) OW.f[OW.dd] = OW.pend; OW.dd = ''; OW.pend = null; owSave(); owRender(); }
-  /* 12/28 사용자: 세분류 추가 + 원본 앞에 수식표. 시트 = 입점현황(위쪽 파란 칸에서 고르면 바뀜) · 분류별 요약 · 원본, 숨김 = 계산 · 자료. 값도 함께 넣어 휴대폰 미리보기에서도 보임 */
+  /* 12/28 사용자: 세분류 추가 + 원본 앞에 수식표. 시트 = 입점현황(위쪽 파란 칸에서 선택 시 바뀜) · 분류별 요약 · 원본, 숨김 = 계산 · 자료. 값도 함께 넣어 휴대폰 미리보기에서도 보임 */
   function owBook() {
     const D = OW.data, ALL = '전체', V1 = '전체 SKU', V2 = '미입점 채널 있는 SKU만', CH = D.chs, N = CH.length, one = d => OW.f[d].length === 1 ? OW.f[d][0] : ALL;
     const F0 = { ym: OW.ym, big: one('big'), sub: one('sub'), det: one('det'), team: one('team'), on: OW.on === 'x' ? V2 : V1 };
@@ -8088,7 +8088,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     const kr = j => `계산!$${L(j)}$2:$${L(j)}$${E}`;
     // 입점현황
     const vis = R.filter(r => r.show), top = 11, hp = 7 + N + PC.length * 2, tot = CH.map((q, k) => vis.reduce((a, r) => a + r.fl[k], 0)), B = { t: 1, m: 2, h: 3, i: 4, x: 5, o: 6, n: 7, p: 8, b: 9, pr: 10, g: 11, ns: 12 };
-    const main = [[c('자사 입점현황 (유통 채널별)', B.t)], [c('파란 칸(월 · 대분류 · 소분류 · 세분류 · 채널 팀 · 보기)을 누르고 목록에서 고르면 아래 표와 「분류별 요약」이 바뀜. O = 그달 납품 있음, 판매가 = 그달 최고 · 최저(원). 전체 원자료는 「원본」 시트', B.m)], [],
+    const main = [[c('자사 입점현황 (유통 채널별)', B.t)], [c('파란 칸(월 · 대분류 · 소분류 · 세분류 · 채널 팀 · 보기)을 누르고 목록에서 선택 시 아래 표와 「분류별 요약」이 바뀜. O = 그달 납품 있음, 판매가 = 그달 최고 · 최저(원). 전체 원자료는 「원본」 시트', B.m)], [],
       ['월', '대분류', '소분류', '세분류', '채널 팀', '보기'].map(v => c(v, B.h)), ['ym', 'big', 'sub', 'det', 'team', 'on'].map(k => c(F0[k], B.i)), [],
       [c('보이는 SKU 수', B.b), null, null, null, null, null, c(vis.length, B.n, `SUM(${kr(8)})`), ...CH.map((q, k) => c(tot[k], B.n, `SUMIF(${kr(8)},1,${kr(fc(k))})`))],
       [c('입점율', B.b), null, null, null, null, null, null, ...CH.map((q, k) => c(vis.length ? tot[k] / vis.length : 0, B.p, `IF($G$7=0,0,${L(7 + k)}7/$G$7)`))], [],
@@ -8133,7 +8133,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
   window.addEventListener('resize', () => { if (LIBMODE === 'dsOwn') owFit(); });
   async function owRender() {
     const B = $('libBody');
-    if (!OW.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await owLoad(); } catch (e) { B.innerHTML = `<p class="err">자사 입점 데이터를 불러오지 못했음. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
+    if (!OW.data) { B.innerHTML = '<p class="muted">불러오는 중…</p>'; try { await owLoad(); } catch (e) { B.innerHTML = `<p class="err">자사 입점 데이터 조회 실패. ${esc(e.status ? explain(e) : e.message)}</p>`; return; } }
     const tw0 = B.querySelector('.ow-tw'), keep = tw0 ? [tw0.scrollTop, tw0.scrollLeft] : null, hadF = tw0 && document.activeElement === tw0;   /* 12/10 사용자: 펼쳐도 표 안 스크롤 위치 유지 */
     const D = OW.data; if (!D.months.includes(OW.ym)) OW.ym = D.months[D.months.length - 1];
     const C = D.cell[OW.ym] || {}, chs = D.chs.filter(c => !OW.f.team.length || OW.f.team.includes(c.team));
@@ -8153,7 +8153,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
         for (const [g, L] of [...Dm].sort((x, y) => x[0].localeCompare(y[0], 'ko', { numeric: true }))) { const kg = kd + '>>' + g; body += grpRow(g, L, 3, kg); if (!OW.open[kg]) continue;
           for (const s of L.slice().sort((x, y) => x.nm.localeCompare(y.nm, 'ko'))) body += `<tr class="lv3"><td class="l ow-nm" style="padding-left:72px"><span title="${esc(s.id)}">${esc(s.nm)}</span></td>${chs.map(c => { const x = C[c.key] && C[c.key][s.id]; return x ? `<td class="c ow-o${tb(c)}"><b class="ox-o">O</b>${x[0] == null ? '' : `<div class="ow-p">`}${x[0] == null ? '' : x[0] === x[1] ? owN(x[0]) : `<span title="최고">${owN(x[0])}</span><br><span class="muted" title="최저">${owN(x[1])}</span>`}${x[0] == null ? '' : '</div>'}</td>` : `<td class="c${tb(c)}"><span class="ox-x">X</span></td>`; }).join('')}</tr>`; } } } }
     const teams = [...new Set(chs.map(c => c.team))];
-    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">진열현황 VER 1. 자사 입점현황</h2><span class="grow muted" style="font-size:13px">유통 채널별 · O = 그달 납품 있음 · 숫자 = 그달 최고 / 최저 판매가 (원, 매익률이 확인된 채널만) · 행을 누르면 펼쳐짐</span></div>
+    B.innerHTML = `<div class="bar"><h2 style="margin:0;font-size:17px">진열현황 VER 1. 자사 입점현황</h2><span class="grow muted" style="font-size:13px">유통 채널별 · O = 그달 납품 있음 · 숫자 = 그달 최고 / 최저 판매가 (원, 매익률이 확인된 채널만) · 행 클릭 시 펼쳐짐</span></div>
       <div id="owBar" class="pbar pbar2"><div class="pline" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         ${owOne('ym', '월', D.months.map(m => [m, m.replace('-', '년 ') + '월']), OW.ym)}
         ${owPill('big', vals('big'))}${owPill('sub', vals('sub'))}${owPill('det', vals('det'))}${owPill('team', [...new Set(D.chs.map(c => c.team))])}
@@ -8278,7 +8278,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
       try {
         const r = await api(`/contents/shares/${SHR.id}.json`); const meta = await r.json();
         const m = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(meta.content.replace(/\s/g, '')), c => c.charCodeAt(0))));
-        if (!m.ws || !m.ws.key) throw new Error('공유판 설정을 찾지 못했음');
+        if (!m.ws || !m.ws.key) throw new Error('공유판 설정 미확인');
         const b64 = u => { let t = ''; for (const x of u) t += String.fromCharCode(x); return btoa(t); };
         const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 600000;
         const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
@@ -8317,7 +8317,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
       try {
         const r = await api(`/contents/shares/${SHR.id}.json`); const meta = await r.json();
         const m = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(meta.content.replace(/\s/g, '')), c => c.charCodeAt(0))));
-        if (!m.ws || !m.ws.key) throw new Error('공유판 설정을 찾지 못했음');
+        if (!m.ws || !m.ws.key) throw new Error('공유판 설정 미확인');
         let keyB = m.ws.key;
         if (k === 'disp') { m.disp = m.disp || {}; if (!m.disp.key) m.disp.key = b64(crypto.getRandomValues(new Uint8Array(32))); keyB = m.disp.key; }
         const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 600000;
@@ -8333,7 +8333,7 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
     });
   }
 
-  // ---------- 도움말 (12/11 사용자): 오른쪽 위 「?」 → 도움말 모드 → 궁금한 곳(타일 · 표 머리 · 그래프 제목 · 필터)을 누르면 오른쪽 창에 목적 · 데이터 기준 · 가정 · 계산식 · 주의 · 검증 방법. 검색 칸으로 전체 찾기. 내용 = price-data help.json ----------
+  // ---------- 도움말 (12/11 사용자): 오른쪽 위 「?」 → 도움말 모드 → 궁금한 곳(타일 · 표 머리 · 그래프 제목 · 필터)을 클릭 시 오른쪽 창에 목적 · 데이터 기준 · 가정 · 계산식 · 주의 · 검증 방법. 검색 칸으로 전체 찾기. 내용 = price-data help.json ----------
   const HP = { on: false, data: null, cur: null };
   async function hpLoad() { if (HP.data) return HP.data; try { HP.data = JSON.parse(await api('/contents/help.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { HP.data = { entries: [], err: e.message || String(e.status || '') }; } return HP.data; }
   function hpFind(q) {
@@ -8368,11 +8368,11 @@ window.tablesXlsx=(host,name)=>{const S=[],used={};for(const t of host.querySele
       if (!HP.on || e.target.closest('#hpPanel') || e.target.closest('#hpBtn')) return;
       const el = e.target.closest('[data-help]') || e.target.closest('.pm-tile, th, h2, h3, summary, .pk, .pm-f, label, .tile, .card h2, .bar b, button, td');
       if (!el) return; e.preventDefault(); e.stopPropagation();
-      await hpLoad(); if (HP.data.err) { hpPanel(`<p class="err">도움말을 불러오지 못했음. ${esc(HP.data.err)}</p>`); return; }
+      await hpLoad(); if (HP.data.err) { hpPanel(`<p class="err">도움말 조회 실패. ${esc(HP.data.err)}</p>`); return; }
       const id = el.dataset && el.dataset.help; let ent = id && HP.data.entries.find(x => x.id === id);
       const txt = (el.matches('.pm-tile') ? (el.querySelector('.muted') || el).textContent : el.matches('.pm-f') ? (el.querySelector('span') || el).textContent : el.textContent || '').replace(/[▾▴✕↑]/g, '').trim().slice(0, 40);
       if (!ent) { const r = hpFind(txt); if (r.length === 1 || (r.length && hpFind(txt)[0] && r[0])) ent = r[0]; if (r.length > 1) { hpPanel(hpEntryHtml(r[0]) + `<div class="hp-s"><div class="hp-t">「${esc(txt)}」 관련 다른 항목</div>${r.slice(1, 6).map(x => `<button type="button" class="hp-l" data-hpid="${x.id}">${esc(x.title)}</button>`).join('')}</div>`, txt); return; } }
-      if (ent) hpPanel(hpEntryHtml(ent) + hpRelated(ent), txt); else hpPanel(`<p class="muted">「${esc(txt)}」에 대한 설명이 아직 없음. 위에서 다른 낱말로 찾아보거나, 창구에 요청 바람.</p>` + hpIndexHtml(), txt);
+      if (ent) hpPanel(hpEntryHtml(ent) + hpRelated(ent), txt); else hpPanel(`<p class="muted">「${esc(txt)}」에 대한 설명 없음. 위에서 다른 낱말로 찾아보거나, 창구에 요청 바람.</p>` + hpIndexHtml(), txt);
     }, true);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && HP.on) { hpToggle(false); const p = document.getElementById('hpPanel'); if (p) p.remove(); } });
   })();
@@ -8395,7 +8395,7 @@ const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
     if (!PM.cache[PM.key] || force) {
       B.innerHTML = '<p class="muted">불러오는 중…</p>';
       try { PM.cache[PM.key] = JSON.parse(await api(`/contents/promo/${PM.key}.json`, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); }
-      catch (e) { B.innerHTML = `<p class="err">프로모션 결과 데이터를 불러오지 못했음. ${esc(e.message || '')}</p>`; return; }
+      catch (e) { B.innerHTML = `<p class="err">프로모션 결과 데이터 조회 실패. ${esc(e.message || '')}</p>`; return; }
     }
     if (PM.view !== 'verify' && !PM.fc[PM.key] && PM_FC[PM.key]) { try { PM.fc[PM.key] = JSON.parse(await api(`/contents/forecast/${PM_FC[PM.key]}.json`, { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); } catch (e) { PM.fc[PM.key] = { err: e.message || String(e.status || '') }; } }
     PM.data = PM.cache[PM.key]; const J = PM.data, ALL = J.rows, SI = !!J.sellin, CHN = (PM_CH.find(c => c[0] === PM.key) || [, ''])[1];
@@ -8443,16 +8443,16 @@ const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
         <label class="pm-f"><span>찾기</span><input type="search" id="pmQ" value="${esc(PM.q)}" placeholder="제품명 · 코드"></label>${chk ? `<label class="pm-f pm-ck"><input type="checkbox" data-pmunit="1"${PM.unit ? ' checked' : ''}> 입수 확인 필요 ${chk}건 포함</label>` : ''}</div>
       <div class="pm-tiles">${tiles.map(([a, b, c]) => `<div class="pm-tile"><div class="muted sm">${a}</div><b>${b}</b><div class="muted sm">${c}</div></div>`).join('')}</div>
       ${pmCmpHtml()}
-      <div class="pm-ins"><h3>인사이트 <small class="muted">전체 ${esc(CHN)} 행사 기준</small></h3><ul>${(J.insight.text || []).map(t => `<li>${esc(t)}</li>`).join('') || '<li class="muted">데이터가 더 쌓이면 나옴.</li>'}</ul></div>
+      <div class="pm-ins"><h3>인사이트 <small class="muted">전체 ${esc(CHN)} 행사 기준</small></h3><ul>${(J.insight.text || []).map(t => `<li>${esc(t)}</li>`).join('') || '<li class="muted">데이터가 더 쌓이면 표시됨.</li>'}</ul></div>
       <div class="pm-grid"><div class="pm-card"><h3>할인율 구간별 <small class="muted">지금 고른 행사</small></h3><table class="at pm-t"><thead><tr><th class="l">구간</th><th>행사</th><th class="l">상승 효과 (중앙)</th><th>달성률</th></tr></thead><tbody>${bands.map(([k, o]) => barRow(k, o)).join('') || '<tr><td colspan="4" class="muted">없음</td></tr>'}</tbody></table>
         <h3 style="margin-top:12px">대분류별</h3><table class="at pm-t"><thead><tr><th class="l">대분류</th><th>행사</th><th class="l">상승 효과 (중앙)</th><th>달성률</th></tr></thead><tbody>${cats.map(([k, o]) => barRow(k, o)).join('')}</tbody></table></div>
-        <div class="pm-card"><h3>할인율 vs 상승 효과 <small class="muted">● 경쟁 최저가 이하 · ● 경쟁보다 비쌈 · ● 비교 없음</small></h3>${svg}<p class="muted sm">점선 = 평소와 같음(1배). 점에 마우스를 올리면 제품 · 행사가 보임.</p></div></div>
-      <div class="tw"><table class="at pm-t pm-main"><thead><tr>${th('s', '행사')}<th class="l">제품</th><th>정상가 · 계획가</th>${th('disc', '할인율')}${th('gap', SI ? '판매가(추정)' : '실제 ASP')}${th('u', SI ? '셀인 수량' : '판매량')}${th('lift', '상승 효과 (행사 전 14일 대비)')}<th>행사 후</th>${SI ? '<th>계획 납품가</th><th>실제 납품가</th><th>행사 전 7일</th>' : `<th class="l">경쟁 최저가</th>${th('idx', '가격 지수')}<th>공헌이익율</th>`}</tr></thead><tbody>${rows || '<tr><td colspan="11" class="muted">고른 조건에 맞는 행사가 없음.</td></tr>'}</tbody></table></div>${pager}
+        <div class="pm-card"><h3>할인율 vs 상승 효과 <small class="muted">● 경쟁 최저가 이하 · ● 경쟁보다 비쌈 · ● 비교 없음</small></h3>${svg}<p class="muted sm">점선 = 평소와 같음(1배). 점에 마우스 업로드 시 제품 · 행사가 보임.</p></div></div>
+      <div class="tw"><table class="at pm-t pm-main"><thead><tr>${th('s', '행사')}<th class="l">제품</th><th>정상가 · 계획가</th>${th('disc', '할인율')}${th('gap', SI ? '판매가(추정)' : '실제 ASP')}${th('u', SI ? '셀인 수량' : '판매량')}${th('lift', '상승 효과 (행사 전 14일 대비)')}<th>행사 후</th>${SI ? '<th>계획 납품가</th><th>실제 납품가</th><th>행사 전 7일</th>' : `<th class="l">경쟁 최저가</th>${th('idx', '가격 지수')}<th>공헌이익율</th>`}</tr></thead><tbody>${rows || '<tr><td colspan="11" class="muted">고른 조건에 해당 행사 없음.</td></tr>'}</tbody></table></div>${pager}
       <p class="muted sm">상승 효과 = 행사 기간 일평균 ÷ 기준 시기(행사 시작 전 14일, 칸 아래 날짜) 일평균 · 쿠팡 실제 ASP 아래 「기준」 = 같은 기준 시기 ASP 대비 변화 · 경쟁 최저가 = 같은 품목군 경쟁 최저 단가를 이 행사의 자사 수량(실제 ASP 단위)으로 환산한 값 · 행사 후 = 끝난 뒤 14일 ÷ 행사 전 · 달성률 = 실제 ÷ 예상(쿠팡 11월 = 월 수량, 12월 = 일평균) · 가격 지수 = 자사 추적 단가 ÷ 경쟁 최저 단가(같은 품목군 · 같은 단계, 로켓배송/프레시) · 공헌이익율 = 수익율 점검 계산식, 그 SKU의 행사 달 vs 행사 없는 달 · |ASP ÷ 계획가 − 1| > 30%는 입수(단위) 확인 필요로 요약에서 뺌.</p>`;
   }
   // 기간 비교 (12/11 사용자): 기준 기간 vs 비교 기간을 직접 고르고 품목을 골라 일평균 판매량 · 단가 변화
   function pmCmpHtml() {
-    const F = PM.fc[PM.key]; if (!F) return ''; if (F.err) return '<p class="err">일자별 데이터를 불러오지 못했음.</p>';
+    const F = PM.fc[PM.key]; if (!F) return ''; if (F.err) return '<p class="err">일자별 데이터 조회 실패.</p>';
     const D = F.days, last = D[D.length - 1], ago = n => new Date(Date.parse(last) - n * 864e5).toISOString().slice(0, 10);
     if (!PM.cb[0]) { PM.cb = [ago(55), ago(28)]; PM.cc = [ago(27), last]; }
     const ix = d => { let lo = 0, hi = D.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (D[m] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
@@ -8465,7 +8465,7 @@ const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
     const rows = sel.map(x => { const ub = sum(x, rb, 'u'), uc = sum(x, rc, 'u'), gb = sum(x, rb, amt(x)), gc = sum(x, rc, amt(x)); return { x, db: nb ? ub / nb : 0, dc: nc ? uc / nc : 0, pb: ub ? gb * 1000 / ub : null, pc: uc ? gc * 1000 / uc : null, uc }; }).filter(r => r.db || r.dc).sort((a, b) => b.uc - a.uc);
     const T = rows.reduce((t, r) => (t.db += r.db, t.dc += r.dc, t), { db: 0, dc: 0 }), chg = (a, b) => a && b != null ? b / a : null, shown = rows.slice(0, 60);
     const unitTxt = (F.unit && F.unit.u ? '수량 ' + F.unit.u : '') + (F.gLabel ? ' · 금액 ' + F.gLabel : '');
-    const hint = PM.csel.length ? '<button type="button" class="btn small" data-pmcclr="1">고른 품목 ' + PM.csel.length + '개 해제</button>' : '<span class="muted sm">품목을 안 고르면 찾기 결과 전체 (판매 많은 순 60개)</span>';
+    const hint = PM.csel.length ? '<button type="button" class="btn small" data-pmcclr="1">고른 품목 ' + PM.csel.length + '개 해제</button>' : '<span class="muted sm">품목을 미선택 시 찾기 결과 전체 (판매 많은 순 60개)</span>';
     const body = shown.map(r => '<tr><td><input type="checkbox" data-pmcsku="' + esc(String(r.x.id)) + '"' + (PM.csel.includes(String(r.x.id)) ? ' checked' : '') + '></td><td class="l">' + esc(r.x.name) + '<div class="muted sm">' + esc(String(r.x.id)) + (r.x.sub ? ' · ' + esc(r.x.sub) : '') + '</div></td><td>' + pmN(r.db) + '</td><td>' + pmN(r.dc) + '</td><td><b>' + pmX(chg(r.db, r.dc)) + '</b></td><td>' + pmN(r.pb) + '</td><td>' + pmN(r.pc) + '</td><td>' + (r.pb && r.pc ? pmP(r.pc / r.pb - 1, true) : '–') + '</td></tr>').join('') || '<tr><td colspan="8" class="muted">고른 기간에 판매가 없음.</td></tr>';
     return '<div class="pm-card" style="margin:10px 0"><h3>기간 비교 <small class="muted">기준 기간 대비 비교 기간 · 일평균 판매량과 단가 (' + esc(unitTxt) + ')</small></h3>'
       + '<div class="pm-fs"><label class="pm-f"><span>기준</span><input type="date" data-pmc="cb0" value="' + PM.cb[0] + '"> ~ <input type="date" data-pmc="cb1" value="' + PM.cb[1] + '"></label><label class="pm-f"><span>비교</span><input type="date" data-pmc="cc0" value="' + PM.cc[0] + '"> ~ <input type="date" data-pmc="cc1" value="' + PM.cc[1] + '"></label>'
@@ -8484,7 +8484,7 @@ const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
     const th = (k, l) => `<th data-pmsort="${k}" class="pm-th${k0 === k ? ' on' : ''}">${l}${k0 === k ? (PM.desc ? ' ▾' : ' ▴') : ''}</th>`;
     const rows = T.slice((PM.pg - 1) * PS, PM.pg * PS).map(r => `<tr${r.unitChk ? ' class="pm-chk"' : ''}><td class="l">${esc(r.ev)}<div class="muted sm">${r.s.slice(5)}~${r.e.slice(5)}${r.part ? ' · 진행 중' : ''}</div></td><td class="l">${esc(r.nm)}<div class="muted sm">${esc(r.code)} · ${esc(r.catL || '')}</div></td><td>${pmN(r.plan)}<div class="muted sm">정상 ${pmN(r.list)}</div></td><td>${pmN(r.asp)}<div class="muted sm">${r.aspGap == null ? '' : pmP(r.aspGap, true)}</div></td>${SI ? `<td>${pmN(r.dlvPlan)}</td><td>${pmN(r.dlv)}<div class="muted sm">${r.dlvGap == null ? '' : pmP(r.dlvGap, true)}</div></td>` : ''}<td>${pmN(r.expQ)}</td><td>${pmN(r.u)}</td><td><b style="color:${r.ach == null ? 'inherit' : r.ach < 0.8 ? '#c93400' : r.ach > 1.2 ? '#248a3d' : 'inherit'}">${pmP(r.ach)}</b></td><td class="l muted sm">${esc([r.chkWhy || (r.unitChk ? '입수 · 단위 확인' : ''), r.tmpDate ? '원데이 일자 임시' : '', r.unitK ? `EDI 박스 단위 ×${r.unitK} 환산` : '', r.u == null ? '실적 연결 없음' : ''].filter(Boolean).join(' · '))}</td></tr>`).join('');
     const pager = NP > 1 ? `<div class="pm-pg">${Array.from({ length: NP }, (_, i) => i + 1).filter(p => p === 1 || p === NP || Math.abs(p - PM.pg) <= 2).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button type="button" data-pmpg="${p}" class="${p === PM.pg ? 'on' : ''}">${p}</button>`).join('')}</div>` : '';
-    return `<div class="bar"><h2 style="margin:0;font-size:17px">행사 결과 검증 · ${esc(CHN)}${SI ? ' <small class="muted">(셀인 기준)</small>' : ''}</h2><span class="grow muted" style="font-size:12.5px">계획 대비 차이만 · 인사이트는 「프로모션 분석」 · ${esc(J.basis)}</span><button class="btn" type="button" data-pmcsv="1">엑셀(CSV) 받기</button></div>${pmFilters(SI, months, evs, cls, chk)}<div class="pm-tiles">${tiles.map(([a, b, c]) => `<div class="pm-tile"><div class="muted sm">${a}</div><b>${b}</b><div class="muted sm">${c}</div></div>`).join('')}</div><div class="tw"><table class="at pm-t pm-main"><thead><tr>${th('s', '행사')}<th class="l">제품</th><th>계획 판매가</th>${th('gap', SI ? '판매가(추정)' : '실제 판매가')}${SI ? `<th>계획 납품가</th>${th('dg', '실제 납품가')}` : ''}<th>계획 수량</th>${th('u', SI ? '셀인 수량' : '실제 수량')}${th('ach', '달성률')}<th class="l">비고</th></tr></thead><tbody>${rows || `<tr><td colspan="${SI ? 10 : 8}" class="muted">고른 조건에 맞는 행사가 없음.</td></tr>`}</tbody></table></div>${pager}<p class="muted sm">기간 = 행사 기간이 고른 날짜와 겹치면 포함 · 달성률 = 실제 ÷ 계획 수량(진행 중이면 지난 날수만큼) · ${SI ? '셀인은 행사 전에 미리 들어오는 물량이 있음 · 판매가(추정) = 실제 납품 단가 ÷ (1 − 계획 매익률) × 과세' : '실제 판매가 = AMV ÷ 수량'}</p>`;
+    return `<div class="bar"><h2 style="margin:0;font-size:17px">행사 결과 검증 · ${esc(CHN)}${SI ? ' <small class="muted">(셀인 기준)</small>' : ''}</h2><span class="grow muted" style="font-size:12.5px">계획 대비 차이만 · 인사이트는 「프로모션 분석」 · ${esc(J.basis)}</span><button class="btn" type="button" data-pmcsv="1">엑셀(CSV) 받기</button></div>${pmFilters(SI, months, evs, cls, chk)}<div class="pm-tiles">${tiles.map(([a, b, c]) => `<div class="pm-tile"><div class="muted sm">${a}</div><b>${b}</b><div class="muted sm">${c}</div></div>`).join('')}</div><div class="tw"><table class="at pm-t pm-main"><thead><tr>${th('s', '행사')}<th class="l">제품</th><th>계획 판매가</th>${th('gap', SI ? '판매가(추정)' : '실제 판매가')}${SI ? `<th>계획 납품가</th>${th('dg', '실제 납품가')}` : ''}<th>계획 수량</th>${th('u', SI ? '셀인 수량' : '실제 수량')}${th('ach', '달성률')}<th class="l">비고</th></tr></thead><tbody>${rows || `<tr><td colspan="${SI ? 10 : 8}" class="muted">고른 조건에 해당 행사 없음.</td></tr>`}</tbody></table></div>${pager}<p class="muted sm">기간 = 행사 기간이 고른 날짜와 겹치면 포함 · 달성률 = 실제 ÷ 계획 수량(진행 중이면 지난 날수만큼) · ${SI ? '셀인은 행사 전에 미리 들어오는 물량이 있음 · 판매가(추정) = 실제 납품 단가 ÷ (1 − 계획 매익률) × 과세' : '실제 판매가 = AMV ÷ 수량'}</p>`;
   }
   $('libBody').addEventListener('change', e => { if (LIBMODE !== 'promo' && LIBMODE !== 'verify') return; const t = e.target;
     if (t.dataset.pmm) { const k = t.dataset.pmm, tgt = k === 'code' ? PA : PM, cur = PMA(tgt[k]).map(String); tgt[k] = t.checked ? [...new Set([...cur, t.value])] : cur.filter(v => v !== t.value); if (k === 'm') PM.ev = []; PM.dd = k; PM.pg = 1; pmRender(); return; }
@@ -8511,7 +8511,7 @@ const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
       const L = PM.data.rows.map(r => [r.ev, r.s, r.e, r.code, r.nm, r.catL, r.list, r.plan, r.disc, r.asp, r.aspGap, r.expQ, r.u, r.ach, r.preU, r.dayU, r.lift, r.post, r.trk?.minNm, r.trk?.minP, r.trk?.ownP, r.trk?.basis, r.trk?.idx, r.trk?.promoN, r.cm?.ev, r.cm?.normal, r.unitChk ? 'O' : '']);
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [H, ...L].map(x => x.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `프로모션결과점검_${(PM_CH.find(c => c[0] === PM.key) || [, PM.key])[1]}.csv`; a.click(); } });
   // ---------- 프로모션 분석 v2 (12/11 사용자 결정): 맨 위 「고르기」 한 줄(채널 · 행사 또는 직접 기간 · 품목)로 화면 전체가 움직임 ----------
-  // 행사를 고르면 비교 = 그 행사 기간, 기준 = 행사 전 14일, 품목 = 그 행사 제품(품목을 고르면 그 하나). 직접 기간이면 기준 · 비교 날짜와 품목을 직접.
+  // 행사 선택 시 비교 = 그 행사 기간, 기준 = 행사 전 14일, 품목 = 그 행사 제품(품목 선택 시 그 하나). 직접 기간이면 기준 · 비교 날짜와 품목을 직접.
   // 요약 타일 · 인사이트 · 그래프 2개(일자별 판매량 + 단가 / 할인율 vs 상승 효과) · 표가 모두 이 선택 기준.
   const PA = { ev: '', code: '', direct: false };
   function paScope(J) {
@@ -8585,33 +8585,33 @@ const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
     const ach = pmMed(S.map(r => r.ach)); if (ach != null) ins.push(`고른 행사 ${S.length}건의 계획 수량 대비 달성률은 중앙값 ${pmP(ach)}임${ach < 0.8 ? ' — 계획보다 적게 팔렸음' : ach > 1.2 ? ' — 계획보다 많이 팔렸음' : ''}.`);
     if (wT.length) { const m = pmMed(wT.map(r => r.trk.idx - 1)); ins.push(`같은 기간 경쟁 최저가 대비 자사 가격은 중앙값 ${pmP(m, true)}임${m > 0 ? ' (경쟁보다 비쌈)' : ' (경쟁보다 쌈)'}${wT[0].trk.minNm ? ` · 예: ${wT[0].trk.minNm} ${pmN(wT[0].trk.minAt || wT[0].trk.minP)}원` : ''}.`); }
     if (SI) { const ea = S.filter(r => r.pre7U != null && r.preU && r.pre7U > r.preU * 1.3).length; if (ea) ins.push(`셀인 기준이라, ${ea}건은 행사 직전 7일에 물량이 미리 들어와 비교 기간 효과가 작게 보일 수 있음.`); }
-    if (!ins.length) ins.push(PA.ev || PA.direct ? '고른 범위에 비교할 데이터가 적음. 기간이나 품목을 넓혀 볼 것.' : '위에서 행사를 고르거나 「직접 기간」으로 날짜를 고르면 그 기준으로 분석함.');
+    if (!ins.length) ins.push(PA.ev || PA.direct ? '고른 범위에 비교할 데이터가 적음. 기간이나 품목을 넓혀 볼 것.' : '위에서 행사를 고르거나 「직접 기간」으로 날짜 선택 시 그 기준으로 분석함.');
     // 직접 기간 품목 고르기 (일자별 데이터 품목)
     const q = PM.cq.toLowerCase(), cand = PA.direct && F && !F.err ? F.skus.filter(x => !q || (x.name + ' ' + x.id).toLowerCase().includes(q)).slice(0, 40) : [];
     const sel1 = (id, label, opts, cur) => `<label class="pm-f"><span>${label}</span><select data-pa="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
     const bar = `<div class="pm-fs">${pmSel('key', '채널', PM_CH, PM.key)}${sel1('ev', '행사', [['', '— 고르기 —'], ['__direct', '직접 기간'], ...evs.map(e => [e, e])], PA.direct ? '__direct' : PA.ev)}${!PA.direct ? pmMulti('code', PA.ev ? '품목' : '제품 찾기', prods, PA.code) : ''}${pmMulti('cl', '대분류', cls.map(c => [c, c]), PM.cl)}${pmMulti('cs', '소분류', subs.map(c => [c, c]), PM.cs)}</div>
-      <div class="pm-fs"><label class="pm-f"><span>기준</span><input type="date" data-pmc="cb0" value="${PM.cb[0]}"${PA.direct ? '' : ' disabled'}> ~ <input type="date" data-pmc="cb1" value="${PM.cb[1]}"${PA.direct ? '' : ' disabled'}></label><label class="pm-f"><span>비교</span><input type="date" data-pmc="cc0" value="${PM.cc[0]}"${PA.direct ? '' : ' disabled'}> ~ <input type="date" data-pmc="cc1" value="${PM.cc[1]}"${PA.direct ? '' : ' disabled'}></label>${PA.direct ? `<label class="pm-f"><span>품목 찾기</span><input type="search" id="pmcQ" value="${esc(PM.cq)}" placeholder="이름 · 코드"></label>${PM.csel.length ? `<button type="button" class="btn small" data-pmcclr="1">고른 품목 ${PM.csel.length}개 해제</button>` : ''}` : '<span class="muted sm">행사를 고르면 비교 = 행사 기간, 기준 = 행사 전 14일로 자동 · 날짜를 바꾸려면 「직접 기간」</span>'}</div>
+      <div class="pm-fs"><label class="pm-f"><span>기준</span><input type="date" data-pmc="cb0" value="${PM.cb[0]}"${PA.direct ? '' : ' disabled'}> ~ <input type="date" data-pmc="cb1" value="${PM.cb[1]}"${PA.direct ? '' : ' disabled'}></label><label class="pm-f"><span>비교</span><input type="date" data-pmc="cc0" value="${PM.cc[0]}"${PA.direct ? '' : ' disabled'}> ~ <input type="date" data-pmc="cc1" value="${PM.cc[1]}"${PA.direct ? '' : ' disabled'}></label>${PA.direct ? `<label class="pm-f"><span>품목 찾기</span><input type="search" id="pmcQ" value="${esc(PM.cq)}" placeholder="이름 · 코드"></label>${PM.csel.length ? `<button type="button" class="btn small" data-pmcclr="1">고른 품목 ${PM.csel.length}개 해제</button>` : ''}` : '<span class="muted sm">행사 선택 시 비교 = 행사 기간, 기준 = 행사 전 14일로 자동 · 날짜를 바꾸려면 「직접 기간」</span>'}</div>
       ${cand.length ? `<div class="pm-chips">${cand.map(x => `<label class="pm-chip${PM.csel.includes(String(x.id)) ? ' on' : ''}"><input type="checkbox" data-pmcsku="${esc(String(x.id))}"${PM.csel.includes(String(x.id)) ? ' checked' : ''}> ${esc(x.name)}</label>`).join('')}</div>` : ''}`;
-    // 표: 같은 범위(ctx) 행사, 고른 것 강조, 줄 누르면 그 품목으로
+    // 표: 같은 범위(ctx) 행사, 고른 것 강조, 줄 클릭 시 그 품목으로
     const T = ctx.slice().sort((a, b) => (b.lift ?? -1) - (a.lift ?? -1)).slice(0, 200), SS = new Set(sel);
     const rows = T.map(r => `<tr data-parow="${esc(r.ev + '|' + r.code)}" class="pa-row${SS.has(r) ? ' on' : ''}${r.unitChk ? ' pm-chk' : ''}"><td class="l">${esc(r.ev)}<div class="muted sm">${r.s.slice(5)}~${r.e.slice(5)}</div></td><td class="l">${esc(r.nm)}<div class="muted sm">${esc(r.code)} · ${esc(r.catL || '')}</div></td><td>${pmN(r.preAsp)}<div class="muted sm">${r.preS ? r.preS.slice(5) + '~' + r.preE.slice(5) : ''}</div></td><td>${pmN(r.asp)}<div class="muted sm">계획 ${pmN(r.plan)} (참고)</div></td><td><b>${pmP(r.aspChg, true)}</b></td><td>${pmX(r.lift)}<div class="muted sm">${r.preU == null ? '' : `${pmN(r.preU)} → ${pmN(r.dayU)}/일`}</div></td><td>${pmP(r.ach)}</td><td>${r.costSim ? `${(r.costSim.base * 100).toFixed(1)}% → ${(r.costSim.ev * 100).toFixed(1)}%<div class="muted sm">${r.costSim.d >= 0 ? '+' : ''}${(r.costSim.d * 100).toFixed(1)}%p</div>` : '–'}</td><td class="l">${SI ? `${pmN(r.dlvPlan)} → ${pmN(r.dlv)}<div class="muted sm">${r.dlvGap == null ? '' : '납품가 ' + pmP(r.dlvGap, true)}</div>` : r.trk ? `${pmN(r.trk.minAt || r.trk.minP)}<div class="muted sm">${esc(r.trk.minNm)}</div>` : '–'}</td></tr>`).join('');
     return `<div class="bar"><h2 style="margin:0;font-size:17px">프로모션 분석${SI ? ' <small class="muted">(유통 = 셀인 기준)</small>' : ''}</h2><span class="grow muted" style="font-size:12.5px">맨 위에서 고른 것 하나로 아래가 모두 바뀜 · ${esc(J.basis)}</span><button class="btn" type="button" data-pmcsv="1">엑셀(CSV) 받기</button></div>
       ${bar}
       <div class="pm-tiles">${tiles.map(([a, b, c]) => `<div class="pm-tile"><div class="muted sm">${a}</div><b>${b}</b><div class="muted sm">${c}</div></div>`).join('')}</div>
       <div class="pm-ins"><h3>인사이트 <small class="muted">고른 것 기준</small></h3><ul>${ins.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
-      <div class="pm-grid"><div class="pm-card"><h3>일자별 판매량 · 단가 <small class="muted">기준 → 비교</small></h3>${F && !F.err && PM.cb[0] ? paChartDaily(paSeries(F, ids, PM.cb[0] < PM.cc[0] ? PM.cb[0] : PM.cc[0], PM.cc[1] > PM.cb[1] ? PM.cc[1] : PM.cb[1]), PM.cb, PM.cc) : '<p class="muted">행사나 기간을 고르면 그려짐.</p>'}</div>
+      <div class="pm-grid"><div class="pm-card"><h3>일자별 판매량 · 단가 <small class="muted">기준 → 비교</small></h3>${F && !F.err && PM.cb[0] ? paChartDaily(paSeries(F, ids, PM.cb[0] < PM.cc[0] ? PM.cb[0] : PM.cc[0], PM.cc[1] > PM.cb[1] ? PM.cc[1] : PM.cb[1]), PM.cb, PM.cc) : '<p class="muted">행사나 기간 선택 시 그려짐.</p>'}</div>
         <div class="pm-card"><h3>ASP 변화 vs 판매량 변화 <small class="muted">같은 범위 행사 · 기준 14일 대비</small></h3>${paChartScatter(ctx, sel)}</div></div>
-      ${(() => { const withT = sel.filter(r => r.trk && r.trk.list && r.trk.list.length); if (!withT.length) return '<div class="pm-card" style="margin:10px 0"><h3>경쟁사 단가 참고</h3><p class="muted sm">고른 제품과 연결된 가격 추적 경쟁 품목이 없음 (가격 추적 품목에 있는 자사 제품만 나옴).</p></div>'; const r = withT[0], t = r.trk;
+      ${(() => { const withT = sel.filter(r => r.trk && r.trk.list && r.trk.list.length); if (!withT.length) return '<div class="pm-card" style="margin:10px 0"><h3>경쟁사 단가 참고</h3><p class="muted sm">고른 제품과 연결된 가격 추적 경쟁 품목이 없음 (가격 추적 품목에 있는 자사 제품만 표시됨).</p></div>'; const r = withT[0], t = r.trk;
         return `<div class="pm-card" style="margin:10px 0"><h3>경쟁사 단가 참고 <small class="muted">${esc(r.nm)} · 가격 추적(로켓배송 · 로켓프레시) ${esc(t.basis)} · 기준 = 행사 전 14일</small></h3><table class="at pm-t"><thead><tr><th class="l">품목</th><th>기준 단가</th><th>행사 기간 단가</th><th>변화</th></tr></thead><tbody><tr style="background:rgba(0,122,255,.06)"><td class="l"><b>${esc(t.ownNm)}</b> (자사)</td><td>–</td><td>${pmN(t.ownP)}</td><td></td></tr>${t.list.map(c => `<tr><td class="l">${esc(c.nm)}</td><td>${pmN(c.base)}</td><td>${pmN(c.p)}</td><td>${c.base ? pmP(c.p / c.base - 1, true) : '–'}</td></tr>`).join('')}</tbody></table><p class="muted sm">자사 같은 수량 환산 경쟁 최저가 ${pmN(t.minAt)}원 · 가격 지수 ${t.idx != null ? t.idx.toFixed(2) : '–'} (1보다 크면 자사가 비쌈)${withT.length > 1 ? ` · 고른 행사 ${withT.length}건 중 첫 번째 기준` : ''}${SIx ? ' · 유통 채널은 온라인 경쟁 가격을 참고로만 보여 줌' : ''}</p></div>`; })()}
-      <div class="tw"><table class="at pm-t pm-main"><thead><tr><th class="l">행사</th><th class="l">제품</th><th>기준 ASP (행사 전 14일)</th><th>행사 ASP</th><th>ASP 변화</th><th>판매량 변화</th><th>달성률</th><th>비용율 (추정)</th><th class="l">${SI ? '납품가 계획 → 실제' : '경쟁 최저가 (같은 수량)'}</th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="muted">위에서 행사나 기간을 고르면 같은 범위의 행사가 나옴.</td></tr>'}</tbody></table></div>
-      <p class="muted sm">줄을 누르면 그 행사 · 품목으로 맨 위 선택이 바뀜 · 기준 ASP = 행사 시작 전 14일 평균 ASP · ASP 변화 = 행사 ASP ÷ 기준 ASP − 1 · 판매량 변화 = 행사 기간 일평균 ÷ 기준 14일 일평균 · 비용율(추정) = 쿠팡: 수익율 점검 계약구조로 매입단가 · 계약율 고정, ASP만 기준 → 행사로 바꿨을 때(NGM 보전 변화) / 유통: 유통 수익율 모델로 행사 안 했을 때(기준 14일 수량 · 납품가) vs 했을 때(실제), 고정비 몫 고정 · 계획가는 참고 · 경쟁 최저가 = 같은 품목군 최저 단가를 자사 같은 수량으로 환산</p>`;
+      <div class="tw"><table class="at pm-t pm-main"><thead><tr><th class="l">행사</th><th class="l">제품</th><th>기준 ASP (행사 전 14일)</th><th>행사 ASP</th><th>ASP 변화</th><th>판매량 변화</th><th>달성률</th><th>비용율 (추정)</th><th class="l">${SI ? '납품가 계획 → 실제' : '경쟁 최저가 (같은 수량)'}</th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="muted">위에서 행사나 기간 선택 시 같은 범위의 행사가 표시됨.</td></tr>'}</tbody></table></div>
+      <p class="muted sm">줄 클릭 시 그 행사 · 품목으로 맨 위 선택이 바뀜 · 기준 ASP = 행사 시작 전 14일 평균 ASP · ASP 변화 = 행사 ASP ÷ 기준 ASP − 1 · 판매량 변화 = 행사 기간 일평균 ÷ 기준 14일 일평균 · 비용율(추정) = 쿠팡: 수익율 점검 계약구조로 매입단가 · 계약율 고정, ASP만 기준 → 행사로 바꿨을 때(NGM 보전 변화) / 유통: 유통 수익율 모델로 행사 안 했을 때(기준 14일 수량 · 납품가) vs 했을 때(실제), 고정비 몫 고정 · 계획가는 참고 · 경쟁 최저가 = 같은 품목군 최저 단가를 자사 같은 수량으로 환산</p>`;
   }
 
   $('libBody').addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.pmq) return; const q = t.value.trim().toLowerCase(); for (const l of t.closest('.pdp').querySelectorAll('[data-pml]')) l.style.display = !q || l.dataset.pml.includes(q) ? '' : 'none'; });   /* 찾기 = 목록만 숨김 (입력칸 다시 안 만듦) */
   $('libBody').addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('.pm-dd')) { if (d.open) PM.dd = d.dataset.pmdd; else if (PM.dd === d.dataset.pmdd) PM.dd = ''; } }, true);
   // ---------- 가격 추적 · 행사 결과 검증 (12/8 사용자): price-data verify/<ch>.json ----------
   // 보기: 행사(계획 판매가 vs 실제) / 정상가(행사 없는 날 실제 vs 정상가). 실제 ASP = AMV ÷ 수량, 캘린더 입수 단위로 환산.
-  // 필터: 채널 · 월 · (행사) · 대분류 · 소분류 · 찾기. 표: 소분류 › 가격 그룹(행사 캘린더 pgOf 규칙) 줄 → 누르면 제품 펼침 → 제품 누르면 일자별 그래프.
+  // 필터: 채널 · 월 · (행사) · 대분류 · 소분류 · 찾기. 표: 소분류 › 가격 그룹(행사 캘린더 pgOf 규칙) 줄 → 클릭 시 제품 펼침 → 제품 클릭 시 일자별 그래프.
   // 예상수량 단위: 11월 이커머스 = 월 수량(× 일수 ÷ 30), 12월 = 일평균(× 일수) — 스킬 promo-verify 표 참고.
   // |ASP ÷ 기준가 − 1| > 30% = 입수(단위) 확인 필요 → 합계 · 요약에서 뺌.
   const VF = { data: null, mode: 'ev', m: '', ev: '', cl: '', cs: '', q: '', open: {}, sel: '' };
@@ -8622,7 +8622,7 @@ const PMA = v => Array.isArray(v) ? v : (v ? [v] : []);
     if (!VF.data || force) {
       B.innerHTML = '<p class="muted">불러오는 중…</p>';
       try { VF.data = JSON.parse(await api('/contents/verify/coupang.json', { accept: 'application/vnd.github.raw+json' }).then(r => r.text())); }
-      catch (e) { B.innerHTML = `<p class="err">행사 결과 데이터를 불러오지 못했음. ${esc(e.message || '')}</p>`; return; }
+      catch (e) { B.innerHTML = `<p class="err">행사 결과 데이터 조회 실패. ${esc(e.message || '')}</p>`; return; }
     }
     const J = VF.data, EV = VF.mode === 'ev', ALL = EV ? J.rows : (J.normal || []);
     const months = [...new Set(ALL.map(r => r.m))].sort(); if (!months.includes(VF.m)) VF.m = months[0] || '';
