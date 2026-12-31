@@ -43,7 +43,7 @@
     const sid = savedId(); if (sid) { $('lId').value = sid; $('lSave').checked = true; setTimeout(() => $('lPw').focus(), 50); }
     if (api.demo) { $('demoLogin').hidden = false; $('demoLogin').textContent = '시연용 화면임 (데이터는 이 기기에만 저장). 마스터: master / 1234, 담당자: kim / 1234, 가입 코드: DEMO-2026'; }
   }
-  $('toSignup').addEventListener('click', () => { const s = $('signupForm').hidden; $('signupForm').hidden = !s; $('loginForm').hidden = s; $('toSignup').textContent = s ? '이미 계정이 있으면 로그인하기' : '최초 접속 시? 가입 코드로 등록하기'; });
+  $('toSignup').addEventListener('click', () => { const s = $('signupForm').hidden; $('signupForm').hidden = !s; $('loginForm').hidden = s; $('toSignup').textContent = s ? '이미 계정이 있으면 로그인하기' : '최초 접속 시 가입 코드로 등록하기'; });
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault(); $('lErr').hidden = true; $('lBtn').disabled = true;
     try { S.user = await api.login($('lId').value, $('lPw').value); $('lPw').value = ''; rememberId($('lId').value); await start(); }
